@@ -2,7 +2,7 @@
 type: feature
 id: play-your-natal-chart
 title: Play your natal chart
-status: implemented
+status: verified
 owner: Boris Tsekinovsky
 created: 2026-12-07
 provenance: Created by an AI agent through MarkView from Выбрано владельцем в чате. Идея №4 «Сыграй свою карту».

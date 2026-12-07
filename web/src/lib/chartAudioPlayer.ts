@@ -66,6 +66,10 @@ export interface ChartAudioPlayerDeps {
   createAudioContext?: () => AudioContextLike | null;
   requestAnimationFrame?: (callback: (time: number) => void) => number;
   cancelAnimationFrame?: (handle: number) => void;
+  /** Wall-clock milliseconds used when a browser keeps AudioContext suspended (e.g. background WebKit tab). */
+  nowMs?: () => number;
+  /** Maximum wait for AudioContext.resume() before continuing synchronously (ms). */
+  resumeTimeoutMs?: number;
 }
 
 /** Injectable browser services for `shareOrDownloadDuetExcerpt`. */
@@ -127,19 +131,28 @@ function defaultCreateAudioContext(): AudioContextLike | null {
 }
 
 function defaultRequestAnimationFrame(callback: (time: number) => void): number {
-  if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
+  const hidden = typeof document !== "undefined" && document.visibilityState === "hidden";
+  if (!hidden && typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
     return window.requestAnimationFrame(callback);
   }
-  return Number(setTimeout(() => callback(Date.now()), 16));
+  return Number(setTimeout(() => callback(Date.now()), 33));
 }
 
 function defaultCancelAnimationFrame(handle: number): void {
   if (typeof window !== "undefined" && typeof window.cancelAnimationFrame === "function") {
     window.cancelAnimationFrame(handle);
-    return;
   }
   clearTimeout(handle);
 }
+
+function defaultNowMs(): number {
+  if (typeof performance !== "undefined" && typeof performance.now === "function") {
+    return performance.now();
+  }
+  return Date.now();
+}
+
+const DEFAULT_RESUME_TIMEOUT_MS = 120;
 
 function formatErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message.trim().length > 0) {
@@ -157,6 +170,8 @@ export function createChartAudioController(deps: ChartAudioPlayerDeps = {}): Cha
   const createAudioContext = deps.createAudioContext ?? defaultCreateAudioContext;
   const requestFrame = deps.requestAnimationFrame ?? defaultRequestAnimationFrame;
   const cancelFrame = deps.cancelAnimationFrame ?? defaultCancelAnimationFrame;
+  const nowMs = deps.nowMs ?? defaultNowMs;
+  const resumeTimeoutMs = deps.resumeTimeoutMs ?? DEFAULT_RESUME_TIMEOUT_MS;
 
   let ctx: AudioContextLike | null = null;
   let currentScore: BaseMusicalScore | null = null;
@@ -165,6 +180,7 @@ export function createChartAudioController(deps: ChartAudioPlayerDeps = {}): Cha
   let activeSource: AudioBufferSourceNodeLike | null = null;
   let rafHandle: number | null = null;
   let playStartedAtCtxTime = 0;
+  let playStartedAtWallMs = 0;
   let playStartOffsetSec = 0;
   let inFlightPlayOffset: number | null = null;
   let playbackToken = 0;
@@ -217,7 +233,11 @@ export function createChartAudioController(deps: ChartAudioPlayerDeps = {}): Cha
     if (snapshot.status !== "playing" || ctx === null) {
       return snapshot.currentTimeSec;
     }
-    const elapsed = Math.max(0, ctx.currentTime - playStartedAtCtxTime);
+    const ctxElapsed = Math.max(0, ctx.currentTime - playStartedAtCtxTime);
+    const elapsed =
+      ctx.state === "running"
+        ? ctxElapsed
+        : Math.max(ctxElapsed, Math.max(0, (nowMs() - playStartedAtWallMs) / 1000));
     return Math.min(snapshot.durationSec, playStartOffsetSec + elapsed);
   }
 
@@ -311,13 +331,9 @@ export function createChartAudioController(deps: ChartAudioPlayerDeps = {}): Cha
 
     try {
       const audioCtx = ensureContext();
-      if (audioCtx.state === "suspended") {
-        await audioCtx.resume();
-      }
-      if (disposed || token !== playbackToken) {
-        return;
-      }
-
+      // Invoke resume() and start() synchronously within the user gesture so iOS/macOS Safari
+      // unlocks Web Audio on the first tap and never hangs on a suspended background AudioContext.
+      const resumePromise = audioCtx.state === "suspended" ? audioCtx.resume() : null;
       const buffer = getOrRenderBuffer(audioCtx, score);
       const source = audioCtx.createBufferSource();
       source.buffer = buffer;
@@ -325,6 +341,7 @@ export function createChartAudioController(deps: ChartAudioPlayerDeps = {}): Cha
 
       playStartOffsetSec = offset;
       playStartedAtCtxTime = audioCtx.currentTime;
+      playStartedAtWallMs = nowMs();
       activeSource = source;
       inFlightPlayOffset = null;
 
@@ -336,6 +353,30 @@ export function createChartAudioController(deps: ChartAudioPlayerDeps = {}): Cha
       };
 
       source.start(0, offset);
+
+      if (resumePromise !== null) {
+        let timerId: ReturnType<typeof setTimeout> | null = null;
+        // Keep a catch handler attached so a late rejection after timeout never goes unhandled.
+        const guardedResume = resumePromise.then(
+          () => ({ ok: true as const }),
+          (err: unknown) => ({ ok: false as const, err }),
+        );
+        const settled = await Promise.race([
+          guardedResume,
+          new Promise<{ ok: true; timedOut: true }>((resolve) => {
+            timerId = setTimeout(() => resolve({ ok: true, timedOut: true }), resumeTimeoutMs);
+          }),
+        ]);
+        if (timerId !== null) clearTimeout(timerId);
+        if (disposed || token !== playbackToken) {
+          return;
+        }
+        if (!settled.ok) {
+          throw settled.err;
+        }
+        playStartedAtCtxTime = audioCtx.currentTime;
+        playStartedAtWallMs = nowMs();
+      }
 
       emit({
         status: "playing",
@@ -480,6 +521,14 @@ export function createChartAudioController(deps: ChartAudioPlayerDeps = {}): Cha
 function defaultCanShareFiles(file: File): boolean {
   if (typeof navigator === "undefined") return false;
   if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") {
+    return false;
+  }
+  // Embedded or background WebKit views report canShare() === true, then hang forever in share().
+  // Only offer the native OS share sheet when the document is visible and focused; otherwise download.
+  if (
+    typeof document !== "undefined" &&
+    (document.visibilityState !== "visible" || (typeof document.hasFocus === "function" && !document.hasFocus()))
+  ) {
     return false;
   }
   try {

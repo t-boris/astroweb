@@ -23,8 +23,24 @@ export interface Profile {
   currentPlace?: string;
   currentLat?: number;
   currentLng?: number;
+  /** Set when the birth time or place was recovered from a chart picture and not entered by the user. */
+  birthEstimate?: BirthEstimate;
   /** Set by `listProfiles` for an account with a subscription on this profile. */
   subscription?: ProfileSubscription;
+}
+
+/**
+ * The birth values of a profile that were inferred, not entered: a birth recovered from a chart picture (Explain
+ * my natal chart) saved as a profile, with the uncertainty of each value the user accepted unchanged. The time's
+ * uncertainty goes when the date, the time or "time unknown" is edited, the place's when the coordinates are;
+ * with neither left the profile has no estimate at all.
+ */
+export interface BirthEstimate {
+  source: "chart_image";
+  /** The birth time is the recovered one: half width of its window, whole minutes as the reading shows it. */
+  timeAccuracyMinutes?: number;
+  /** The coordinates are the recovered ones: radius the true place lies in, whole km as the reading shows it. */
+  placeAccuracyKm?: number;
 }
 
 /**
@@ -58,6 +74,8 @@ export interface CreateProfilePayload {
   currentPlace?: string;
   currentLat?: number;
   currentLng?: number;
+  /** Only on creation: an update never sets it, the server drops what an edit makes no longer inferred. */
+  birthEstimate?: BirthEstimate;
 }
 
 // ---- Personal Astrologer -----------------------------------------------------

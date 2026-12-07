@@ -94,6 +94,54 @@ function validateLongitude(payload: Record<string, unknown>, field: string): Api
   return [];
 }
 
+/** A recovered time whose window is wider than a day says nothing about the time. */
+export const MAX_TIME_ACCURACY_MINUTES = 24 * 60;
+/** Half the Earth's circumference (π × 6371 km), rounded up: no two places are farther apart. */
+export const MAX_PLACE_ACCURACY_KM = 20_016;
+
+const BIRTH_ESTIMATE_FIELDS = ["source", "timeAccuracyMinutes", "placeAccuracyKm"];
+
+function isAccuracy(value: unknown, max: number): boolean {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 && value <= max;
+}
+
+/**
+ * birthEstimate of a new profile: absent (undefined, or null as the callable SDK sends an undefined field), or the
+ * known source with at least one finite, positive, bounded uncertainty and nothing else; the time's only for a
+ * profile with a birth time.
+ */
+function validateBirthEstimate(payload: Record<string, unknown>): ApiError[] {
+  const estimate = payload.birthEstimate;
+  if (estimate === undefined || estimate === null) return [];
+  const invalid = (message: string): ApiError[] => [{ code: "INVALID_PAYLOAD", message, field: "birthEstimate" }];
+
+  if (typeof estimate !== "object" || Array.isArray(estimate)) {
+    return invalid("birthEstimate must be an object");
+  }
+  const fields = estimate as Record<string, unknown>;
+  if (Object.keys(fields).some((key) => !BIRTH_ESTIMATE_FIELDS.includes(key))) {
+    return invalid(`birthEstimate may only have ${BIRTH_ESTIMATE_FIELDS.join(", ")}`);
+  }
+  if (fields.source !== "chart_image") {
+    return invalid('birthEstimate.source must be "chart_image"');
+  }
+  const time = fields.timeAccuracyMinutes ?? undefined;
+  const place = fields.placeAccuracyKm ?? undefined;
+  if (time === undefined && place === undefined) {
+    return invalid("birthEstimate needs timeAccuracyMinutes or placeAccuracyKm");
+  }
+  if (time !== undefined && !isAccuracy(time, MAX_TIME_ACCURACY_MINUTES)) {
+    return invalid(`birthEstimate.timeAccuracyMinutes must be a number above 0 and at most ${MAX_TIME_ACCURACY_MINUTES}`);
+  }
+  if (place !== undefined && !isAccuracy(place, MAX_PLACE_ACCURACY_KM)) {
+    return invalid(`birthEstimate.placeAccuracyKm must be a number above 0 and at most ${MAX_PLACE_ACCURACY_KM}`);
+  }
+  if (time !== undefined && (payload.timeUnknown !== false || typeof payload.birthTime !== "string")) {
+    return invalid("birthEstimate.timeAccuracyMinutes needs a known birth time");
+  }
+  return [];
+}
+
 /**
  * Validate all required fields for profile creation.
  * Returns array of ApiError objects (empty = valid).
@@ -232,8 +280,30 @@ export function validateCreateProfilePayload(data: unknown): ApiError[] {
     errors.push(...validateLongitude(payload, "currentLng"));
   }
 
+  errors.push(...validateBirthEstimate(payload));
+
   return errors;
 }
+
+/**
+ * The profile fields an update may write, each validated below. updateProfile writes these and nothing else, so a
+ * client can neither set a field it has no business setting nor reach into a nested one with a dotted key
+ * ("birthEstimate.timeAccuracyMinutes" is a field path to Firestore's update()).
+ */
+export const UPDATABLE_PROFILE_FIELDS = [
+  "name",
+  "birthDate",
+  "birthTime",
+  "timeUnknown",
+  "birthPlace",
+  "lat",
+  "lng",
+  "timezone",
+  "relocationEnabled",
+  "currentPlace",
+  "currentLat",
+  "currentLng",
+] as const;
 
 /**
  * Validate partial update payload — only check fields that are present.
@@ -263,21 +333,7 @@ export function validateUpdateProfilePayload(data: unknown): ApiError[] {
   }
 
   // Check that at least one updatable field is provided
-  const updatableFields = [
-    "name",
-    "birthDate",
-    "birthTime",
-    "timeUnknown",
-    "birthPlace",
-    "lat",
-    "lng",
-    "timezone",
-    "relocationEnabled",
-    "currentPlace",
-    "currentLat",
-    "currentLng",
-  ];
-  const hasUpdatableField = updatableFields.some(
+  const hasUpdatableField = UPDATABLE_PROFILE_FIELDS.some(
     (field) => payload[field] !== undefined
   );
 

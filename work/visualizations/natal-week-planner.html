@@ -1,0 +1,66 @@
+<section id="natal-week-planner" lang="ru" class="viz-dotted-background" aria-label="Пример планировщика недели">
+  <div class="plan-sheet">
+    <header><p class="plan-kicker">Natal Mystique · Пример недели</p><h2>Подготовиться к разговору о новой роли</h2></header>
+    <div class="plan-prompt"><strong>☿ Меркурий · Общение</strong><p>Какую просьбу вы хотите сформулировать одним предложением?</p></div>
+    <div class="plan-controls"><label>Когда подготовить три тезиса?
+      <select data-slot>
+        <option value="wed">Среда, 9 декабря · 10:00–10:20</option>
+        <option value="thu">Четверг, 10 декабря · 14:00–14:20</option>
+      </select>
+    </label><button type="button" data-add>Запланировать 20 минут</button></div>
+    <viz-calendar id="natal-planner-calendar" view="week" lang="ru" date="2026-12-07" start="10:00" end="15:00" events='[{"title":"Встреча команды","date":"2026-12-08","start":"11:00","end":"12:00"},{"title":"Обзор проекта","date":"2026-12-09","start":"13:00","end":"14:00"},{"title":"Разговор о роли","date":"2026-12-11","start":"11:00","end":"11:40"}]'></viz-calendar>
+    <p data-status role="status" aria-live="polite">Встреча с руководителем — в пятницу, 11 декабря.</p>
+  </div>
+</section>
+<style>
+#natal-week-planner {padding:8px;color-scheme:light dark}
+#natal-week-planner .plan-sheet {display:grid;gap:16px;padding:clamp(12px,3vw,28px);border-radius:16px;background:light-dark(#faf8f5,#1c1b26);color:light-dark(#322c40,#f3eefa);font-family:system-ui,sans-serif}
+#natal-week-planner h2 {font:500 clamp(22px,3vw,32px)/1.15 Georgia,serif;margin:4px 0 0}
+#natal-week-planner p {margin:0}
+#natal-week-planner .plan-kicker,#natal-week-planner [data-status] {font-size:13px;color:light-dark(#62546b,#d4c7df)}
+#natal-week-planner .plan-prompt {padding-inline-start:12px;border-inline-start:3px solid light-dark(#86559c,#bc9acb)}
+#natal-week-planner .plan-prompt strong {font-weight:600}
+#natal-week-planner .plan-controls {display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+#natal-week-planner label {display:grid;gap:5px;max-width:100%}
+#natal-week-planner select,#natal-week-planner button {font:inherit;border-radius:8px;max-width:100%;min-height:44px;padding:6px 10px}
+#natal-week-planner select {background:light-dark(#fff,#272334);color:inherit;border:1px solid light-dark(#bfb2c9,#7e6d8a)}
+#natal-week-planner button {background:light-dark(#543b66,#ddbae9);color:light-dark(#fff,#22162a);border:0}
+#natal-week-planner button:disabled {opacity:.65}
+#natal-week-planner viz-calendar {min-width:0;display:block}
+</style>
+<script type="module">
+import "https://persistent.oaistatic.com/plugins/visualize/widgets/1.0.59/calendar.js";
+const root = document.getElementById("natal-week-planner");
+const calendar = root.querySelector("viz-calendar");
+const baseline = JSON.parse(calendar.getAttribute("events"));
+const slot = root.querySelector("[data-slot]");
+const add = root.querySelector("[data-add]");
+const status = root.querySelector("[data-status]");
+const choices = {
+  wed: {date:"2026-12-09",start:"10:00",end:"10:20",label:"в среду в 10:00"},
+  thu: {date:"2026-12-10",start:"14:00",end:"14:20",label:"в четверг в 14:00"}
+};
+let booked = null;
+function render() {
+  const entry = choices[booked];
+  calendar.events = entry ? [...baseline, {date:entry.date,start:entry.start,end:entry.end,title:"Три тезиса к разговору",tone:"purple"}] : baseline;
+  add.disabled = slot.value === booked;
+  add.textContent = add.disabled ? "В плане" : booked ? "Перенести подготовку" : "Запланировать 20 минут";
+  status.textContent = entry ? "Подготовка " + entry.label + " · Встреча в пятницу в 11:00." : "Встреча с руководителем — в пятницу, 11 декабря.";
+}
+function restore(saved) {
+  booked = Object.hasOwn(choices,saved?.modelContent?.slot) ? saved.modelContent.slot : null;
+  slot.value = booked || "wed";
+  render();
+}
+restore(window.openai?.widgetState);
+slot.addEventListener("change",render);
+add.addEventListener("click",() => {
+  booked = slot.value;
+  render();
+  window.openai?.setWidgetState?.({modelContent:{slot:booked},privateContent:null})?.catch(()=>{});
+});
+window.addEventListener("openai:set_globals",(event) => {
+  if (event.detail?.globals && "widgetState" in event.detail.globals) restore(event.detail.globals.widgetState);
+});
+</script>

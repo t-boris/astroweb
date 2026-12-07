@@ -1,3 +1,4 @@
+import { DateTime, IANAZone } from "luxon";
 import type { SpendFeature } from "./wallet";
 
 /**
@@ -169,6 +170,45 @@ const pad2 = (n: number) => String(n).padStart(2, "0");
 
 export function todayUtcIso(now: Date = new Date()): string {
   return now.toISOString().slice(0, 10);
+}
+
+/** Real-world UTC offsets span UTC−12..UTC+14, in minutes. */
+const MIN_UTC_OFFSET_MINUTES = -12 * 60;
+const MAX_UTC_OFFSET_MINUTES = 14 * 60;
+
+/**
+ * The canonical IANA name of a client-sent zone ("america/chicago" and
+ * "US/Central" both give "America/Chicago"), or null when it is not an IANA zone
+ * this runtime knows. Offset ids such as "+05:30" are not IANA zones. Only
+ * canonical names reach luxon, whose per-zone caches are never evicted, so the
+ * zone database bounds them however many spellings clients send.
+ */
+function canonicalIanaZone(timeZone: unknown): string | null {
+  if (typeof timeZone !== "string" || !timeZone) return null;
+  try {
+    const canonical = new Intl.DateTimeFormat("en-US", { timeZone }).resolvedOptions().timeZone;
+    return /^[+-]/.test(canonical) ? null : canonical;
+  } catch {
+    return null; // not a zone at all
+  }
+}
+
+/**
+ * Calendar date (YYYY-MM-DD) of `now` in the reader's IANA time zone (BUG-004).
+ * The zone comes from the client: a missing or unknown one, or one whose offset
+ * is outside the real-world range, falls back to the UTC date (what clients that
+ * send no zone always got). The instant is the server's own clock, so a client
+ * can only get a date that is current somewhere on Earth.
+ */
+export function localDateIso(now: Date, timeZone: unknown): string {
+  const zone = canonicalIanaZone(timeZone);
+  if (zone) {
+    const local = DateTime.fromJSDate(now, { zone: IANAZone.create(zone) });
+    if (local.isValid && local.offset >= MIN_UTC_OFFSET_MINUTES && local.offset <= MAX_UTC_OFFSET_MINUTES) {
+      return local.toISODate();
+    }
+  }
+  return todayUtcIso(now);
 }
 
 function parseIsoDate(iso: string): { year: number; month: number; day: number } {

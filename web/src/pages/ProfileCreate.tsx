@@ -13,7 +13,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import PlaceSearch from "@/components/PlaceSearch";
 import { HelpBubble } from "@/components/HelpBubble";
 import { trackEvent } from "@/lib/analytics";
-import { readProfilePrefill } from "@/lib/explainChart";
+import { birthEstimateOf, readProfilePrefill } from "@/lib/explainChart";
 
 export default function ProfileCreate() {
   const { id } = useParams();
@@ -127,6 +127,8 @@ export default function ProfileCreate() {
         });
         navigate(`/profile/${id}`);
       } else {
+        // A birth recovered from a chart picture: the values saved unchanged stay marked as inferred.
+        const birthEstimate = prefill ? birthEstimateOf(prefill, { birthDate, birthTime, timeUnknown, lat, lng }) : undefined;
         const result = await createProfile({
           ownerDeviceId: deviceId,
           name,
@@ -137,6 +139,7 @@ export default function ProfileCreate() {
           lat: lat!,
           lng: lng!,
           // timezone omitted — server resolves from lat/lng
+          ...(birthEstimate ? { birthEstimate } : {}),
         });
         trackEvent("profile_created");
         navigate(`/profile/${result.id}`);

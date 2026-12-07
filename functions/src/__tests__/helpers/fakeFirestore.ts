@@ -2,6 +2,7 @@
  * Minimal in-memory stand-in for the parts of the Firestore Admin SDK that the
  * wallet, GA4 and webhook code uses: collections, docs (get/set/update),
  * equality `where` + `limit`, and transactions (reads first, writes on commit).
+ * A commit applies all of its writes or none of them.
  */
 export type Doc = Record<string, unknown>;
 
@@ -30,12 +31,18 @@ export interface FakeFirestore {
   /** All documents of a collection, keyed by id. */
   all(col: string): Map<string, Doc>;
   seed(col: string, id: string, doc: Doc): void;
+  /**
+   * Makes the next `times` commits (a single write, a batch or a transaction) that write to `col` fail as an
+   * outage would: the commit throws and none of its writes is applied.
+   */
+  failWrites(col: string, times?: number): void;
 }
 
 type Db = { collection(col: string): { doc(id?: string): Ref } };
 
 export function createFakeFirestore(): FakeFirestore {
   const store = new Map<string, Map<string, Doc>>();
+  const failing = new Map<string, number>();
   let auto = 0;
 
   const colMap = (col: string) => {
@@ -64,25 +71,41 @@ export function createFakeFirestore(): FakeFirestore {
   const applyUpdate = (col: string, id: string, value: Doc) => {
     colMap(col).set(id, { ...(colMap(col).get(id) ?? {}), ...value });
   };
+  const mustNotExist = (col: string, id: string) => {
+    if (colMap(col).has(id)) throw new Error("ALREADY_EXISTS");
+  };
+
+  /** One write of a commit: its checks all run before any write is applied. */
+  interface Write {
+    col: string;
+    check?: () => void;
+    apply: () => void;
+  }
+  const commit = (writes: Write[]) => {
+    for (const col of new Set(writes.map((w) => w.col))) {
+      const left = failing.get(col) ?? 0;
+      if (left > 0) {
+        failing.set(col, left - 1);
+        throw new Error(`UNAVAILABLE: injected write failure on ${col}`);
+      }
+    }
+    writes.forEach((w) => w.check?.());
+    writes.forEach((w) => w.apply());
+  };
 
   const makeRef = (col: string, id: string): Ref => {
     const ref: Ref = {
       col,
       id,
-      delete: async () => {
-        colMap(col).delete(id);
-      },
+      delete: async () => commit([{ col, apply: () => colMap(col).delete(id) }]),
       collection: (name: string) => db.collection(`${col}/${id}/${name}`),
       get: async () => {
         const d = colMap(col).get(id);
         return { exists: d !== undefined, id, ref, data: () => (d ? { ...d } : undefined) };
       },
-      set: async (value, opts) => applySet(col, id, value, opts),
-      create: async (value) => {
-        if (colMap(col).has(id)) throw new Error("ALREADY_EXISTS");
-        applySet(col, id, value);
-      },
-      update: async (value) => applyUpdate(col, id, value),
+      set: async (value, opts) => commit([{ col, apply: () => applySet(col, id, value, opts) }]),
+      create: async (value) => commit([{ col, check: () => mustNotExist(col, id), apply: () => applySet(col, id, value) }]),
+      update: async (value) => commit([{ col, apply: () => applyUpdate(col, id, value) }]),
     };
     return ref;
   };
@@ -168,7 +191,7 @@ export function createFakeFirestore(): FakeFirestore {
         doc: (id?: string): Ref => makeRef(col, id ?? `auto${++auto}`),
         add: async (value: Doc): Promise<Ref> => {
           const ref = makeRef(col, `auto${++auto}`);
-          applySet(col, ref.id, value);
+          commit([{ col, apply: () => applySet(col, ref.id, value) }]);
           return ref;
         },
         where: (field: string, op: string, value: unknown) => makeQuery(col, []).where(field, op, value),
@@ -181,45 +204,45 @@ export function createFakeFirestore(): FakeFirestore {
     },
     getAll: async (...refs: Ref[]) => Promise.all(refs.map((r) => r.get())),
     batch() {
-      const ops: Array<() => void> = [];
+      const ops: Write[] = [];
       return {
         set(ref: Ref, value: Doc, opts?: { merge?: boolean }) {
-          ops.push(() => applySet(ref.col, ref.id, value, opts));
+          ops.push({ col: ref.col, apply: () => applySet(ref.col, ref.id, value, opts) });
         },
         update(ref: Ref, value: Doc) {
-          ops.push(() => applyUpdate(ref.col, ref.id, value));
+          ops.push({ col: ref.col, apply: () => applyUpdate(ref.col, ref.id, value) });
         },
         delete(ref: Ref) {
-          ops.push(() => {
-            colMap(ref.col).delete(ref.id);
-          });
+          ops.push({ col: ref.col, apply: () => colMap(ref.col).delete(ref.id) });
         },
         async commit() {
-          ops.forEach((o) => o());
+          commit(ops);
         },
       };
     },
     async runTransaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T> {
-      const writes: Array<() => void> = [];
+      const writes: Write[] = [];
       const tx = {
         async get(target: Ref | Query) {
           if ("__query" in target) return runQuery(target);
           return target.get();
         },
         set(ref: Ref, value: Doc, opts?: { merge?: boolean }) {
-          writes.push(() => applySet(ref.col, ref.id, value, opts));
+          writes.push({ col: ref.col, apply: () => applySet(ref.col, ref.id, value, opts) });
+        },
+        /** Fails the whole commit when the document already exists, like the Admin SDK. */
+        create(ref: Ref, value: Doc) {
+          writes.push({ col: ref.col, check: () => mustNotExist(ref.col, ref.id), apply: () => applySet(ref.col, ref.id, value) });
         },
         update(ref: Ref, value: Doc) {
-          writes.push(() => applyUpdate(ref.col, ref.id, value));
+          writes.push({ col: ref.col, apply: () => applyUpdate(ref.col, ref.id, value) });
         },
         delete(ref: Ref) {
-          writes.push(() => {
-            colMap(ref.col).delete(ref.id);
-          });
+          writes.push({ col: ref.col, apply: () => colMap(ref.col).delete(ref.id) });
         },
       };
       const result = await fn(tx);
-      writes.forEach((w) => w());
+      commit(writes);
       return result;
     },
   };
@@ -229,6 +252,9 @@ export function createFakeFirestore(): FakeFirestore {
     all: (col) => colMap(col),
     seed: (col, id, doc) => {
       colMap(col).set(id, doc);
+    },
+    failWrites: (col, times = 1) => {
+      failing.set(col, (failing.get(col) ?? 0) + times);
     },
   };
 }

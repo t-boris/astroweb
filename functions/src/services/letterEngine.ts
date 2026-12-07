@@ -10,6 +10,7 @@ import type { GenerationResult } from "./ai/generate";
 import { extractJson } from "./ai/json";
 import { runTask } from "./ai/run";
 import { loadTaskSettings, textsFor, type EffectiveTaskSettings } from "./ai/settings";
+import { createLetterJob } from "./letterScheduling";
 import type { StyleProfile } from "../types";
 
 export interface LetterQuestion {
@@ -39,15 +40,21 @@ export interface Brief {
   questions: { text: string; options: string[]; dossierKey: string; sensitive: boolean }[];
 }
 
-/** Persist a generated letter to `letters/{profileId}/items`. Returns letterId. */
+/**
+ * Persist a generated letter to `letters/{profileId}/items`. Returns letterId. A scheduled letter passes the id of
+ * its job, so a retried attempt finds its letter instead of writing a second one; create() never overwrites a letter
+ * the owner may already have read and answered.
+ */
 export async function persistLetter(
   profileId: string,
   ownerUid: string,
   content: LetterContent,
   meta: { cadence: string; windowStart: string; windowEnd: string },
+  letterId?: string,
 ): Promise<string> {
-  const ref = getFirestore().collection("letters").doc(profileId).collection("items").doc();
-  await ref.set({
+  const items = getFirestore().collection("letters").doc(profileId).collection("items");
+  const ref = letterId ? items.doc(letterId) : items.doc();
+  await ref.create({
     id: ref.id,
     profileId,
     ownerUid,
@@ -70,20 +77,19 @@ export async function persistLetter(
   return ref.id;
 }
 
-/** Enqueue a letter job to run now (used to send the first letter right after hiring). */
+/**
+ * Enqueue the letter of the subscription's current cycle to run now instead of on the next scheduler tick (used to
+ * send the first letter right after hiring). It is the very job the scheduler would create, so a tick that comes
+ * meanwhile finds it, and its retries are those of any cycle: the cycle gets one letter.
+ */
 export async function enqueueImmediateLetter(profileId: string, ownerUid: string, cadence: string): Promise<void> {
-  const now = new Date().toISOString();
-  const jobId = `${profileId}__${now.replace(/[:.]/g, "-")}`;
-  await getFirestore().collection("letterJobs").doc(jobId).set({
-    profileId,
-    ownerUid,
-    cadence,
-    windowStart: now,
-    windowEnd: now,
-    status: "queued",
-    attempts: 0,
-    createdAt: now,
-  });
+  const snap = await getFirestore().collection("subscriptions").doc(profileId).get();
+  const nextLetterAt = snap.data()?.nextLetterAt;
+  if (typeof nextLetterAt !== "string") {
+    logger.warn("enqueueImmediateLetter: the subscription has no scheduled letter", { profileId });
+    return;
+  }
+  await createLetterJob(profileId, { ownerUid, cadence, nextLetterAt }, new Date());
 }
 
 /** dossierKeys + question texts asked in the last few letters (to avoid repeats). */

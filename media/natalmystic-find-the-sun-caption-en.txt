@@ -1,0 +1,23 @@
+Find the Sun on your chart. If it sits near the left edge you were born around sunrise. Near the top means around noon, near the right edge around sunset, and near the bottom around midnight. Does that match what your family told you about your birth?
+
+Why east is on the left
+
+The wheel is a picture of the sky over the place you were born. It is drawn as if you stand facing south in the northern hemisphere. East is on your left, west is on your right, and the Sun climbs highest in the south at midday. So the Ascendant (the eastern horizon) is on the left, the Midheaven or MC (the highest point) is on top, the Descendant (the western horizon) is on the right and the IC is at the bottom. The horizontal line is the horizon. Anything above it was up in the sky, anything below it was under the ground.
+
+Over one day the Sun moves clockwise
+
+Signs and houses are two different rings. The houses stay fixed to your horizon. The sign ring turns with the sky about once a day and carries the Sun with it. The Sun rises at the Ascendant, climbs through the 12th, 11th and 10th houses to the MC, goes down through the 9th, 8th and 7th to set at the Descendant, then passes under the ground through houses 6 to 1.
+
+The part that surprises people: Sun in the 1st house means you were born before sunrise, and Sun in the 12th means a little after. If you use whole sign houses, look at the four angles and not the house numbers, because there the MC can land in the 9th or 11th.
+
+It’s only a rough hint
+
+The wheel follows the Sun, not your clock. Three things shift it:
+
+• Daylight saving time puts clocks one hour ahead, so a summer “noon” Sun can mean about 1 pm on the birth certificate.
+• Where you are inside the time zone. Every degree of longitude is 4 minutes.
+• Through the year sundial time and clock time drift apart by up to about 16 minutes. Astronomers call this the equation of time.
+
+The wheel in the pictures is from Natal Mystic, a natal chart app I developed (we are a team of three), so you know where the screenshots come from.
+
+Where is your Sun, and does it match the time of day you were told you were born?

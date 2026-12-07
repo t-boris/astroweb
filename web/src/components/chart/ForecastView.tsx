@@ -18,11 +18,12 @@ import {
   formatDateRange,
   formatSingleDate,
   formatUsdCents,
-  todayUtcIso,
   type DirectServiceId,
 } from "@/lib/directServices";
 import { auth } from "@/lib/firebase";
 import { useAuthUser } from "@/lib/useAuthUser";
+import { useLocalDay } from "@/lib/useLocalDay";
+import { loadDailyForecast } from "@/lib/dailyForecast";
 import { ensureSignedIn } from "@/lib/contentSync";
 import { trackEvent, trackOnce } from "@/lib/analytics";
 import { AiReading } from "@/components/AiReading";
@@ -81,50 +82,26 @@ export function ForecastView({
   const [cancelNotice, setCancelNotice] = useState(false);
   const [openedPastKey, setOpenedPastKey] = useState<string | null>(null);
 
+  // The reader's calendar day in the browser's zone; it moves on at local midnight (BUG-004).
+  const { date: localDate, timeZone } = useLocalDay();
+
   // Free horoscope for today (reuses existing getForecast + local day cache; REQ-003 AC #2).
-  useEffect(() => {
-    let cancelled = false;
-    const today = todayUtcIso();
-    const cacheKey = `astroweb:forecast:v2:${profileId}:${language}:${today}`;
-
-    try {
-      const raw = localStorage.getItem(cacheKey);
-      if (raw) {
-        const cached = JSON.parse(raw) as { text: string; date: string };
-        setText(cached.text);
-        setDate(cached.date);
-        setLoading(false);
-        return () => {
-          cancelled = true;
-        };
-      }
-    } catch {
-      /* ignore corrupt cache */
-    }
-
-    setLoading(true);
-    setError(null);
-    getForecast({ profileId, ownerDeviceId, language })
-      .then((r) => {
-        if (cancelled) return;
-        setText(r.text);
-        setDate(r.date);
-        try {
-          localStorage.setItem(cacheKey, JSON.stringify({ text: r.text, date: r.date }));
-        } catch {
-          /* non-fatal */
-        }
-      })
-      .catch((e) => {
-        if (!cancelled) setError((e as Error).message);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [profileId, ownerDeviceId, language]);
+  // Generated, cached and labelled for the reader's local day, so a new day selects its own forecast.
+  useEffect(
+    () =>
+      loadDailyForecast({
+        day: { date: localDate, timeZone },
+        cacheKey: `astroweb:forecast:v2:${profileId}:${language}:${localDate}`,
+        fetchForecast: () => getForecast({ profileId, ownerDeviceId, language, timeZone }),
+        onChange: ({ forecast, loading, error }) => {
+          setText(forecast?.text ?? null);
+          setDate(forecast?.date ?? null);
+          setLoading(loading);
+          setError(error);
+        },
+      }),
+    [profileId, ownerDeviceId, language, localDate, timeZone],
+  );
 
   const reloadHoroscopes = useCallback(async () => {
     setLoadingPeriodData(true);
@@ -466,7 +443,7 @@ export function ForecastView({
             </span>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            {formatSingleDate(date ?? todayUtcIso(), language)}
+            {formatSingleDate(date ?? localDate, language)}
           </p>
         </button>
 

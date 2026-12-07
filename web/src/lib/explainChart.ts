@@ -1,10 +1,12 @@
+import type { TFunction } from "i18next";
 import { PictureError } from "@/lib/chartPicture";
 import { dateLocale, type AppLanguage } from "@/lib/language";
-import type { RecoveredBirth } from "@/types";
+import type { BirthEstimate, Profile, RecoveredBirth } from "@/types";
 
 /**
  * Explain my natal chart, the page side: what a failed reading means for the user, the recovered birth in words,
- * and the prefill of the profile form. Pure, so it is tested without a browser.
+ * the prefill of the profile form, and what a profile saved from it keeps of the recovery. Pure, so it is tested
+ * without a browser.
  */
 
 /** Reasons the server gives when a picture yields no birth (functions/src/api/chartReading.ts); the star is refunded. */
@@ -88,13 +90,17 @@ export function coordinatesLabel(lat: number, lng: number): string {
   return `${Math.abs(lat).toFixed(1)}°${lat >= 0 ? "N" : "S"} ${Math.abs(lng).toFixed(1)}°${lng >= 0 ? "E" : "W"}`;
 }
 
-/** What the profile form is filled with when a recovered birth is saved as a profile. */
+/** What the profile form is filled with when a recovered birth is saved as a profile, with the birth's uncertainty. */
 export interface ProfilePrefill {
   birthDate: string;
   birthTime: string;
   birthPlace: string;
   lat: number;
   lng: number;
+  /** Half width of the time window, minutes (RecoveredBirth). */
+  timeAccuracyMinutes: number;
+  /** Radius around lat/lng the true place lies in, km (RecoveredBirth). */
+  placeAccuracyKm: number;
 }
 
 export function profilePrefill(birth: RecoveredBirth, placeName: string | null): ProfilePrefill {
@@ -104,10 +110,17 @@ export function profilePrefill(birth: RecoveredBirth, placeName: string | null):
     birthPlace: placeName?.trim() || coordinatesLabel(birth.lat, birth.lng),
     lat: birth.lat,
     lng: birth.lng,
+    timeAccuracyMinutes: birth.timeAccuracyMinutes,
+    placeAccuracyKm: birth.placeAccuracyKm,
   };
 }
 
-/** The prefill carried in the router state of /profile/new, checked: the state survives reloads and history moves. */
+const isAccuracy = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
+
+/**
+ * The prefill carried in the router state of /profile/new, checked: the state survives reloads and history moves.
+ * A prefill without its uncertainty is refused, as the birth would otherwise be saved as if it were exact.
+ */
 export function readProfilePrefill(state: unknown): ProfilePrefill | null {
   const p = (state as { prefill?: unknown } | null | undefined)?.prefill as Partial<ProfilePrefill> | undefined;
   if (!p || typeof p !== "object") return null;
@@ -123,6 +136,58 @@ export function readProfilePrefill(state: unknown): ProfilePrefill | null {
     Math.abs(p.lat) <= 90 &&
     typeof p.lng === "number" &&
     Number.isFinite(p.lng) &&
-    Math.abs(p.lng) <= 180;
-  return ok ? { birthDate: p.birthDate!, birthTime: p.birthTime!, birthPlace: p.birthPlace!.slice(0, 200), lat: p.lat!, lng: p.lng! } : null;
+    Math.abs(p.lng) <= 180 &&
+    isAccuracy(p.timeAccuracyMinutes) &&
+    isAccuracy(p.placeAccuracyKm);
+  return ok
+    ? {
+        birthDate: p.birthDate!,
+        birthTime: p.birthTime!,
+        birthPlace: p.birthPlace!.slice(0, 200),
+        lat: p.lat!,
+        lng: p.lng!,
+        timeAccuracyMinutes: p.timeAccuracyMinutes!,
+        placeAccuracyKm: p.placeAccuracyKm!,
+      }
+    : null;
+}
+
+/** The birth values of the profile form as they are saved. */
+export interface BirthFormValues {
+  birthDate: string;
+  birthTime: string;
+  timeUnknown: boolean;
+  lat: number | null;
+  lng: number | null;
+}
+
+/**
+ * Which saved values are still the ones recovered from the chart picture, with their uncertainty as the reading
+ * shows it (whole units, rounded up, at least 1: never claimed exact). A changed date, time or "time unknown" makes
+ * the time the user's own, another place the coordinates. Undefined when neither is still the recovered one.
+ */
+export function birthEstimateOf(prefill: ProfilePrefill, values: BirthFormValues): BirthEstimate | undefined {
+  const timeKept = !values.timeUnknown && values.birthDate === prefill.birthDate && values.birthTime === prefill.birthTime;
+  const placeKept = values.lat === prefill.lat && values.lng === prefill.lng;
+  if (!timeKept && !placeKept) return undefined;
+  return {
+    source: "chart_image",
+    ...(timeKept ? { timeAccuracyMinutes: roundAccuracy(prefill.timeAccuracyMinutes) } : {}),
+    ...(placeKept ? { placeAccuracyKm: roundAccuracy(prefill.placeAccuracyKm) } : {}),
+  };
+}
+
+/** A profile's birth time as shown: one recovered from a chart picture is marked so, with its interval. */
+export function profileBirthTimeText(t: TFunction, profile: Pick<Profile, "birthTime" | "timeUnknown" | "birthEstimate">): string {
+  if (profile.timeUnknown) return t("profile.detail.timeUnknown");
+  const minutes = profile.birthEstimate?.timeAccuracyMinutes;
+  return profile.birthTime && typeof minutes === "number"
+    ? t("explainChart.estimate.time", { time: profile.birthTime, minutes: roundAccuracy(minutes) })
+    : (profile.birthTime ?? "");
+}
+
+/** A profile's birth place as shown: one recovered from a chart picture is marked so, with its radius. */
+export function profileBirthPlaceText(t: TFunction, profile: Pick<Profile, "birthPlace" | "birthEstimate">): string {
+  const km = profile.birthEstimate?.placeAccuracyKm;
+  return typeof km === "number" ? t("explainChart.estimate.place", { place: profile.birthPlace, km: roundAccuracy(km) }) : profile.birthPlace;
 }

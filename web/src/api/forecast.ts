@@ -12,6 +12,8 @@ export async function getForecast(payload: {
   profileId: string;
   ownerDeviceId: string;
   language?: AppLanguage;
+  /** Reader's IANA time zone: the server derives today's date in it (the UTC date when absent). */
+  timeZone?: string;
 }): Promise<ForecastResult> {
   const fn = httpsCallable<typeof payload, ForecastResult>(functions, "getForecast");
   const r = await fn(payload);

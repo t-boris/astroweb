@@ -100,7 +100,7 @@ describe('enqueueDueLetters', () => {
   it('queues a letter for a running subscription whose letter is due', async () => {
     seed('a');
     const result = await enqueueDueLetters(NOW);
-    expect(result).toEqual({ due: 1, enqueued: 1, closed: 0 });
+    expect(result).toEqual({ due: 1, enqueued: 1, closed: 0, retried: 0 });
     expect(jobs()).toEqual([
       expect.objectContaining({ profileId: 'a', ownerUid: 'u-a', cadence: 'daily', windowStart: DUE, status: 'queued' }),
     ]);
@@ -110,7 +110,7 @@ describe('enqueueDueLetters', () => {
   it('sends no letter for a cancelled subscription whose period is over and closes it', async () => {
     seed('gone', { canceledAt: CANCELLED, currentPeriodEnd: PAST });
     const result = await enqueueDueLetters(NOW);
-    expect(result).toEqual({ due: 0, enqueued: 0, closed: 1 });
+    expect(result).toEqual({ due: 0, enqueued: 0, closed: 1, retried: 0 });
     expect(jobs()).toHaveLength(0);
     expect(sub('gone').status).toBe('canceled');
   });
@@ -125,7 +125,7 @@ describe('enqueueDueLetters', () => {
   it('keeps sending until the paid period of a cancelled subscription is over', async () => {
     seed('paid', { canceledAt: CANCELLED, currentPeriodEnd: FUTURE });
     const result = await enqueueDueLetters(NOW);
-    expect(result).toEqual({ due: 1, enqueued: 1, closed: 0 });
+    expect(result).toEqual({ due: 1, enqueued: 1, closed: 0, retried: 0 });
     expect(sub('paid').status).toBe('active');
   });
 
@@ -134,7 +134,7 @@ describe('enqueueDueLetters', () => {
     seed('gone', { canceledAt: CANCELLED, currentPeriodEnd: PAST });
     seed('paid', { canceledAt: CANCELLED, currentPeriodEnd: FUTURE });
     const result = await enqueueDueLetters(NOW);
-    expect(result).toEqual({ due: 2, enqueued: 2, closed: 1 });
+    expect(result).toEqual({ due: 2, enqueued: 2, closed: 1, retried: 0 });
     expect(jobs().map((j) => j.profileId).sort()).toEqual(['a', 'paid']);
   });
 
@@ -143,7 +143,7 @@ describe('enqueueDueLetters', () => {
     seed('done', { status: 'canceled', canceledAt: CANCELLED, currentPeriodEnd: PAST });
     seed('later', { nextLetterAt: '2026-11-22T08:00:00.000Z' });
     const result = await enqueueDueLetters(NOW);
-    expect(result).toEqual({ due: 0, enqueued: 0, closed: 0 });
+    expect(result).toEqual({ due: 0, enqueued: 0, closed: 0, retried: 0 });
     expect(jobs()).toHaveLength(0);
     expect(sub('done').status).toBe('canceled');
   });
@@ -159,7 +159,7 @@ describe('enqueueDueLetters', () => {
   it('closes a cancelled subscription whose letter is not due yet, so no screen keeps showing it as active', async () => {
     seed('gone', { canceledAt: CANCELLED, currentPeriodEnd: PAST, nextLetterAt: '2026-11-23T08:00:00.000Z' });
     const result = await enqueueDueLetters(NOW);
-    expect(result).toEqual({ due: 0, enqueued: 0, closed: 1 });
+    expect(result).toEqual({ due: 0, enqueued: 0, closed: 1, retried: 0 });
     expect(sub('gone').status).toBe('canceled');
     expect(sub('gone').updatedAt).toBe(NOW.toISOString());
   });
@@ -190,7 +190,7 @@ describe('enqueueDueLetters', () => {
     seed('gone', { canceledAt: CANCELLED, currentPeriodEnd: PAST });
     makeUpdatesFail('gone');
     const result = await enqueueDueLetters(NOW);
-    expect(result).toEqual({ due: 2, enqueued: 1, closed: 0 });
+    expect(result).toEqual({ due: 2, enqueued: 1, closed: 0, retried: 0 });
     expect(jobs().map((j) => j.profileId)).toEqual(['a']);
   });
 
@@ -200,7 +200,7 @@ describe('enqueueDueLetters', () => {
     makeSweepFail();
     const result = await enqueueDueLetters(NOW);
     // The due pass applies the same rule, so the cancelled one still gets no letter and is closed there.
-    expect(result).toEqual({ due: 2, enqueued: 1, closed: 1 });
+    expect(result).toEqual({ due: 2, enqueued: 1, closed: 1, retried: 0 });
     expect(jobs().map((j) => j.profileId)).toEqual(['a']);
     expect(sub('gone').status).toBe('canceled');
   });

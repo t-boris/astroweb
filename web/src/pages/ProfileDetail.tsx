@@ -18,6 +18,7 @@ import { motion } from "framer-motion";
 import PlaceSearch from "@/components/PlaceSearch";
 import { HelpBubble } from "@/components/HelpBubble";
 import NatalChart from "@/components/chart/NatalChart";
+import ChartDuetSection from "@/components/chart/ChartDuetSection";
 import { ForecastView } from "@/components/chart/ForecastView";
 import { PlanetsTable } from "@/components/chart/PlanetsTable";
 import { AspectsTable } from "@/components/chart/AspectsTable";
@@ -625,73 +626,87 @@ export default function ProfileDetail() {
           )}
 
           <TabsContent value="chart">
-            <div className="grid items-start gap-5 lg:grid-cols-[1.25fr_0.85fr]">
-              <Card className="ds-card">
-                <CardContent className="pt-6">
-                  <NatalChart chart={chartData} allowImageDownload />
-                </CardContent>
-              </Card>
-              <div className="space-y-5">
-                <BigThree
-                  chart={chartData}
-                  onOpenReading={() => setActiveTab("interpretation")}
-                  editHref={`/profile/${profile.id}/edit`}
-                />
-
+            <div className="space-y-5">
+              <div className="grid items-start gap-5 lg:grid-cols-[1.25fr_0.85fr]">
                 <Card className="ds-card">
-                  <CardHeader className="border-b border-border/40">
-                    <HelpBubble helpKey="chart.mode">
-                      <CardTitle className="font-serif text-lg text-[#8fb6ff]">{t("profile.detail.chartModeTitle")}</CardTitle>
-                    </HelpBubble>
-                  </CardHeader>
-                  <CardContent className="space-y-3 pt-5">
-                    {/* Current residence — always visible (place of living, used by transits/letters) */}
-                    <div className="space-y-2">
-                      <HelpBubble helpKey="chart.residence">
-                        <Label>{t("profile.detail.residenceLabel", "Current residence (where you live now)")}</Label>
-                      </HelpBubble>
-                      <PlaceSearch
-                        onSelect={handleRelocationSelect}
-                        initialValue={relocationPlace || undefined}
-                        selectedLat={relocationLat}
-                        selectedLng={relocationLng}
-                      />
-                      {relocationPlace && relocationLat !== null && relocationLng !== null ? (
-                        <p className="text-sm text-muted-foreground">
-                          {t("profile.detail.relocationCurrent")}: {relocationPlace} ({relocationLat.toFixed(4)}, {relocationLng.toFixed(4)})
-                        </p>
-                      ) : (
-                        <HelpBubble helpKey="chart.residenceHint">
-                          <p className="text-xs text-muted-foreground">
-                            {t("profile.detail.residenceHint", "Not set — defaults to your birthplace. Set it for accurate transits, weather and local news.")}
-                          </p>
-                        </HelpBubble>
-                      )}
-                      {relocationSaving && <p className="text-sm text-muted-foreground">{t("profile.detail.relocationSaving")}</p>}
-                      {relocationSaveError && <p className="text-sm text-destructive">{relocationSaveError}</p>}
-                    </div>
-
-                    {/* Relocate the displayed chart to the current residence */}
-                    <div className="flex items-center gap-3 border-t border-border/40 pt-3">
-                      <HelpBubble
-                        helpKey="chart.relocationSwitch"
-                        actionable
-                        label={relocationEnabled ? t("profile.detail.relocationMode") : t("profile.detail.natalMode")}
-                      >
-                        <Switch id="relocation-mode" checked={relocationEnabled} onCheckedChange={handleRelocationToggle} />
-                      </HelpBubble>
-                      <Label htmlFor="relocation-mode">
-                        {relocationEnabled ? t("profile.detail.relocationMode") : t("profile.detail.natalMode")}
-                      </Label>
-                    </div>
-                    <HelpBubble helpKey="chart.relocationHint">
-                      <p className="text-xs text-muted-foreground">
-                        {relocationEnabled ? t("profile.detail.relocationHintOn") : t("profile.detail.relocationHintOff")}
-                      </p>
-                    </HelpBubble>
+                  <CardContent className="pt-6">
+                    <NatalChart chart={chartData} allowImageDownload />
                   </CardContent>
                 </Card>
+                <div className="space-y-5">
+                  <BigThree
+                    chart={chartData}
+                    onOpenReading={() => setActiveTab("interpretation")}
+                    editHref={`/profile/${profile.id}/edit`}
+                  />
+
+                  <Card className="ds-card">
+                    <CardHeader className="border-b border-border/40">
+                      <HelpBubble helpKey="chart.mode">
+                        <CardTitle className="font-serif text-lg text-[#8fb6ff]">{t("profile.detail.chartModeTitle")}</CardTitle>
+                      </HelpBubble>
+                    </CardHeader>
+                    <CardContent className="space-y-3 pt-5">
+                      {/* Current residence — always visible (place of living, used by transits/letters) */}
+                      <div className="space-y-2">
+                        <HelpBubble helpKey="chart.residence">
+                          <Label>{t("profile.detail.residenceLabel", "Current residence (where you live now)")}</Label>
+                        </HelpBubble>
+                        <PlaceSearch
+                          onSelect={handleRelocationSelect}
+                          initialValue={relocationPlace || undefined}
+                          selectedLat={relocationLat}
+                          selectedLng={relocationLng}
+                        />
+                        {relocationPlace && relocationLat !== null && relocationLng !== null ? (
+                          <p className="text-sm text-muted-foreground">
+                            {t("profile.detail.relocationCurrent")}: {relocationPlace} ({relocationLat.toFixed(4)}, {relocationLng.toFixed(4)})
+                          </p>
+                        ) : (
+                          <HelpBubble helpKey="chart.residenceHint">
+                            <p className="text-xs text-muted-foreground">
+                              {t("profile.detail.residenceHint", "Not set — defaults to your birthplace. Set it for accurate transits, weather and local news.")}
+                            </p>
+                          </HelpBubble>
+                        )}
+                        {relocationSaving && <p className="text-sm text-muted-foreground">{t("profile.detail.relocationSaving")}</p>}
+                        {relocationSaveError && <p className="text-sm text-destructive">{relocationSaveError}</p>}
+                      </div>
+
+                      {/* Relocate the displayed chart to the current residence */}
+                      <div className="flex items-center gap-3 border-t border-border/40 pt-3">
+                        <HelpBubble
+                          helpKey="chart.relocationSwitch"
+                          actionable
+                          label={relocationEnabled ? t("profile.detail.relocationMode") : t("profile.detail.natalMode")}
+                        >
+                          <Switch id="relocation-mode" checked={relocationEnabled} onCheckedChange={handleRelocationToggle} />
+                        </HelpBubble>
+                        <Label htmlFor="relocation-mode">
+                          {relocationEnabled ? t("profile.detail.relocationMode") : t("profile.detail.natalMode")}
+                        </Label>
+                      </div>
+                      <HelpBubble helpKey="chart.relocationHint">
+                        <p className="text-xs text-muted-foreground">
+                          {relocationEnabled ? t("profile.detail.relocationHintOn") : t("profile.detail.relocationHintOff")}
+                        </p>
+                      </HelpBubble>
+                    </CardContent>
+                  </Card>
+                </div>
               </div>
+
+              <Card className="ds-card">
+                <CardContent className="pt-6">
+                  <ChartDuetSection
+                    key={profile.id}
+                    currentProfile={profile}
+                    currentChart={chartData}
+                    ownerDeviceId={deviceId}
+                    houseSystem={houseSystem}
+                  />
+                </CardContent>
+              </Card>
             </div>
           </TabsContent>
 

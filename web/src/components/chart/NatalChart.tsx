@@ -1,20 +1,33 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Maximize2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   CHART_LAYOUT,
+  DEFAULT_MUSIC_SETTINGS,
+  FULL_CYCLE_DURATION_SEC,
+  buildSingleChartScore,
   eclipticToSvgAngle,
+  getPlaybackVisualState,
   polarToCartesian,
   angleEntries,
   connectedIds,
+  type MusicalScaleId,
+  type PlanetMusicId,
 } from "@astroweb/chart-core";
+import { createChartAudioController } from "@/lib/chartAudioPlayer";
+import type {
+  ChartAudioController,
+  PlaybackSnapshot,
+  WheelMusicOverlayData,
+} from "@/lib/chartAudioTypes";
 import { useAspectFilters } from "./utils/useAspectFilters";
 import { buildWheelModel } from "./wheelModel";
 import WheelStage, { type WheelFocus } from "./WheelStage";
 import MaximizedWheel, { MAXIMIZED_WHEEL_SIZE } from "./MaximizedWheel";
 import type { TooltipTarget } from "./ChartTooltip";
 import { clickReleasesPinned, keyReleasesPinned } from "./wheelSelection";
+import ChartMusicBar from "./ChartMusicBar";
 import AspectFilters from "./AspectFilters";
 import { ImageDownloadButton } from "./image/ImageDownloadButton";
 import { buildWheelImage } from "./image/buildImages";
@@ -42,6 +55,37 @@ export default function NatalChart({ chart, allowImageDownload = false }: NatalC
   const [showSymbols, setShowSymbols] = useState(true);
   const [revealed, setRevealed] = useState(false);
 
+  // Musical playback state (controller is created lazily in browser interactions to stay SSR-safe).
+  const [scale, setScale] = useState<MusicalScaleId>(DEFAULT_MUSIC_SETTINGS.scale);
+  const [soloPlanetId, setSoloPlanetId] = useState<PlanetMusicId | null>(null);
+  const [playback, setPlayback] = useState<PlaybackSnapshot>(() => ({
+    status: "idle",
+    currentTimeSec: 0,
+    durationSec: FULL_CYCLE_DURATION_SEC,
+    errorMessage: null,
+  }));
+  const controllerRef = useRef<ChartAudioController | null>(null);
+  const unsubscribeRef = useRef<(() => void) | null>(null);
+
+  const ensureController = useCallback((): ChartAudioController => {
+    if (controllerRef.current) return controllerRef.current;
+    const controller: ChartAudioController = createChartAudioController();
+    controllerRef.current = controller;
+    unsubscribeRef.current = controller.subscribe((snapshot: PlaybackSnapshot) => {
+      setPlayback(snapshot);
+    });
+    return controller;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      unsubscribeRef.current?.();
+      unsubscribeRef.current = null;
+      controllerRef.current?.dispose();
+      controllerRef.current = null;
+    };
+  }, []);
+
   useEffect(() => {
     // Small delay before starting reveal animation (let DOM paint first)
     const timer = requestAnimationFrame(() => {
@@ -54,6 +98,73 @@ export default function NatalChart({ chart, allowImageDownload = false }: NatalC
   const model = useMemo(() => buildWheelModel(chart, activeFilters), [chart, activeFilters]);
   const { estimated, rotation, angles, placed, visibleAspects } = model;
   const linked = useMemo(() => connectedIds(focusId, visibleAspects), [focusId, visibleAspects]);
+
+  // Deterministic musical score synchronized with the exact same activeFilters set (DEC-007).
+  const musicScore = useMemo(
+    () =>
+      buildSingleChartScore(chart, activeFilters, {
+        settings: { scale },
+        soloPlanetId,
+      }),
+    [chart, activeFilters, scale, soloPlanetId],
+  );
+
+  // Stop playback when switching charts/house systems; hot-swap score when filters, solo, or scale change while playing.
+  const prevChartRef = useRef(chart);
+  useEffect(() => {
+    const controller = controllerRef.current;
+    if (prevChartRef.current !== chart) {
+      prevChartRef.current = chart;
+      controller?.stop();
+      return;
+    }
+    if (controller && controller.getSnapshot().status === "playing") {
+      void controller.updateScore(musicScore).catch((err: unknown) => {
+        setPlayback((prev) => ({
+          ...prev,
+          status: "error",
+          errorMessage: err instanceof Error ? err.message : null,
+        }));
+      });
+    }
+  }, [chart, musicScore]);
+
+  const handlePlayPause = useCallback(() => {
+    const controller = ensureController();
+    const snapshot = controller.getSnapshot();
+    if (snapshot.status === "playing") {
+      controller.pause();
+      return;
+    }
+    const resumeAt =
+      snapshot.status === "paused" &&
+      snapshot.currentTimeSec > 0 &&
+      snapshot.currentTimeSec < musicScore.durationSec
+        ? snapshot.currentTimeSec
+        : 0;
+    void controller.play(musicScore, resumeAt).catch((err: unknown) => {
+      setPlayback((prev) => ({
+        ...prev,
+        status: "error",
+        errorMessage: err instanceof Error ? err.message : null,
+      }));
+    });
+  }, [ensureController, musicScore]);
+
+  const handleStop = useCallback(() => {
+    controllerRef.current?.stop();
+  }, []);
+
+  const musicOverlay = useMemo<WheelMusicOverlayData | null>(() => {
+    if (playback.status !== "playing" && playback.status !== "paused") return null;
+    const visual = getPlaybackVisualState(musicScore, playback.currentTimeSec, "A");
+    return {
+      beamOffsetDeg: visual.beamOffsetDeg,
+      activePlanetIds: visual.activePlanetIds,
+      activeNatalAccents: visual.activeNatalAccents,
+      soloPlanetId,
+    };
+  }, [playback.status, playback.currentTimeSec, musicScore, soloPlanetId]);
 
   const focus = useMemo<WheelFocus | null>(() => {
     if (focusId === null) return null;
@@ -131,6 +242,7 @@ export default function NatalChart({ chart, allowImageDownload = false }: NatalC
           focus={focus}
           aspects={visibleAspects}
           svgRef={svgRef}
+          musicOverlay={musicOverlay}
         />
 
         <MaximizedWheel
@@ -155,6 +267,7 @@ export default function NatalChart({ chart, allowImageDownload = false }: NatalC
             aspects={visibleAspects}
             svgRef={maximizedSvgRef}
             style={{ width: MAXIMIZED_WHEEL_SIZE }}
+            musicOverlay={musicOverlay}
           />
         </MaximizedWheel>
 
@@ -163,6 +276,24 @@ export default function NatalChart({ chart, allowImageDownload = false }: NatalC
             {t("natalWheel.timeEstimatedNote")}
           </p>
         )}
+
+        {/* Single-chart musical playback, scale & planet solo toolbar */}
+        <ChartMusicBar
+          status={playback.status}
+          currentTimeSec={playback.currentTimeSec}
+          durationSec={
+            playback.status === "idle"
+              ? musicScore.durationSec
+              : playback.durationSec || musicScore.durationSec
+          }
+          errorMessage={playback.errorMessage}
+          scale={scale}
+          soloPlanetId={soloPlanetId}
+          onPlayPause={handlePlayPause}
+          onStop={handleStop}
+          onSelectScale={setScale}
+          onSelectSolo={setSoloPlanetId}
+        />
 
         {/* Aspect type filter toggles */}
         <AspectFilters

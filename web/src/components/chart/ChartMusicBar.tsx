@@ -11,6 +11,8 @@ import {
   type PlanetMusicId,
 } from "@astroweb/chart-core";
 import type { AudioPlaybackStatus } from "@/lib/chartAudioTypes";
+import { HelpBubble } from "@/components/HelpBubble";
+import ChartSoundGuide from "./ChartSoundGuide";
 
 const DEFAULT_SCALE_LABELS: Record<MusicalScaleId, string> = {
   lydian: "Celestial",
@@ -104,13 +106,16 @@ export default function ChartMusicBar({
       data-chart-music=""
       className="mt-4 rounded-2xl border border-white/15 bg-white/[0.04] p-3.5 backdrop-blur-sm"
     >
-      {/* Header + scale selector */}
+      {/* Header + sound guide button + scale selector */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[#e8c969]/35 bg-[#e8c969]/10 text-[#e8c969]">
             <Music className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
-          <span className="text-xs font-medium tracking-wide text-white/90">{title}</span>
+          <HelpBubble helpKey="chartMusic.single" label={title}>
+            <span className="text-xs font-medium tracking-wide text-white/90">{title}</span>
+          </HelpBubble>
+          <ChartSoundGuide context="single" scale={scale} />
         </div>
 
         <div

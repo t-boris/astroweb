@@ -10,6 +10,7 @@ import {
   beamSvgAngleAtTime,
   beamSweepOffsetAtTime,
   buildDuetScore,
+  buildPlanetSampleScore,
   buildSingleChartScore,
   computeCrossChartAspects,
   detectCrossChartAspect,
@@ -485,5 +486,17 @@ describe("chartMusic: cross-chart aspects, filter control, and 15-second excerpt
     expect(visualA.activePlanetIds.has(firstCross.aPlanet)).toBe(true);
     expect(visualB.activePlanetIds.has(firstCross.bPlanet)).toBe(true);
     expect(visualA.activeCrossChartAccents.some((a) => a.key === firstCross.key)).toBe(true);
+  });
+
+  it("builds a short deterministic single-planet sample score for every planet timbre", () => {
+    for (const planetId of PLANET_MUSIC_IDS) {
+      const sample = buildPlanetSampleScore(planetId, "lydian");
+      expect(sample.events).toHaveLength(1);
+      expect(sample.events[0].planetId).toBe(planetId);
+      expect(sample.events[0].timbreId).toBe(PLANET_TIMBRES[planetId].timbreId);
+      expect(sample.durationSec).toBeGreaterThan(0.5);
+      expect(sample.durationSec).toBeLessThan(2);
+      expect(buildPlanetSampleScore(planetId, "lydian")).toEqual(sample);
+    }
   });
 });

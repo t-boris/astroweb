@@ -1,11 +1,11 @@
 import { onCall, HttpsError, type CallableRequest } from "firebase-functions/v2/https";
-import { logger } from "firebase-functions/v2";
 import Stripe from "stripe";
 import { getFirestore } from "firebase-admin/firestore";
 import * as profileService from "../services/profile";
 import { ownsProfile } from "../services/owner";
 import { requireUid } from "../services/astrologer";
 import { parseRecipientEmails } from "../services/email";
+import { changeSubscription } from "../services/subscriptionChanges";
 
 async function authorize(request: CallableRequest): Promise<{ uid: string; profileId: string }> {
   const uid = requireUid(request);
@@ -21,10 +21,23 @@ function subRef(profileId: string) {
   return getFirestore().collection("subscriptions").doc(profileId);
 }
 
+/**
+ * How long one Stripe request may take, and how often Stripe's client retries it (its retries reuse one idempotency
+ * key, so they are safe). A change makes at most two requests (the update, then the read-back when its outcome is
+ * unknown), so the worst case of about 2 × 2 × 10 s stays inside the callable's 60 s limit and the web client's
+ * 70 s: Stripe's own defaults (80 s, 2 retries) would let the function be killed before the read-back ever runs.
+ */
+export const STRIPE_REQUEST_TIMEOUT_MS = 10_000;
+export const STRIPE_MAX_NETWORK_RETRIES = 1;
+
 function stripe() {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key || key === "mock") throw new HttpsError("failed-precondition", "Payments not available");
-  return new Stripe(key, { apiVersion: "2024-04-10" as never });
+  return new Stripe(key, {
+    apiVersion: "2024-04-10" as never,
+    timeout: STRIPE_REQUEST_TIMEOUT_MS,
+    maxNetworkRetries: STRIPE_MAX_NETWORK_RETRIES,
+  });
 }
 
 export const getAstrologerStatus = onCall(async (request) => {
@@ -35,51 +48,19 @@ export const getAstrologerStatus = onCall(async (request) => {
 
 export const cancelSubscription = onCall({ secrets: ["STRIPE_SECRET_KEY"] }, async (request) => {
   const { profileId } = await authorize(request);
-  const snap = await subRef(profileId).get();
-  if (!snap.exists) throw new HttpsError("not-found", "No subscription");
-  const sub = snap.data() as { providerRef?: string };
-  // Cancel at period end — access (and dossier/✦) preserved until then.
-  if (sub.providerRef && sub.providerRef !== "mock") {
-    try {
-      await stripe().subscriptions.update(sub.providerRef, { cancel_at_period_end: true });
-    } catch (e) {
-      logger.error("cancelSubscription stripe failed", { profileId, error: (e as Error).message });
-    }
-  }
-  await subRef(profileId).set({ canceledAt: new Date().toISOString(), updatedAt: new Date().toISOString() }, { merge: true });
+  await changeSubscription(profileId, "cancel", () => stripe().subscriptions);
   return { ok: true };
 });
 
 export const pauseSubscription = onCall({ secrets: ["STRIPE_SECRET_KEY"] }, async (request) => {
   const { profileId } = await authorize(request);
-  const snap = await subRef(profileId).get();
-  if (!snap.exists) throw new HttpsError("not-found", "No subscription");
-  const sub = snap.data() as { providerRef?: string };
-  if (sub.providerRef && sub.providerRef !== "mock") {
-    try {
-      await stripe().subscriptions.update(sub.providerRef, { pause_collection: { behavior: "void" } });
-    } catch (e) {
-      logger.error("pauseSubscription stripe failed", { profileId, error: (e as Error).message });
-    }
-  }
-  // status=paused → scheduler skips (only generates for active).
-  await subRef(profileId).set({ status: "paused", updatedAt: new Date().toISOString() }, { merge: true });
+  await changeSubscription(profileId, "pause", () => stripe().subscriptions);
   return { ok: true };
 });
 
 export const resumeSubscription = onCall({ secrets: ["STRIPE_SECRET_KEY"] }, async (request) => {
   const { profileId } = await authorize(request);
-  const snap = await subRef(profileId).get();
-  if (!snap.exists) throw new HttpsError("not-found", "No subscription");
-  const sub = snap.data() as { providerRef?: string };
-  if (sub.providerRef && sub.providerRef !== "mock") {
-    try {
-      await stripe().subscriptions.update(sub.providerRef, { pause_collection: "" as unknown as null });
-    } catch (e) {
-      logger.error("resumeSubscription stripe failed", { profileId, error: (e as Error).message });
-    }
-  }
-  await subRef(profileId).set({ status: "active", nextLetterAt: new Date().toISOString(), updatedAt: new Date().toISOString() }, { merge: true });
+  await changeSubscription(profileId, "resume", () => stripe().subscriptions);
   return { ok: true };
 });
 

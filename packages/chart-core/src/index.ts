@@ -11,3 +11,4 @@ export * from "./positions";
 export * from "./wheelLayout";
 export * from "./viewModel";
 export * from "./aspectFilters";
+export * from "./chartMusic";

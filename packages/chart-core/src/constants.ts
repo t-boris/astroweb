@@ -1,3 +1,5 @@
+import type { SharedAspectType } from "./types";
+
 /** Glyph maps, color palettes, and layout constants for chart rendering. */
 
 export const ZODIAC_SIGNS: string[] = [
@@ -116,6 +118,33 @@ export const MINOR_ASPECT_TYPES = [
   "sesquiquadrate",
   "bi-quintile",
   "quincunx",
+] as const;
+
+export interface SharedAspectDefinition {
+  readonly type: SharedAspectType;
+  readonly angle: number;
+  readonly major: boolean;
+  readonly orb: number;
+  readonly luminaryOrb: number;
+}
+
+/**
+ * Orb table of the shared aspect set (DEC-017, derived from the Astro-Seek default orbs).
+ * Majors get a wider orb when the Sun or Moon is involved; the six minors use one orb.
+ * Shared by the Cloud Functions natal calculation and cross-chart duet aspect detection (REQ-002).
+ */
+export const SHARED_ASPECT_DEFINITIONS: readonly SharedAspectDefinition[] = [
+  { type: "conjunction", angle: 0, major: true, orb: 7, luminaryOrb: 10 },
+  { type: "semi-sextile", angle: 30, major: false, orb: 2.5, luminaryOrb: 2.5 },
+  { type: "semi-square", angle: 45, major: false, orb: 2.5, luminaryOrb: 2.5 },
+  { type: "sextile", angle: 60, major: true, orb: 4, luminaryOrb: 6 },
+  { type: "quintile", angle: 72, major: false, orb: 2.5, luminaryOrb: 2.5 },
+  { type: "square", angle: 90, major: true, orb: 7, luminaryOrb: 10 },
+  { type: "trine", angle: 120, major: true, orb: 7, luminaryOrb: 10 },
+  { type: "sesquiquadrate", angle: 135, major: false, orb: 2.5, luminaryOrb: 2.5 },
+  { type: "bi-quintile", angle: 144, major: false, orb: 2.5, luminaryOrb: 2.5 },
+  { type: "quincunx", angle: 150, major: false, orb: 2.5, luminaryOrb: 2.5 },
+  { type: "opposition", angle: 180, major: true, orb: 7, luminaryOrb: 10 },
 ] as const;
 
 /**

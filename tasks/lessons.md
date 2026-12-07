@@ -426,3 +426,7 @@ call, check the real address once with curl before reusing or refactoring it, an
 On the live browser walkthrough of `Play your natal chart` in MarkView's embedded WebKit tab, two Promises never settled:
 1. `await audioCtx.resume()` hung forever while `document.visibilityState === "hidden"`, blocking `source.start()` and leaving playback stuck in `"idle"` (and on iOS Safari, awaiting before `source.start()` can also lose the user gesture). Fix: invoke `audioCtx.resume()` and `source.start()` synchronously in the gesture, race `resume()` against a short timeout while still catching rejections, and use a wall-clock + timer fallback when `AudioContext` stays suspended or the document is hidden.
 2. `navigator.canShare({ files })` returned `true` in an unfocused WKWebView, then `navigator.share({ files })` hung forever leaving the button stuck disabled. Fix: gate `navigator.share` on `document.visibilityState === "visible" && document.hasFocus()` and fall back cleanly to a blob-URL download when unfocused.
+
+## All `docs/` updates go to `main` without asking
+
+Owner rule (Boris, 2026-12-07): uncommitted documentation under `docs/` (`docs/features/`, `docs/bugs/`, `docs/handoffs/`) should be committed and shipped to `main` (via branch + PR) without stopping to ask.

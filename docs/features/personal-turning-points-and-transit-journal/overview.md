@@ -2,7 +2,7 @@
 type: feature
 id: personal-turning-points-and-transit-journal
 title: Personal turning points and transit journal
-status: idea
+status: ready
 owner: Boris Tsekinovsky
 created: 2026-12-07
 provenance: Created by an AI agent through MarkView from Выбрано владельцем AstroWeb в чате 7 декабря 2026 года, идея №5 «Транзиты + дневник поворотных моментов».
@@ -10,15 +10,28 @@ understanding:
   Problem: known
   Target Users: known
   Primary Workflow: known
-  Permissions: unknown
-  Failure Scenarios: unknown
-  Data Model: partial
-  Notifications: unknown
-  Security: unknown
-  Analytics: unknown
-  Dependencies: partial
-  Acceptance Criteria: partial
+  Permissions: known
+  Failure Scenarios: known
+  Data Model: known
+  Notifications: n/a
+  Security: known
+  Analytics: n/a
+  Dependencies: known
+  Acceptance Criteria: known
 schema: 1
+understanding_notes:
+  Problem: Дневник помогает осмыслить значимые перемены и сохранить собственные выводы.
+  Target Users: Владельцы профилей AstroWeb, которые хотят возвращаться к важным событиям и при желании сопоставлять их даты с транзитами.
+  Primary Workflow: Владелец сохраняет дату и заметку, выбирает событие и отвечает на вопрос для ретроспективы. Слой транзитов включается по желанию. Совпадение дат служит поводом для размышления.
+  Permissions: По ответу на Q-004 дневник доступен после входа только владельцу выбранного профиля. В AstroWeb такая проверка уже применяется для личного досье. [Доступ к досье](/Users/boris/github.com/astroweb/functions/src/api/dossier.ts:19)
+  Failure Scenarios: Если вопрос по заметке недоступен, дневник показывает общий вопрос. При сбое сохранения введённый текст доступен для повторной попытки. При сбое расчёта транзитов дневник остаётся доступным.
+  Data Model: У каждого профиля свой дневник. Дата, заметка и ответ относятся к одному событию. Для слоя транзитов используется натальная карта того же профиля.
+  Notifications: Вопрос появляется в дневнике при выборе события.
+  Security: В спецификации закреплена серверная проверка аккаунта и владельца. Сохранение записей при архивировании и удаление вместе с профилем следуют принятому правилу для материалов профиля. [Правило удаления материалов профиля](/Users/boris/github.com/astroweb/docs/features/server-side-cross-device-storage-of-profile-data/decisions/DEC-007.md:22)
+  Analytics: Для дневника требований к аналитике нет.
+  Dependencies: Текущий сервис вычисляет аспекты на заданный момент и делает выборки дат для прогноза. Для шкалы дневника нужен расчёт дат, на которые приходятся точные аспекты. [Сервис транзитов](/Users/boris/github.com/astroweb/functions/src/services/transits.ts:39)
+  Acceptance Criteria: REQ-001 включает проверку входа и владения профилем. Для посетителя без входа выбран показ приглашения войти. REQ-002 уже задаёт проверяемое поведение синхронных шкал.
+questions_left: 0
 ---
 
 # Personal turning points and transit journal

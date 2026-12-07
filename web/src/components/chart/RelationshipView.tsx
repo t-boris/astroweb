@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Calendar, ChevronDown, ChevronUp, RefreshCw, Trash2 } from "lucide-react";
 import { toAppLanguage } from "@/lib/language";
@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { AiReading } from "@/components/AiReading";
+import { listProfiles } from "@/api/profiles";
 import { deleteProfileContentItem } from "@/api/profileContent";
 import {
   cancelDirectCheckout,
@@ -28,6 +29,8 @@ import { auth } from "@/lib/firebase";
 import { useAuthUser } from "@/lib/useAuthUser";
 import { ensureSignedIn, loadProfileContent, type CompatItem } from "@/lib/contentSync";
 import { cleanAiArtifacts, readLocalContent, writeLocalContent } from "@/lib/localContent";
+import { compatiblePartnerProfiles, profileToPartnerFields } from "@/components/chart/duetSelection";
+import type { Profile } from "@/types";
 
 interface RelationshipViewProps {
   profileId: string;
@@ -42,6 +45,8 @@ interface RelationshipViewProps {
   pendingDirectOrderId?: string | null;
   pendingCheckoutStatus?: "success" | "cancel" | null;
   onClearPendingOrder?: () => void;
+  /** Optional preloaded saved profiles (for tests/SSR); when omitted, loads via listProfiles(ownerDeviceId). */
+  initialPartnerProfiles?: Profile[];
 }
 
 type CompatEntry = CompatItem;
@@ -59,6 +64,7 @@ export function RelationshipView({
   pendingDirectOrderId,
   pendingCheckoutStatus,
   onClearPendingOrder,
+  initialPartnerProfiles,
 }: RelationshipViewProps) {
   const { t, i18n } = useTranslation();
   const language = toAppLanguage(i18n.resolvedLanguage);
@@ -78,6 +84,9 @@ export function RelationshipView({
   const [lat, setLat] = useState<number | null>(null);
   const [lng, setLng] = useState<number | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [loadedProfiles, setLoadedProfiles] = useState<Profile[]>([]);
+  const [selectedProfileId, setSelectedProfileId] = useState("");
+  const [placePickerVersion, setPlacePickerVersion] = useState(0);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -97,6 +106,28 @@ export function RelationshipView({
     window.addEventListener("astroweb:signed-in", onSignedIn);
     return () => window.removeEventListener("astroweb:signed-in", onSignedIn);
   }, []);
+
+  useEffect(() => {
+    if (initialPartnerProfiles !== undefined) return;
+    let cancelled = false;
+    void listProfiles(ownerDeviceId)
+      .then((profiles) => {
+        if (cancelled) return;
+        setLoadedProfiles(profiles);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setLoadedProfiles([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [ownerDeviceId, profileId, contentTick, user?.uid, initialPartnerProfiles]);
+
+  const partnerProfiles = useMemo(
+    () => compatiblePartnerProfiles(initialPartnerProfiles ?? loadedProfiles, profileId),
+    [initialPartnerProfiles, loadedProfiles, profileId],
+  );
 
   const loadRecoverable = useCallback(async () => {
     if (!auth.currentUser) {
@@ -212,7 +243,25 @@ export function RelationshipView({
     }
   }
 
+  function handleSavedProfileChange(nextId: string) {
+    setSelectedProfileId(nextId);
+    if (!nextId) return;
+    const selected = partnerProfiles.find((p) => p.id === nextId);
+    if (!selected) return;
+    const fields = profileToPartnerFields(selected);
+    setName(fields.name);
+    setBirthDate(fields.birthDate);
+    setBirthTime(fields.birthTime);
+    setTimeUnknown(fields.timeUnknown);
+    setBirthPlace(fields.birthPlace);
+    setLat(fields.lat);
+    setLng(fields.lng);
+    setErrors({});
+    setPlacePickerVersion((v) => v + 1);
+  }
+
   function handlePlaceSelect(place: { name: string; lat: number; lng: number }) {
+    setSelectedProfileId("");
     setBirthPlace(place.name);
     setLat(place.lat);
     setLng(place.lng);
@@ -320,13 +369,40 @@ export function RelationshipView({
         </div>
       )}
 
+      {partnerProfiles.length > 0 && (
+        <div className="space-y-2">
+          <Label htmlFor="relationship-saved-profile">
+            {t("ai.chooseSavedProfileLabel", "Saved profile (optional)")}
+          </Label>
+          <select
+            id="relationship-saved-profile"
+            data-compatibility-profile-picker
+            value={selectedProfileId}
+            onChange={(e) => handleSavedProfileChange(e.target.value)}
+            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+          >
+            <option value="">
+              {t("ai.chooseSavedProfileManual", "Enter partner details manually")}
+            </option>
+            {partnerProfiles.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name} · {p.birthDate}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="relationship-name">{t("ai.partnerNameLabel")}</Label>
           <Input
             id="relationship-name"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setSelectedProfileId("");
+              setName(e.target.value);
+            }}
             placeholder={t("profile.form.namePlaceholder")}
           />
           {errors.name && <p className="text-sm text-destructive">{errors.name}</p>}
@@ -338,7 +414,10 @@ export function RelationshipView({
             id="relationship-date"
             type="date"
             value={birthDate}
-            onChange={(e) => setBirthDate(e.target.value)}
+            onChange={(e) => {
+              setSelectedProfileId("");
+              setBirthDate(e.target.value);
+            }}
           />
           {errors.birthDate && <p className="text-sm text-destructive">{errors.birthDate}</p>}
         </div>
@@ -351,6 +430,7 @@ export function RelationshipView({
               id="relationship-time-unknown"
               checked={timeUnknown}
               onCheckedChange={(checked) => {
+                setSelectedProfileId("");
                 setTimeUnknown(checked);
                 if (checked) setBirthTime("");
               }}
@@ -370,7 +450,10 @@ export function RelationshipView({
               id="relationship-time"
               type="time"
               value={birthTime}
-              onChange={(e) => setBirthTime(e.target.value)}
+              onChange={(e) => {
+                setSelectedProfileId("");
+                setBirthTime(e.target.value);
+              }}
             />
             {errors.birthTime && <p className="text-sm text-destructive">{errors.birthTime}</p>}
           </div>
@@ -381,7 +464,13 @@ export function RelationshipView({
         <HelpBubble helpKey="compatibility.birthPlace">
           <Label>{t("ai.partnerBirthPlaceLabel")}</Label>
         </HelpBubble>
-        <PlaceSearch onSelect={handlePlaceSelect} initialValue={birthPlace || undefined} />
+        <PlaceSearch
+          key={placePickerVersion}
+          onSelect={handlePlaceSelect}
+          initialValue={birthPlace || undefined}
+          selectedLat={lat}
+          selectedLng={lng}
+        />
         {errors.birthPlace && <p className="text-sm text-destructive">{errors.birthPlace}</p>}
         {lat !== null && lng !== null && (
           <HelpBubble helpKey="profile.coordinates">

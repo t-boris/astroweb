@@ -5,6 +5,7 @@ import type { SharedAspect } from "@/types";
 import type { WheelModel } from "./wheelModel";
 import WheelSvg from "./WheelSvg";
 import ChartTooltip, { type TooltipTarget } from "./ChartTooltip";
+import type { WheelMusicOverlayData } from "@/lib/chartAudioTypes";
 
 export interface WheelFocus {
   target: TooltipTarget;
@@ -28,6 +29,7 @@ interface WheelStageProps {
   svgRef: RefObject<SVGSVGElement | null>;
   className?: string;
   style?: CSSProperties;
+  musicOverlay?: WheelMusicOverlayData | null;
 }
 
 /**
@@ -48,6 +50,7 @@ export default function WheelStage({
   svgRef,
   className,
   style,
+  musicOverlay = null,
 }: WheelStageProps) {
   return (
     <div className={cn("relative", className)} style={style}>
@@ -62,6 +65,7 @@ export default function WheelStage({
         onSelect={onSelect}
         svgRef={svgRef}
         rootProps={{ className: "w-full h-auto" }}
+        musicOverlay={musicOverlay}
       />
 
       {/* Tooltip overlay (HTML, outside SVG) */}

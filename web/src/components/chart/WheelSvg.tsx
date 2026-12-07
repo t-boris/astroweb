@@ -8,7 +8,9 @@ import CuspLabels from "./CuspLabels";
 import AspectLines from "./AspectLines";
 import AngleAxes from "./AngleAxes";
 import PlanetMarkers from "./PlanetMarkers";
+import WheelMusicOverlay from "./WheelMusicOverlay";
 import { PAGE_WHEEL_LOOK, type WheelLook } from "./wheelLook";
+import type { WheelMusicOverlayData } from "@/lib/chartAudioTypes";
 
 const NO_HOVER = () => {};
 const NO_SELECT = () => {};
@@ -31,6 +33,8 @@ export interface WheelSvgProps {
   rootProps?: SVGProps<SVGSVGElement>;
   /** Disc colours and dividing-line strength; the page default, a stronger set for the downloaded image. */
   look?: WheelLook;
+  /** Optional musical playback overlay (beam, active planet halos, aspect chords). Omitted in exports. */
+  musicOverlay?: WheelMusicOverlayData | null;
 }
 
 /**
@@ -50,6 +54,7 @@ export default function WheelSvg({
   svgRef,
   rootProps,
   look = PAGE_WHEEL_LOOK,
+  musicOverlay = null,
 }: WheelSvgProps) {
   const { size, cx, cy } = CHART_LAYOUT;
   const { rotation, angles, cusps, placed, segments } = model;
@@ -137,6 +142,9 @@ export default function WheelSvg({
         onPointSelect={onSelect}
         revealed={revealed}
       />
+
+      {/* Musical playback beam & highlights (only during active playback) */}
+      {musicOverlay && <WheelMusicOverlay model={model} overlay={musicOverlay} />}
     </svg>
   );
 }

@@ -77,10 +77,18 @@
     "paidOrderReady": "Paid relationship forecast",
     "paidSituationReady": "Paid situation forecast",
     "services": {
-      "monthly_horoscope": { "title": "Monthly Horoscope" },
-      "yearly_horoscope": { "title": "Yearly Horoscope" },
-      "situation": { "title": "Situation Forecast" },
-      "relationship": { "title": "Relationship Forecast" }
+      "monthly_horoscope": {
+        "title": "Monthly Horoscope"
+      },
+      "yearly_horoscope": {
+        "title": "Yearly Horoscope"
+      },
+      "situation": {
+        "title": "Situation Forecast"
+      },
+      "relationship": {
+        "title": "Relationship Forecast"
+      }
     }
   },
   "home": {
@@ -303,7 +311,9 @@
     "relationshipAnswerTitle": "Relationship Forecast",
     "relationshipPartnerTimezone": "Partner's timezone: {{timezone}}",
     "collapseExplanation": "Collapse",
-    "expandExplanation": "Expand"
+    "expandExplanation": "Expand",
+    "chooseSavedProfileLabel": "Choose from saved profiles (optional)",
+    "chooseSavedProfileManual": "Enter partner details manually"
   },
   "houseAreas": {
     "timeUnknownWarning": "Birth time is unknown, so the houses, house cusps and the Ascendant and Midheaven are not calculated. The planets are shown for local noon.",
@@ -1371,5 +1381,71 @@
     "notesAddInterest": "Add interest",
     "notesSuggestions": "Suggested interests",
     "oracleQuestion": "Question for your situation forecast"
+  },
+  "chartMusic": {
+    "title": "Play your natal chart",
+    "play": "Play chart",
+    "pause": "Pause",
+    "resume": "Resume",
+    "stop": "Stop",
+    "ensemble": "Full ensemble",
+    "returnToEnsemble": "Return to ensemble",
+    "soloActive": "Solo: {{planet}} ({{timbre}})",
+    "soloHint": "Tap any planet to hear its voice solo, or return to the ensemble.",
+    "scaleLabel": "Scale",
+    "filterSyncNote": "Wheel aspect filters control both aspect lines and musical accents.",
+    "audioError": "Audio playback is unavailable right now. Please try again.",
+    "scales": {
+      "lydian": "Celestial",
+      "pentatonic": "Warm",
+      "nocturne": "Nocturne"
+    },
+    "timbres": {
+      "Sun": "Golden Horn",
+      "Moon": "Silver Celesta",
+      "Mercury": "Plucked Harp",
+      "Venus": "Velvet Rhodes",
+      "Mars": "Percussive Marimba",
+      "Jupiter": "Noble Organ",
+      "Saturn": "Warm Cello",
+      "Uranus": "Crystal Chime",
+      "Neptune": "Glass Pad",
+      "Pluto": "Deep Gong"
+    },
+    "duet": {
+      "title": "Duet of Two Charts",
+      "description": "Play two saved natal charts together as synchronized rings. Both beams start simultaneously from each ring’s left edge and sound natal and cross-chart aspect accents.",
+      "scaleLabel": "Scale",
+      "needSecondProfileTitle": "Add a second saved profile to play a duet",
+      "needSecondProfileDescription": "Duets pair two distinct saved profiles you can access. Create another profile to unlock synchronized two-chart playback, 15-second preview, and standalone 15-second audio sharing.",
+      "profilesLoading": "Checking saved profiles…",
+      "profilesLoadError": "Could not load your saved profiles.",
+      "retry": "Retry",
+      "createSecondProfile": "Create second profile",
+      "profileALabel": "Chart A (Gold ring)",
+      "profileBLabel": "Chart B (Blue ring)",
+      "swapProfiles": "Swap charts",
+      "play": "Play duet",
+      "preview15s": "Preview 15s",
+      "share15s": "Share 15s audio",
+      "sharing15s": "Preparing 15s audio…",
+      "modePreview": "15s preview",
+      "progressLabel": "Duet sweep progress",
+      "excerptRegionLabel": "0:00–0:15 opening excerpt",
+      "shareTitle": "Natal Duet: {{a}} & {{b}} (15s)",
+      "shareText": "Opening 15-second natal chart duet for {{a}} and {{b}}.",
+      "shareSuccessShared": "Shared opening 15s audio ({{fileName}}) — plays anywhere without an account or link.",
+      "shareSuccessDownloaded": "Downloaded opening 15s audio ({{fileName}}) — ready to send as a standalone audio attachment with no account or link needed.",
+      "shareError": "Could not create the 15-second audio excerpt. Please try again.",
+      "natalAAccents": "{{a}} natal accents: {{count}}",
+      "natalBAccents": "{{b}} natal accents: {{count}}",
+      "crossChartAccents": "Cross-chart accents: {{count}}",
+      "ringALabel": "Chart A",
+      "ringBLabel": "Chart B",
+      "leftEdge": "Left edge",
+      "loadingChart": "Loading natal chart…",
+      "chartLoadError": "Could not load this chart for the duet.",
+      "wheelAriaLabel": "Natal chart duet wheel for {{name}}"
+    }
   }
 }

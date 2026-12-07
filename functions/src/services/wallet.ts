@@ -210,16 +210,22 @@ export async function refundInTx(tx: Transaction, key: string, amount: number, f
 /** Credit stars (purchase fulfilment or admin). Returns the new balance. */
 export async function grantToWallet(key: string, amount: number): Promise<number> {
   const db = getFirestore();
-  return db.runTransaction(async (tx) => {
-    const balance = await ensureWalletInTx(tx, key);
-    const next = Math.max(0, balance + amount);
-    tx.set(
-      walletRef(key),
-      { tokens: next, updatedAt: FieldValue.serverTimestamp() },
-      { merge: true },
-    );
-    return next;
-  });
+  return db.runTransaction((tx) => grantInTx(tx, key, amount));
+}
+
+/**
+ * The credit of grantToWallet inside the caller's transaction, so the credit and the caller's own state change
+ * commit together. All reads in the transaction must precede this call.
+ */
+export async function grantInTx(tx: Transaction, key: string, amount: number): Promise<number> {
+  const balance = await ensureWalletInTx(tx, key);
+  const next = Math.max(0, balance + amount);
+  tx.set(
+    walletRef(key),
+    { tokens: next, updatedAt: FieldValue.serverTimestamp() },
+    { merge: true },
+  );
+  return next;
 }
 
 /** Current wallet balance (seeds/migrates on first touch). */

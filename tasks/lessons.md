@@ -420,3 +420,9 @@ still holds that attempt id. Test a stale takeover and a late attempt, and break
 The profile form's map click fetched `https://photon.komoot.io/api/reverse`, which answers 404; the catch block named the place
 "Selected Location", so nobody saw an error and live profiles carry that name. Rule: when code has a fallback for a failed external
 call, check the real address once with curl before reusing or refactoring it, and test the URL it builds against the documented one.
+
+## WebKit / Safari background views can hang `AudioContext.resume()` and `navigator.share({ files })` indefinitely
+
+On the live browser walkthrough of `Play your natal chart` in MarkView's embedded WebKit tab, two Promises never settled:
+1. `await audioCtx.resume()` hung forever while `document.visibilityState === "hidden"`, blocking `source.start()` and leaving playback stuck in `"idle"` (and on iOS Safari, awaiting before `source.start()` can also lose the user gesture). Fix: invoke `audioCtx.resume()` and `source.start()` synchronously in the gesture, race `resume()` against a short timeout while still catching rejections, and use a wall-clock + timer fallback when `AudioContext` stays suspended or the document is hidden.
+2. `navigator.canShare({ files })` returned `true` in an unfocused WKWebView, then `navigator.share({ files })` hung forever leaving the button stuck disabled. Fix: gate `navigator.share` on `document.visibilityState === "visible" && document.hasFocus()` and fall back cleanly to a blob-URL download when unfocused.

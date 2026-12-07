@@ -766,4 +766,66 @@ describe("chartAudioPlayer: createChartAudioController lifecycle", () => {
     unavailableController.dispose();
     throwingController.dispose();
   });
+
+  it("does not hang when AudioContext.resume() stays pending in a suspended WebKit/background tab", async () => {
+    const env = createFakeAudioEnv("suspended");
+    // Simulate a WebKit background tab whose AudioContext.resume() never resolves while hidden.
+    const neverResolvingCtx: AudioContextLike = {
+      ...env.audioContext,
+      get state() {
+        return "suspended";
+      },
+      get currentTime() {
+        return 0;
+      },
+      resume: () => new Promise<void>(() => {}),
+    };
+    let wallMs = 1000;
+    const controller = createChartAudioController({
+      createAudioContext: () => neverResolvingCtx,
+      requestAnimationFrame: env.requestAnimationFrame,
+      cancelAnimationFrame: env.cancelAnimationFrame,
+      nowMs: () => wallMs,
+      resumeTimeoutMs: 10,
+    });
+
+    await controller.play(singleScore, 0);
+    expect(controller.getSnapshot().status).toBe("playing");
+    expect(env.createdSources).toHaveLength(1);
+    expect(env.createdSources[0].startedAt).toEqual([{ when: 0, offset: 0 }]);
+
+    // Wall-clock fallback advances the sweeping beam smoothly even while AudioContext stays suspended.
+    wallMs += 2500;
+    env.advance(0);
+    expect(controller.getSnapshot().status).toBe("playing");
+    expect(controller.getSnapshot().currentTimeSec).toBeCloseTo(2.5, 3);
+
+    controller.stop();
+    controller.dispose();
+  });
+
+  it("reports an error state cleanly if AudioContext.resume() rejects", async () => {
+    const env = createFakeAudioEnv("suspended");
+    const rejectingCtx: AudioContextLike = {
+      ...env.audioContext,
+      get state() {
+        return "suspended";
+      },
+      resume: async () => {
+        throw new Error("Autoplay blocked");
+      },
+    };
+    const controller = createChartAudioController({
+      createAudioContext: () => rejectingCtx,
+      requestAnimationFrame: env.requestAnimationFrame,
+      cancelAnimationFrame: env.cancelAnimationFrame,
+      resumeTimeoutMs: 50,
+    });
+
+    await controller.play(singleScore, 0);
+    expect(controller.getSnapshot().status).toBe("error");
+    expect(controller.getSnapshot().errorMessage).toBe("Autoplay blocked");
+
+    controller.dispose();
+  });
 });

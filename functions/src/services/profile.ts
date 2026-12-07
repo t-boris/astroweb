@@ -1,5 +1,5 @@
-import { getFirestore } from "firebase-admin/firestore";
-import { Profile, CreateProfilePayload } from "../types/index";
+import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { BirthEstimate, Profile, CreateProfilePayload } from "../types/index";
 
 /**
  * Profile Firestore service — thin wrapper around Firestore admin SDK
@@ -12,6 +12,44 @@ const COLLECTION_NAME = "profiles";
 
 function getCollection() {
   return getFirestore().collection(COLLECTION_NAME);
+}
+
+/** The fields an update may change; the birth estimate is only ever dropped, by the service (see updateProfile). */
+export type ProfileUpdates = Partial<Omit<Profile, "id" | "ownerDeviceId" | "createdAt" | "birthEstimate">>;
+
+/** A birth estimate with the given uncertainties and no other field, or undefined when there is none. */
+function birthEstimateWith(
+  timeAccuracyMinutes: number | null | undefined,
+  placeAccuracyKm: number | null | undefined
+): BirthEstimate | undefined {
+  const hasTime = typeof timeAccuracyMinutes === "number";
+  const hasPlace = typeof placeAccuracyKm === "number";
+  if (!hasTime && !hasPlace) return undefined;
+  return {
+    source: "chart_image",
+    ...(hasTime ? { timeAccuracyMinutes } : {}),
+    ...(hasPlace ? { placeAccuracyKm } : {}),
+  };
+}
+
+/**
+ * What is left of a profile's birth estimate after an update: the time's uncertainty while the date, the time and
+ * "time unknown" stay as stored, the place's while the coordinates do. Undefined when nothing inferred is left.
+ */
+export function birthEstimateAfterUpdate(
+  stored: Omit<Profile, "id">,
+  updates: ProfileUpdates
+): BirthEstimate | undefined {
+  const estimate = stored.birthEstimate;
+  if (!estimate) return undefined;
+  const changed = (field: "birthDate" | "birthTime" | "timeUnknown" | "lat" | "lng") =>
+    updates[field] !== undefined && updates[field] !== stored[field];
+  const timeKept = !changed("birthDate") && !changed("birthTime") && !changed("timeUnknown");
+  const placeKept = !changed("lat") && !changed("lng");
+  return birthEstimateWith(
+    timeKept ? estimate.timeAccuracyMinutes : undefined,
+    placeKept ? estimate.placeAccuracyKm : undefined
+  );
 }
 
 /**
@@ -50,6 +88,12 @@ export async function createProfile(
   }
   if (payload.currentLng !== undefined) {
     profileData.currentLng = payload.currentLng;
+  }
+  const birthEstimate = payload.birthEstimate
+    ? birthEstimateWith(payload.birthEstimate.timeAccuracyMinutes, payload.birthEstimate.placeAccuracyKm)
+    : undefined;
+  if (birthEstimate) {
+    profileData.birthEstimate = birthEstimate;
   }
 
   const docRef = await getCollection().add(profileData);
@@ -133,11 +177,12 @@ export async function claimProfilesForUid(deviceId: string, uid: string): Promis
 /**
  * Update only provided fields on a profile document.
  * Always sets updatedAt to current timestamp.
+ * Drops the part of a birth estimate the update makes no longer inferred (see birthEstimateAfterUpdate).
  * Throws if document doesn't exist.
  */
 export async function updateProfile(
   id: string,
-  updates: Partial<Omit<Profile, "id" | "ownerDeviceId" | "createdAt">>
+  updates: ProfileUpdates
 ): Promise<Profile> {
   const docRef = getCollection().doc(id);
   const doc = await docRef.get();
@@ -146,10 +191,22 @@ export async function updateProfile(
     throw new Error(`Profile with id "${id}" not found`);
   }
 
-  const updateData = {
+  const updateData: Record<string, unknown> = {
     ...updates,
     updatedAt: new Date().toISOString(),
   };
+
+  // Written only when the update drops part of it: an update of other fields leaves the estimate alone.
+  const stored = doc.data() as Omit<Profile, "id">;
+  if (stored.birthEstimate) {
+    const kept = birthEstimateAfterUpdate(stored, updates);
+    if (
+      kept?.timeAccuracyMinutes !== stored.birthEstimate.timeAccuracyMinutes ||
+      kept?.placeAccuracyKm !== stored.birthEstimate.placeAccuracyKm
+    ) {
+      updateData.birthEstimate = kept ?? FieldValue.delete();
+    }
+  }
 
   await docRef.update(updateData);
 

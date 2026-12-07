@@ -1,6 +1,6 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions/v2";
-import { validateUpdateProfilePayload } from "../validation/profile";
+import { UPDATABLE_PROFILE_FIELDS, validateUpdateProfilePayload } from "../validation/profile";
 import * as profileService from "../services/profile";
 import { getTimezoneFromCoords } from "../utils/timezone";
 import { ownerCtx, ownsProfile } from "../services/owner";
@@ -36,10 +36,14 @@ export const updateProfile = onCall(async (request) => {
       throw new HttpsError("permission-denied", "Access denied");
     }
 
-    // Extract update fields (exclude ownerDeviceId, ownerUid and profileId)
-    const { ownerDeviceId, ownerUid, profileId, ...updateFields } = data;
-    void ownerDeviceId;
-    void ownerUid;
+    // Only the validated updatable fields are written: never the owner, the id, or the birth estimate (set on
+    // creation only; the service drops what this update makes no longer inferred).
+    const profileId: string = data.profileId;
+    // The values were validated above (validateUpdateProfilePayload), so they have the fields' types.
+    const updateFields: profileService.ProfileUpdates = {};
+    for (const field of UPDATABLE_PROFILE_FIELDS) {
+      if (data[field] !== undefined) (updateFields as Record<string, unknown>)[field] = data[field];
+    }
 
     // Re-resolve timezone when coordinates change and timezone not explicitly provided
     if (

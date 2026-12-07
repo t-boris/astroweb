@@ -171,6 +171,47 @@ describe('validateCreateProfilePayload', () => {
     });
     expect(errors).toEqual([]);
   });
+
+  describe('birthEstimate (a birth recovered from a chart picture)', () => {
+    const withEstimate = (birthEstimate: unknown, extra: Record<string, unknown> = {}) =>
+      validateCreateProfilePayload({ ...validPayload, ...extra, birthEstimate });
+    const rejected = (errors: ReturnType<typeof validateCreateProfilePayload>) =>
+      errors.some((e) => e.field === 'birthEstimate');
+
+    it('accepts the time and place uncertainty, either one alone, or no estimate at all', () => {
+      expect(withEstimate({ source: 'chart_image', timeAccuracyMinutes: 1, placeAccuracyKm: 21 })).toEqual([]);
+      expect(withEstimate({ source: 'chart_image', timeAccuracyMinutes: 0.8 })).toEqual([]);
+      expect(withEstimate({ source: 'chart_image', placeAccuracyKm: 20.1 })).toEqual([]);
+      expect(withEstimate(undefined)).toEqual([]);
+      // The callable SDK sends an undefined field as null.
+      expect(withEstimate(null)).toEqual([]);
+    });
+
+    it('rejects an unknown source, an empty estimate and unknown fields', () => {
+      expect(rejected(withEstimate({ source: 'ai_guess', timeAccuracyMinutes: 1 }))).toBe(true);
+      expect(rejected(withEstimate({ timeAccuracyMinutes: 1 }))).toBe(true);
+      expect(rejected(withEstimate({ source: 'chart_image' }))).toBe(true);
+      expect(rejected(withEstimate({ source: 'chart_image', timeAccuracyMinutes: 1, exact: true }))).toBe(true);
+      expect(rejected(withEstimate('chart_image'))).toBe(true);
+      expect(rejected(withEstimate([1, 2]))).toBe(true);
+    });
+
+    it('rejects an uncertainty that is not a finite, positive, bounded number', () => {
+      for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, '5', 24 * 60 + 1]) {
+        expect(rejected(withEstimate({ source: 'chart_image', timeAccuracyMinutes: bad })), `time ${bad}`).toBe(true);
+      }
+      for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, '5', 20_017]) {
+        expect(rejected(withEstimate({ source: 'chart_image', placeAccuracyKm: bad })), `place ${bad}`).toBe(true);
+      }
+      expect(withEstimate({ source: 'chart_image', timeAccuracyMinutes: 24 * 60, placeAccuracyKm: 20_016 })).toEqual([]);
+    });
+
+    it('rejects a time uncertainty for a profile without a birth time', () => {
+      const estimate = { source: 'chart_image', timeAccuracyMinutes: 1, placeAccuracyKm: 21 };
+      expect(rejected(withEstimate(estimate, { birthTime: null, timeUnknown: true }))).toBe(true);
+      expect(withEstimate({ source: 'chart_image', placeAccuracyKm: 21 }, { birthTime: null, timeUnknown: true })).toEqual([]);
+    });
+  });
 });
 
 // ============================================================

@@ -13,6 +13,7 @@ import { ensureSignedIn } from "@/lib/contentSync";
 import { PROFILE_TABS, type ProfileTab } from "@/lib/analyticsEvents";
 import { getWalletInfo } from "@/api/wallet";
 import { tabHelpKey } from "@/lib/helpKeys";
+import { profileBirthPlaceText, profileBirthTimeText } from "@/lib/explainChart";
 import { motion } from "framer-motion";
 import PlaceSearch from "@/components/PlaceSearch";
 import { HelpBubble } from "@/components/HelpBubble";
@@ -531,13 +532,13 @@ export default function ProfileDetail() {
         <h1 className="font-serif text-4xl tracking-tight text-foreground">{profile.name}</h1>
       </motion.div>
 
-      {/* Compact birth-info strip */}
+      {/* Compact birth-info strip; a time or place recovered from a chart picture is marked so, with its interval */}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
         <span>📅 {profile.birthDate}</span>
         <HelpBubble helpKey="profile.birthTime">
-          <span>🕐 {profile.timeUnknown ? t("profile.detail.timeUnknown") : profile.birthTime}</span>
+          <span>🕐 {profileBirthTimeText(t, profile)}</span>
         </HelpBubble>
-        <span>📍 {profile.birthPlace}</span>
+        <span>📍 {profileBirthPlaceText(t, profile)}</span>
         <HelpBubble helpKey="profile.coordinates">
           <span>🌐 {profile.lat.toFixed(2)}, {profile.lng.toFixed(2)}</span>
         </HelpBubble>
@@ -618,6 +619,7 @@ export default function ProfileDetail() {
                 birthTime={profile.birthTime}
                 placeName={chartRelocated ? relocationPlace : profile.birthPlace}
                 relocated={chartRelocated}
+                birthEstimate={profile.birthEstimate}
               />
             </div>
           )}

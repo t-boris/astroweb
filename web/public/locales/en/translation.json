@@ -427,8 +427,10 @@
       "label": "Calculated for",
       "zoneWithUtc": "{{timezone}}, {{utc}} UTC",
       "localTime": "{{time}} local ({{zone}})",
+      "localTimeRecovered": "{{time}} ± {{minutes}} min local ({{zone}})",
       "noonEstimated": "12:00 local noon, estimated ({{zone}})",
       "relocatedPlace": "{{place}} (relocated)",
+      "placeRecovered": "{{place}} (within about {{km}} km)",
       "estimatedNote": "The birth time is unknown, so the positions are calculated for local noon and may be off by a few degrees, the Moon most of all. The Ascendant, Midheaven, house cusps and house numbers are not calculated."
     },
     "positions": {
@@ -1055,6 +1057,10 @@
     "needs": "The picture must show the planets with their degrees, including the Moon, and the Ascendant (ASC) and the Midheaven (MC). A table of positions with degrees and minutes gives the most exact answer.",
     "privacy": "The picture is read and not kept.",
     "prefillNote": "Filled in from the chart picture. Give the person a name and check the details before saving.",
+    "estimate": {
+      "time": "About {{time}} (± {{minutes}} min), recovered from the chart picture",
+      "place": "Near {{place}} (within about {{km}} km), recovered from the chart picture"
+    },
     "again": "Read another picture",
     "pick": {
       "choose": "Choose a picture",

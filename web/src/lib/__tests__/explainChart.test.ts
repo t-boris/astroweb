@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { PictureError } from "@/lib/chartPicture";
 import {
   NOT_READ_REASONS,
+  birthEstimateOf,
   coordinatesLabel,
   failureTextKey,
   formatBirthDay,
@@ -130,21 +131,24 @@ describe("the recovered birth in words", () => {
 });
 
 describe("the profile form filled in from a reading", () => {
-  it("carries the local date and time, the place name (or the coordinates) and the solved coordinates", () => {
+  it("carries the local date and time, the place name (or the coordinates), the solved coordinates and their uncertainty", () => {
     expect(profilePrefill(CAPE_TOWN, "Cape Town, Western Cape, South Africa")).toEqual({
       birthDate: "2002-03-30",
       birthTime: "03:30",
       birthPlace: "Cape Town, Western Cape, South Africa",
       lat: -33.913,
       lng: 18.335,
+      timeAccuracyMinutes: 0.8,
+      placeAccuracyKm: 20.1,
     });
     expect(profilePrefill(CAPE_TOWN, null).birthPlace).toBe("33.9°S 18.3°E");
     expect(profilePrefill(CAPE_TOWN, "  ").birthPlace).toBe("33.9°S 18.3°E");
   });
 
-  it("takes only a well-formed prefill from the router state", () => {
+  it("takes only a well-formed prefill from the router state, uncertainty included", () => {
     const good = profilePrefill(CAPE_TOWN, "Cape Town");
     expect(readProfilePrefill({ prefill: good })).toEqual(good);
+    expect(readProfilePrefill({ prefill: good })).toMatchObject({ timeAccuracyMinutes: 0.8, placeAccuracyKm: 20.1 });
     expect(readProfilePrefill(null)).toBeNull();
     expect(readProfilePrefill({})).toBeNull();
     expect(readProfilePrefill({ prefill: { ...good, birthDate: "30.03.2002" } })).toBeNull();
@@ -152,6 +156,36 @@ describe("the profile form filled in from a reading", () => {
     expect(readProfilePrefill({ prefill: { ...good, lat: 91 } })).toBeNull();
     expect(readProfilePrefill({ prefill: { ...good, lng: Number.NaN } })).toBeNull();
     expect(readProfilePrefill({ prefill: { ...good, birthPlace: "" } })).toBeNull();
+    // A recovered birth without its uncertainty would be saved as if it were exact.
+    const noTimeAccuracy: Partial<typeof good> = { ...good };
+    delete noTimeAccuracy.timeAccuracyMinutes;
+    expect(readProfilePrefill({ prefill: noTimeAccuracy })).toBeNull();
+    expect(readProfilePrefill({ prefill: { ...good, placeAccuracyKm: -1 } })).toBeNull();
+    expect(readProfilePrefill({ prefill: { ...good, timeAccuracyMinutes: Number.POSITIVE_INFINITY } })).toBeNull();
+  });
+});
+
+describe("what a profile saved from a reading keeps of the recovery", () => {
+  const prefill = profilePrefill(CAPE_TOWN, "Cape Town");
+  const accepted = { birthDate: "2002-03-30", birthTime: "03:30", timeUnknown: false, lat: -33.913, lng: 18.335 };
+
+  it("marks the time and the place as recovered, with the intervals the reading shows, when both are saved unchanged", () => {
+    expect(birthEstimateOf(prefill, accepted)).toEqual({ source: "chart_image", timeAccuracyMinutes: 1, placeAccuracyKm: 21 });
+  });
+
+  it("drops the time's uncertainty when the time, the date or 'time unknown' was changed", () => {
+    const placeOnly = { source: "chart_image", placeAccuracyKm: 21 };
+    expect(birthEstimateOf(prefill, { ...accepted, birthTime: "04:10" })).toEqual(placeOnly);
+    expect(birthEstimateOf(prefill, { ...accepted, birthDate: "2002-03-31" })).toEqual(placeOnly);
+    expect(birthEstimateOf(prefill, { ...accepted, birthTime: "", timeUnknown: true })).toEqual(placeOnly);
+  });
+
+  it("drops the place's uncertainty when another place was chosen", () => {
+    expect(birthEstimateOf(prefill, { ...accepted, lat: -33.92, lng: 18.42 })).toEqual({ source: "chart_image", timeAccuracyMinutes: 1 });
+  });
+
+  it("keeps no marker at all when neither value is the recovered one", () => {
+    expect(birthEstimateOf(prefill, { ...accepted, birthTime: "04:10", lat: 51.5, lng: -0.1 })).toBeUndefined();
   });
 });
 

@@ -4,7 +4,9 @@ import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import type { ReactElement } from "react";
-import { initI18n, textOf } from "@/components/chart/__tests__/tablesTestSupport";
+import i18next from "i18next";
+import { charts, initI18n, textOf } from "@/components/chart/__tests__/tablesTestSupport";
+import { ChartContextLine } from "@/components/chart/ChartContextLine";
 import {
   FailureNote,
   PicturePicker,
@@ -17,10 +19,13 @@ import {
 import ExplainChart from "@/pages/ExplainChart";
 import ProfileCreate from "@/pages/ProfileCreate";
 import ProfilesMenu from "@/components/ProfilesMenu";
-import { profilePrefill } from "@/lib/explainChart";
+import { profileBirthPlaceText, profileBirthTimeText, profilePrefill } from "@/lib/explainChart";
 import type { ChartPictureReading, Profile, ReadChartPoint, RecoveredBirth } from "@/types";
 
-/** Explain my natal chart: the page, its pieces in English and Russian, the entry points and the profile prefill. */
+/**
+ * Explain my natal chart: the page, its pieces in English and Russian, the entry points, the profile prefill and
+ * how a profile saved from a reading shows what was recovered.
+ */
 
 vi.mock("@/lib/firebase", () => ({ app: {}, db: {}, functions: {}, auth: { currentUser: null } }));
 vi.mock("@/hooks/useDeviceId", () => ({ useDeviceId: () => "device", getDeviceId: () => "device" }));
@@ -194,6 +199,78 @@ describe("saving the person as a profile", () => {
     );
     expect(markup).not.toContain("data-prefill-note");
     expect(markup).not.toContain('value="2002-03-30"');
+  });
+
+  it("sends what is still recovered, with its uncertainty, in the new profile", () => {
+    const source = readFileSync(join(SRC, "pages", "ProfileCreate.tsx"), "utf-8");
+    const create = source.slice(source.indexOf("await createProfile("));
+    expect(source).toContain("birthEstimateOf(prefill, { birthDate, birthTime, timeUnknown, lat, lng })");
+    expect(create.slice(0, create.indexOf("});"))).toContain("...(birthEstimate ? { birthEstimate } : {})");
+  });
+});
+
+describe.each(["en", "ru"] as const)("a profile saved from a reading (%s)", (lang) => {
+  beforeAll(async () => {
+    await initI18n(lang);
+  });
+
+  const saved: Profile = {
+    id: "p1",
+    ownerDeviceId: "device",
+    name: "Someone",
+    birthDate: "2002-03-30",
+    birthTime: "03:30",
+    timeUnknown: false,
+    birthPlace: "Cape Town",
+    lat: -33.913,
+    lng: 18.335,
+    timezone: "Africa/Johannesburg",
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    birthEstimate: { source: "chart_image", timeAccuracyMinutes: 1, placeAccuracyKm: 21 },
+  };
+
+  it("shows the recovered time and place as recovered from the chart picture, with their intervals", () => {
+    const time = profileBirthTimeText(i18next.t, saved);
+    const place = profileBirthPlaceText(i18next.t, saved);
+    if (lang === "en") {
+      expect(time).toBe("About 03:30 (± 1 min), recovered from the chart picture");
+      expect(place).toBe("Near Cape Town (within about 21 km), recovered from the chart picture");
+    } else {
+      expect(time).toBe("Около 03:30 (± 1 мин), восстановлено по картинке карты");
+      expect(place).toBe("Рядом с Cape Town (в пределах ~21 км), восстановлено по картинке карты");
+    }
+    // A value the user changed is shown as entered.
+    const timeOnly = { ...saved, birthEstimate: { source: "chart_image" as const, timeAccuracyMinutes: 1 } };
+    expect(profileBirthPlaceText(i18next.t, timeOnly)).toBe("Cape Town");
+    const placeOnly = { ...saved, birthEstimate: { source: "chart_image" as const, placeAccuracyKm: 21 } };
+    expect(profileBirthTimeText(i18next.t, placeOnly)).toBe("03:30");
+    expect(profileBirthTimeText(i18next.t, { ...saved, birthEstimate: undefined })).toBe("03:30");
+    expect(profileBirthTimeText(i18next.t, { ...saved, birthTime: null, timeUnknown: true })).toBe(
+      lang === "en" ? "Time unknown" : "Время неизвестно",
+    );
+  });
+
+  it("marks the recovered time and place in the line the chart is calculated for", () => {
+    const text = textOf(
+      html(<ChartContextLine chart={charts.A} birthDate="2002-03-30" birthTime="03:30" placeName="Cape Town" relocated={false} birthEstimate={saved.birthEstimate} />),
+    );
+    expect(text).toContain(lang === "en" ? "03:30 ± 1 min local" : "03:30 ± 1 мин местное");
+    expect(text).toContain(lang === "en" ? "Cape Town (within about 21 km)" : "Cape Town (в пределах ~21 км)");
+    // A relocated chart is drawn for a place the user chose: only the time is still recovered.
+    const relocated = textOf(
+      html(<ChartContextLine chart={charts.A} birthDate="2002-03-30" birthTime="03:30" placeName="Moscow" relocated birthEstimate={saved.birthEstimate} />),
+    );
+    expect(relocated).toContain(lang === "en" ? "03:30 ± 1 min local" : "03:30 ± 1 мин местное");
+    expect(relocated).not.toMatch(/km|км/);
+    expect(text).not.toMatch(RAW_KEY);
+  });
+
+  it("is what the profile page shows", () => {
+    const source = readFileSync(join(SRC, "pages", "ProfileDetail.tsx"), "utf-8");
+    expect(source).toContain("profileBirthTimeText(t, profile)");
+    expect(source).toContain("profileBirthPlaceText(t, profile)");
+    expect(source).toContain("birthEstimate={profile.birthEstimate}");
   });
 });
 

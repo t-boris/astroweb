@@ -1,12 +1,12 @@
-## Play your natal chart (feat/play-your-natal-chart, issue #45, v2.33.0)
+## Play your natal chart (feat/play-your-natal-chart, issue #45, v2.33.0 -> v2.33.1)
 
 Spec: `docs/features/play-your-natal-chart/` (REQ-001, REQ-002, DEC-001..DEC-008, Q-001..Q-002, F-001..F-005, I-1..I-5).
 - [x] Shared pure music & cross-chart aspect engine in `@astroweb/chart-core` (`chartMusic.ts`, `SHARED_ASPECT_DEFINITIONS` shared with `functions/src/astro/constants.ts`): 10 distinct planetary timbres, deterministic left-edge counter-clockwise sweep timing (`FULL_CYCLE_DURATION_SEC = 24`), single-chart natal aspect accents at later onset (shared onset when simultaneous, DEC-001), solo isolation & ensemble return, rotated-ring duet alignment from each ring's left edge (DEC-004), cross-chart aspect accents using natal wheel definitions & luminary orbs (DEC-008), and opening 15-second excerpt slicing (DEC-005).
-- [x] Deterministic stereo PCM/WAV synthesizer & Web Audio playback controller (`chartAudioSynth.ts`, `chartAudioPlayer.ts`): sample-identical parity across full duet, 15s preview, and exported 15s `.wav` attachment (`natal-duet-15s.wav`) before end fade-out; Web Share API file sharing with 60s blob-URL download fallback; zero account/link dependency (DEC-002).
+- [x] Deterministic stereo PCM/WAV synthesizer & Web Audio playback controller (`chartAudioSynth.ts`, `chartAudioPlayer.ts`): sample-identical parity across full duet, 15s preview, and exported 15s `.wav` attachment (`natal-duet-15s.wav`) before end fade-out; Web Share API file sharing with unfocused/background WebKit download fallback (60s blob URL revoke); zero account/link dependency (DEC-002).
 - [x] Single-chart wheel beam overlay (`WheelMusicOverlay.tsx`), playback/scale/solo bar (`ChartMusicBar.tsx`), and `NatalChart.tsx` integration sharing the existing `AspectFilters` state (DEC-007).
 - [x] Duet studio (`ChartDuetSection.tsx`, `duetSelection.ts`) on `ProfileDetail.tsx`: accessible saved profiles only, single-profile prompt to create a second profile (DEC-003), dual side-by-side rings with synchronized left-edge beams, shared `AspectFilters`, Play duet, Preview 15s, and Share 15s audio only.
 - [x] Compatibility saved-profile picker alongside manual entry in `RelationshipView.tsx` (DEC-006).
-- [x] EN/RU translations (`chartMusic.*`, `ai.chooseSavedProfile*`), 92 `@astroweb/chart-core` tests, 594 `functions` tests, 463 `web` tests, clean builds and lint.
+- [x] Ship & live verification: PR #46 (`07462f5`, v2.33.0) + PR #47 (`dc33319`, v2.33.1 WebKit audio/share fix), CI green, Deploy to Firebase run `47936185326` success. Live walkthrough on `https://natalmystic.com` (`v2.33.1`) verified single-chart beam & filter sync, Moon solo/ensemble, single-profile prompt, two-profile rotated-ring duet lockstep (`23°45′ Libra` vs `24°58′ Aquarius`), 15s preview (`0:00 / 0:15`), standalone 15.000s 44.1 kHz 16-bit stereo WAV (`natal-duet-15s.wav`, 2,646,044 bytes, RMS 0.0291), Compatibility saved-profile picker, Russian UI, and zero console errors. MarkView status `verified`.
 
 ---
 

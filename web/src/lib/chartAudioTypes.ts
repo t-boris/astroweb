@@ -1,7 +1,26 @@
 /**
  * Shared interface contract between the chart audio synthesis/playback engine and UI components.
  */
-import type { BaseMusicalScore, DuetMusicalScore } from "@astroweb/chart-core";
+import type {
+  BaseMusicalScore,
+  DuetMusicalScore,
+  PlanetMusicId,
+  ScheduledAspectAccent,
+} from "@astroweb/chart-core";
+
+/** Visual overlay data drawn inside WheelSvg during single-chart or duet playback. */
+export interface WheelMusicOverlayData {
+  /** Beam angular offset from the left (9 o'clock) axis in counter-clockwise sweep direction, [0, 360]. */
+  readonly beamOffsetDeg: number;
+  /** Planets currently sounding on this ring. */
+  readonly activePlanetIds: ReadonlySet<PlanetMusicId>;
+  /** Currently flashing natal aspect accents on this ring. */
+  readonly activeNatalAccents: readonly ScheduledAspectAccent[];
+  /** Currently soloed planet (single-chart mode only), or null for ensemble. */
+  readonly soloPlanetId?: PlanetMusicId | null;
+  /** Optional accent tint color for the sweeping beam (defaults to gold #e8c969). */
+  readonly beamColor?: string;
+}
 
 export type AudioPlaybackStatus = "idle" | "playing" | "paused" | "error";
 

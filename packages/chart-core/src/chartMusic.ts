@@ -841,6 +841,53 @@ export interface PlaybackVisualState {
   readonly activeCrossChartAccents: readonly ScheduledAspectAccent[];
 }
 
+/** Duration of a single-planet sound-guide audition sample, in seconds. */
+export const PLANET_SAMPLE_DURATION_SEC = 1.15;
+
+/**
+ * Build a short standalone single-note score for previewing one planet's timbre in the sound guide.
+ * Uses the exact same planet timbre & scale frequency mapping as chart playback.
+ */
+export function buildPlanetSampleScore(
+  planetId: PlanetMusicId,
+  scale: MusicalScaleId = DEFAULT_MUSIC_SETTINGS.scale,
+): BaseMusicalScore {
+  const timbre = PLANET_TIMBRES[planetId];
+  const sampleLon = 120;
+  const frequencyHz = planetFrequencyHz(planetId, sampleLon, scale);
+  const settings: ChartMusicSettings = { cycleDurationSec: FULL_CYCLE_DURATION_SEC, scale };
+  const entry: PlanetMusicEntry = {
+    chartSlot: "A",
+    planetId,
+    timbreId: timbre.timbreId,
+    lon: sampleLon,
+    sweepAngleDeg: 0,
+    onsetSec: 0,
+    frequencyHz,
+    pan: 0,
+  };
+  const event: ScheduledNoteEvent = {
+    id: `sample:${planetId}`,
+    kind: "main",
+    chartSlot: "A",
+    planetId,
+    timbreId: timbre.timbreId,
+    timeSec: 0.02,
+    durationSec: Math.min(timbre.mainDurationSec, PLANET_SAMPLE_DURATION_SEC - 0.05),
+    frequencyHz,
+    velocity: 0.88,
+    pan: 0,
+  };
+  return {
+    settings,
+    durationSec: PLANET_SAMPLE_DURATION_SEC,
+    fullCycleDurationSec: PLANET_SAMPLE_DURATION_SEC,
+    planets: [entry],
+    events: [event],
+    accents: [],
+  };
+}
+
 /** Compute synchronized visual highlights for a wheel at `currentTimeSec`. */
 export function getPlaybackVisualState(
   score: BaseMusicalScore,

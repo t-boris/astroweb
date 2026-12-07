@@ -1369,6 +1369,10 @@
       "compatibility": "Enter your partner's birth details for a two-chart relationship forecast covering the next three months. Pay directly, and stars apply automatically.",
       "astrologer": "Daily Horoscope subscription: personal astrologer letters on your schedule delivered in the app, by email, and via push. Each scheduled letter adds 1 star.",
       "premium": "Stars are the app's currency. They never expire, automatically lower the price of horoscopes and forecasts, and unlock full interpretations with PDF."
+    },
+    "chartMusic": {
+      "single": "As the beam sweeps counter-clockwise from the left edge, each planet plays in its own timbre when crossed. Enabled aspects briefly sound both linked planets together at the later entry, and you can tap any planet to hear it solo.",
+      "duet": "Both beams start together at each ring’s left edge at the same speed, with Chart A slightly left and Chart B slightly right in stereo. You hear natal accents from each chart plus cross-chart accents linking planets between them."
     }
   },
   "a11y": {
@@ -1446,6 +1450,46 @@
       "loadingChart": "Loading natal chart…",
       "chartLoadError": "Could not load this chart for the duet.",
       "wheelAriaLabel": "Natal chart duet wheel for {{name}}"
+    },
+    "guide": {
+      "openButton": "What do the sounds mean?",
+      "openButtonShort": "Sounds",
+      "title": "What each sound means",
+      "subtitle": "Every sound on the chart follows clear astrological rules. Tap any planet below to hear its voice.",
+      "close": "Close sound guide",
+      "gotIt": "Got it",
+      "rulesHeading": "How the chart becomes music",
+      "planetsHeading": "Each planet’s voice",
+      "tapToPreview": "Tap ▶ to hear a sample",
+      "playSampleAria": "Play sample of {{planet}} ({{timbre}})",
+      "soloTip": "Tip: click any planet pill under the chart wheel to listen to that single planet in solo mode, then click Full ensemble to bring all voices back.",
+      "registers": {
+        "bass": "Bass",
+        "mid": "Mid",
+        "high": "High"
+      },
+      "rules": {
+        "beamTitle": "Sweeping beam & timing",
+        "beamBody": "The beam starts on the left edge (9 o’clock — House 1 cusp, or 0° Aries if birth time is unknown) and circles counter-clockwise in 24 seconds. Each planet sounds the instant the beam crosses it.",
+        "pitchTitle": "Pitch & scale",
+        "pitchBody": "A planet’s zodiac position chooses its musical note within the selected scale (Celestial, Warm, or Nocturne). Inner and outer planets sit in their own registers from shimmering highs to deep bass.",
+        "aspectsTitle": "Aspect accents (paired voices)",
+        "aspectsBody": "When two planets share an enabled aspect, both timbres sound briefly together as the beam reaches the second planet (or together at their shared entry if simultaneous). Toggling an aspect in the wheel filter removes or restores its accent without shifting planet timing.",
+        "duetTitle": "Duet stereo & cross-chart accents",
+        "duetBody": "In a duet, both beams start together at each ring’s left edge at equal speed. Chart A sits slightly left (gold beam) and Chart B slightly right (blue beam). You hear each chart’s natal accents plus cross-chart accents linking planets between the two charts."
+      },
+      "timbreDescriptions": {
+        "Sun": "Warm brassy horn — bright, steady core voice.",
+        "Moon": "Silvery bell-like celesta — soft, shimmering chimes.",
+        "Mercury": "Crisp plucked harp — quick, nimble articulated notes.",
+        "Venus": "Velvet electric piano — smooth, warm singing tone.",
+        "Mars": "Punchy marimba — sharp, energetic rhythmic pulse.",
+        "Jupiter": "Noble warm organ — broad, uplifting harmonic voice.",
+        "Saturn": "Deep wooden cello — grounded, steady bass tone.",
+        "Uranus": "Crystalline high chime — bright, sparkling electric overtone.",
+        "Neptune": "Dreamy glass pad — airy, floating shimmer.",
+        "Pluto": "Deep resonant gong — dark, mystical sub-bass undertone."
+      }
     }
   }
 }

@@ -19,6 +19,7 @@ import { buildWheelModel } from "@/components/chart/wheelModel";
 import WheelSvg from "@/components/chart/WheelSvg";
 import WheelMusicOverlay from "@/components/chart/WheelMusicOverlay";
 import ChartMusicBar from "@/components/chart/ChartMusicBar";
+import ChartSoundGuide from "@/components/chart/ChartSoundGuide";
 import NatalChart from "@/components/chart/NatalChart";
 import type { WheelMusicOverlayData } from "@/lib/chartAudioTypes";
 
@@ -359,6 +360,7 @@ describe("NatalChart music integration", () => {
       expect(html, name).toContain("data-chart-music");
       expect(html, name).toContain("data-music-play");
       expect(html, name).toContain("data-music-solo-bar");
+      expect(html, name).toContain('data-music-sound-guide="single"');
       expect(html, name).toContain("data-aspect-filter");
       // Idle wheel carries no playback overlay markup
       expect(html, name).not.toContain('data-layer="music-overlay"');
@@ -368,6 +370,70 @@ describe("NatalChart music integration", () => {
       expect(html, name).not.toContain("chartMusic.");
       expect(html, name).not.toContain("NaN");
       expect(html, name).not.toContain("undefined");
+    }
+  });
+});
+
+describe("ChartSoundGuide popup and sound rules", () => {
+  it("renders a visible trigger button and keeps dialog content unmounted while closed", () => {
+    const html = renderToStaticMarkup(<ChartSoundGuide context="single" scale="lydian" />);
+    const trigger = tagsWith(html, "button", "data-music-sound-guide")[0];
+    expect(trigger).toBeDefined();
+    expect(trigger["data-music-sound-guide"]).toBe("single");
+    expect(trigger["aria-label"]).toBe("What do the sounds mean?");
+    expect(html).toContain('data-sound-guide-dialog="closed"');
+    expect(html).not.toContain("data-sound-guide-planet");
+    // Native modal <dialog>: never duplicates role="dialog" or aria-modal, and scopes flex to open:flex
+    expect(html).not.toContain('role="dialog"');
+    expect(html).not.toContain("aria-modal");
+    expect(html).toMatch(/class="[^"]*\bopen:flex\b/);
+    expect(html).not.toContain('role="img"');
+  });
+
+  it("renders all 4 sound rules and all 10 planet voices with audition buttons when open (EN and RU)", async () => {
+    const enHtml = renderToStaticMarkup(
+      <ChartSoundGuide context="single" scale="lydian" initialOpen />,
+    );
+    expect(enHtml).toContain('data-sound-guide-dialog="open"');
+    expect(enHtml).toContain("What each sound means");
+    expect(tagsWith(enHtml, "div", "data-sound-guide-rule").map((d) => d["data-sound-guide-rule"])).toEqual([
+      "beam",
+      "pitch",
+      "aspects",
+      "duet",
+    ]);
+    expect(
+      tagsWith(enHtml, "li", "data-sound-guide-planet").map((li) => li["data-sound-guide-planet"]),
+    ).toEqual([...PLANET_MUSIC_IDS]);
+    expect(
+      tagsWith(enHtml, "button", "data-sound-sample").map((b) => b["data-sound-sample"]),
+    ).toEqual([...PLANET_MUSIC_IDS]);
+    expect(enHtml).not.toContain("chartMusic.");
+    expect(enHtml).not.toContain("NaN");
+    expect(enHtml).not.toContain("undefined");
+
+    // In duet context, the duet rule leads the list
+    const duetHtml = renderToStaticMarkup(
+      <ChartSoundGuide context="duet" scale="pentatonic" initialOpen />,
+    );
+    expect(
+      tagsWith(duetHtml, "div", "data-sound-guide-rule").map((d) => d["data-sound-guide-rule"])[0],
+    ).toBe("duet");
+
+    // Russian translations render cleanly with zero raw keys
+    await i18next.changeLanguage("ru");
+    try {
+      const ruHtml = renderToStaticMarkup(
+        <ChartSoundGuide context="single" scale="lydian" initialOpen />,
+      );
+      expect(ruHtml).toContain("Что означает каждый звук");
+      expect(ruHtml).toContain("Луч и момент вступления");
+      expect(ruHtml).toContain("Акценты аспектов (парное звучание)");
+      expect(ruHtml).toContain("Золотой горн");
+      expect(ruHtml).toContain("Глубокий гонг");
+      expect(ruHtml).not.toContain("chartMusic.");
+    } finally {
+      await i18next.changeLanguage("en");
     }
   });
 });

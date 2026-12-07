@@ -43,6 +43,8 @@ import type {
 } from "@/lib/chartAudioTypes";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { HelpBubble } from "@/components/HelpBubble";
+import ChartSoundGuide from "./ChartSoundGuide";
 import WheelSvg from "./WheelSvg";
 import { buildWheelModel } from "./wheelModel";
 import AspectFilters from "./AspectFilters";
@@ -688,10 +690,15 @@ export function ChartDuetSection({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 space-y-1">
-          <h3 className="flex items-center gap-2 font-serif text-xl text-[#e8c969]">
-            <Music className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span>{t("chartMusic.duet.title", "Duet of Two Charts")}</span>
-          </h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <HelpBubble helpKey="chartMusic.duet" label={t("chartMusic.duet.title", "Duet of Two Charts")}>
+              <h3 className="flex items-center gap-2 font-serif text-xl text-[#e8c969]">
+                <Music className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span>{t("chartMusic.duet.title", "Duet of Two Charts")}</span>
+              </h3>
+            </HelpBubble>
+            <ChartSoundGuide context="duet" scale={scale} />
+          </div>
           <p className="text-sm text-muted-foreground">
             {t(
               "chartMusic.duet.description",

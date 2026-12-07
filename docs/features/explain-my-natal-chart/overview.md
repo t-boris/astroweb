@@ -2,7 +2,7 @@
 type: feature
 id: explain-my-natal-chart
 title: Explain my natal chart
-status: draft
+status: verified
 owner: Boris Tsekinovsky
 created: 2026-11-23
 provenance: Created by an AI agent through MarkView from Owner request 2026-11-23 ("Сделай мне отдельную фичу ... по натальной карте вытащить всю информацию, где родился и все остальное, и по ней создавать профиль"), plan misty-popping-treehouse

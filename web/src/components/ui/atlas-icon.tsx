@@ -2,6 +2,7 @@ import type { SVGProps } from "react";
 
 const drawings = {
   chart: <><circle cx="12" cy="12" r="8.5" /><path d="m2 17 20-10M12 1v4m0 14v4" /><circle cx="12" cy="12" r="2" fill="currentColor" /></>,
+  sphere: <><circle cx="12" cy="11" r="8" /><ellipse cx="12" cy="11" rx="8" ry="3.5" transform="rotate(-28 12 11)" /><path d="M2 13h20M12 19v3m-4 0h8" /></>,
   forecast: <><path d="M2 17h20M4 14a8 8 0 0 1 16 0M8 18v3m8-3v3" /><circle cx="16" cy="7" r="2" fill="currentColor" /></>,
   calendar: <><path d="M3 6h18v14H3zM3 10h18M7 3v5m10-5v5m-10 8h5" /><circle cx="16" cy="15" r="1.6" fill="currentColor" /></>,
   letter: <><path d="M2.5 5.5h19v13h-19zM3 6l9 7 9-7" /><circle cx="12" cy="12" r="2.2" fill="currentColor" /></>,

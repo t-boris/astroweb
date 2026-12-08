@@ -1,6 +1,6 @@
 import { useEffect, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { Compass } from "lucide-react";
+import { AtlasIcon } from "@/components/ui/atlas-icon";
 import { cn } from "@/lib/utils";
 import { signLabel } from "@/lib/signs";
 import {
@@ -113,9 +113,9 @@ export function ChartTooltipContent({ target, aspects, onShowInSky }: ChartToolt
               event.stopPropagation();
               onShowInSky();
             }}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-amber-300/35 bg-amber-400/15 px-2.5 py-1.5 text-xs font-medium text-amber-100 transition-colors hover:border-amber-200/60 hover:bg-amber-400/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8fb6ff]"
+            className="sky-launch sky-tooltip-entry"
           >
-            <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <AtlasIcon name="sphere" />
             <span>{t("natalWheel.tooltip.showInSky")}</span>
           </button>
         </div>
@@ -191,7 +191,7 @@ export default function ChartTooltip({
       onPointerEnter={interactive ? onPointerEnter : undefined}
       onPointerLeave={interactive ? onPointerLeave : undefined}
       className={cn(
-        "absolute z-10 max-w-[240px] rounded-lg border border-white/10 bg-black/80 p-3 text-sm text-white backdrop-blur-sm",
+        "absolute z-10 max-w-[240px] rounded-sm border border-[#82998a] bg-[#123537] p-3 text-sm text-[#fcf5e1]",
         interactive ? "pointer-events-auto shadow-lg" : "pointer-events-none",
       )}
       style={{

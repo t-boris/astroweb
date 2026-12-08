@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Compass, Maximize2 } from "lucide-react";
+import { Maximize2 } from "lucide-react";
 import { AtlasIcon } from "@/components/ui/atlas-icon";
 import { cn } from "@/lib/utils";
 import {
@@ -388,7 +388,7 @@ export default function NatalChart({ chart, allowImageDownload = false, birthSky
       : null;
 
   return (
-    <div className="atlas-instrument atlas-wheel relative w-full">
+    <div className="atlas-instrument atlas-wheel relative w-full" data-sky-open={showBirthSky || undefined}>
       {/* Birth sky launch button: top-left corner of the chart area, hidden when birth time is unknown */}
       {birthSkyAvailable && !showBirthSky && (
         <button
@@ -397,9 +397,9 @@ export default function NatalChart({ chart, allowImageDownload = false, birthSky
           aria-label={t("natalWheel.birthSky")}
           title={t("natalWheel.birthSky")}
           data-open-birth-sky="true"
-          className="absolute left-0 top-0 z-20 inline-flex items-center gap-1.5 rounded-full border border-amber-300/35 bg-black/45 px-3 py-1.5 text-xs font-medium text-amber-100 backdrop-blur-sm transition-colors hover:border-amber-200/60 hover:bg-amber-400/15 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8fb6ff]"
+          className="sky-launch"
         >
-          <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+          <AtlasIcon name="sphere" />
           <span>{t("natalWheel.birthSky")}</span>
         </button>
       )}

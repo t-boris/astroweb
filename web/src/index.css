@@ -360,7 +360,10 @@ button:not(:disabled), select, summary { cursor: pointer; }
   .atlas-hero:has(.atlas-hero-copy) { padding-top: 2rem; }
   main:has([data-profiles-sidebar]) .atlas-hero { padding-top: 4rem; }
 }
-@media(max-width: 380px) { .atlas-navigation [role="tab"] { flex-direction: column; } }
+@media(max-width: 380px) {
+  .atlas-header-inner, .atlas-header-end { gap: .45rem; }
+  .atlas-navigation [role="tab"] { flex-direction: column; }
+}
 @media(prefers-reduced-motion: reduce) {
   .atlas-dial:hover::before, .atlas-dial:focus-visible::before { transform: rotate(-35deg); }
   .atlas-dial::before, .atlas-instrument *, .atlas-example * { animation-duration: .01ms !important; animation-delay: 0s !important; transition: none !important; }

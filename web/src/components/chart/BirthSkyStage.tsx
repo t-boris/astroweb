@@ -8,7 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { Compass, Eye, Globe, RotateCcw, Sparkles, X } from "lucide-react";
+import { Globe, X } from "lucide-react";
 import {
   ANGLE_COLOR,
   CHART_LAYOUT,
@@ -35,6 +35,7 @@ import {
   type ProjectedPoint3D,
   type SkyCameraAngles,
 } from "@astroweb/chart-core";
+import { AtlasIcon } from "@/components/ui/atlas-icon";
 import { cn } from "@/lib/utils";
 import { signLabel } from "@/lib/signs";
 import type { ChartResult } from "@/types";
@@ -66,9 +67,6 @@ const TRAIL_SAMPLES = 12;
 const HEMISPHERE_ARC_STEPS = 24;
 const HOVER_LEAVE_GRACE_MS = 180;
 const TOOLTIP_LEAVE_GRACE_MS = 120;
-
-const FOCUS_RING =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8fb6ff]";
 
 const NOOP_HOVER = () => {};
 const NOOP_SELECT = () => {};
@@ -872,23 +870,23 @@ export default function BirthSkyStage({
   // Hemisphere zone label anchors (opposite along projected Zenith/Nadir axis inside sphere).
   const aboveZoneText = t("birthSky.aboveHorizon").toUpperCase();
   const belowZoneText = t("birthSky.belowHorizon").toUpperCase();
-  const aboveZoneWidth = Math.max(136, Math.ceil(aboveZoneText.length * 8.4 + 28));
-  const belowZoneWidth = Math.max(136, Math.ceil(belowZoneText.length * 8.4 + 28));
+  const aboveZoneWidth = Math.max(136, Math.ceil(aboveZoneText.length * 16.5 + 32));
+  const belowZoneWidth = Math.max(136, Math.ceil(belowZoneText.length * 16.5 + 32));
   const aboveLabelPos: Point2D = {
     x: clamp(
-      frame.cx - nadirDir.x * (frame.radius * 0.76),
+      frame.cx - nadirDir.x * (frame.radius * 0.59),
       aboveZoneWidth / 2 + 24,
       1000 - aboveZoneWidth / 2 - 24,
     ),
-    y: clamp(frame.cy - nadirDir.y * (frame.radius * 0.76), 44, 956),
+    y: clamp(frame.cy - nadirDir.y * (frame.radius * 0.59), 44, 956),
   };
   const belowLabelPos: Point2D = {
     x: clamp(
-      frame.cx + nadirDir.x * (frame.radius * 0.76),
+      frame.cx + nadirDir.x * (frame.radius * 0.59),
       belowZoneWidth / 2 + 24,
       1000 - belowZoneWidth / 2 - 24,
     ),
-    y: clamp(frame.cy + nadirDir.y * (frame.radius * 0.76), 44, 956),
+    y: clamp(frame.cy + nadirDir.y * (frame.radius * 0.59), 44, 956),
   };
 
   const liveAnnouncement = settled
@@ -906,14 +904,15 @@ export default function BirthSkyStage({
   };
 
   return (
-    <div className="w-full">
+    <div className="sky-layout">
       {/* Screen reader status region */}
       <div className="sr-only" aria-live="polite">
         {liveAnnouncement}
       </div>
 
       {/* Main 1000x1000 stage */}
-      <div className="relative mx-auto w-full max-w-[600px]">
+      <div className="sky-plate">
+        <div className="sky-viewport">
         {settled ? (
           <WheelStage
             model={wheelModel}
@@ -983,18 +982,18 @@ export default function BirthSkyStage({
             >
               <defs>
                 <radialGradient id="sky-bg" cx="50%" cy="46%" r="54%">
-                  <stop offset="0%" stopColor="#162449" />
-                  <stop offset="62%" stopColor="#0d142c" />
-                  <stop offset="100%" stopColor="#070b1a" />
+                  <stop offset="0%" stopColor="#264c4a" />
+                  <stop offset="62%" stopColor="#15393a" />
+                  <stop offset="100%" stopColor="#102e32" />
                 </radialGradient>
                 <radialGradient id="sky-above-grad" cx="50%" cy="30%" r="70%">
-                  <stop offset="0%" stopColor="rgba(91, 141, 239, 0.24)" />
-                  <stop offset="65%" stopColor="rgba(30, 50, 102, 0.12)" />
-                  <stop offset="100%" stopColor="rgba(10, 15, 36, 0.04)" />
+                  <stop offset="0%" stopColor="rgba(138, 203, 174, 0.24)" />
+                  <stop offset="65%" stopColor="rgba(80, 143, 122, 0.12)" />
+                  <stop offset="100%" stopColor="rgba(13, 47, 45, 0.04)" />
                 </radialGradient>
                 <linearGradient id="sky-below-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stopColor="rgba(8, 10, 24, 0.68)" />
-                  <stop offset="100%" stopColor="rgba(4, 6, 15, 0.86)" />
+                  <stop offset="0%" stopColor="rgba(22, 36, 33, 0.68)" />
+                  <stop offset="100%" stopColor="rgba(12, 31, 31, 0.86)" />
                 </linearGradient>
                 <pattern
                   id="sky-below-hatch"
@@ -1008,7 +1007,7 @@ export default function BirthSkyStage({
                     y1="0"
                     x2="0"
                     y2="12"
-                    stroke="rgba(148, 163, 184, 0.13)"
+                    stroke="rgba(202, 188, 159, 0.13)"
                     strokeWidth="1.2"
                   />
                 </pattern>
@@ -1032,6 +1031,12 @@ export default function BirthSkyStage({
                 fill="url(#sky-bg)"
                 opacity={1 - frame.wheelOpacity}
               />
+
+              <g aria-hidden="true" fill="none" stroke="#bcb18b" opacity={frame.skyGuideOpacity * 0.65}>
+                <circle cx={frame.cx} cy={frame.cy} r={445} strokeWidth={1.5} />
+                <circle cx={frame.cx} cy={frame.cy} r={438} strokeWidth={7}
+                  strokeDasharray="1 9" pathLength={360} />
+              </g>
 
               {/* Celestial sphere disc & both hemispheres */}
               <g data-layer="sky-hemispheres" opacity={frame.skyGuideOpacity}>
@@ -1063,7 +1068,7 @@ export default function BirthSkyStage({
                   cy={frame.cy}
                   r={safeNum(frame.radius, 330)}
                   fill="none"
-                  stroke="rgba(143, 182, 255, 0.32)"
+                  stroke="rgba(159, 214, 193, 0.32)"
                   strokeWidth={1.6}
                 />
 
@@ -1071,12 +1076,12 @@ export default function BirthSkyStage({
                 <g data-hemisphere-zone="above">
                   <rect
                     x={safeNum(aboveLabelPos.x - aboveZoneWidth / 2)}
-                    y={safeNum(aboveLabelPos.y - 12)}
+                    y={safeNum(aboveLabelPos.y - 18)}
                     width={aboveZoneWidth}
-                    height={24}
-                    rx={12}
-                    fill="rgba(15, 29, 64, 0.72)"
-                    stroke="rgba(147, 197, 253, 0.35)"
+                    height={36}
+                    rx={3}
+                    fill="rgba(19, 60, 54, 0.72)"
+                    stroke="rgba(176, 223, 196, 0.35)"
                     strokeWidth={1}
                   />
                   <text
@@ -1084,10 +1089,10 @@ export default function BirthSkyStage({
                     y={safeNum(aboveLabelPos.y)}
                     textAnchor="middle"
                     dominantBaseline="central"
-                    fontSize={12}
+                    fontSize={22}
                     fontWeight={600}
                     letterSpacing="0.06em"
-                    fill="#bfdbfe"
+                    fill="#d6eee3"
                   >
                     {aboveZoneText}
                   </text>
@@ -1095,12 +1100,12 @@ export default function BirthSkyStage({
                 <g data-hemisphere-zone="below">
                   <rect
                     x={safeNum(belowLabelPos.x - belowZoneWidth / 2)}
-                    y={safeNum(belowLabelPos.y - 12)}
+                    y={safeNum(belowLabelPos.y - 18)}
                     width={belowZoneWidth}
-                    height={24}
-                    rx={12}
-                    fill="rgba(10, 13, 28, 0.84)"
-                    stroke="rgba(165, 180, 252, 0.4)"
+                    height={36}
+                    rx={3}
+                    fill="rgba(30, 45, 40, 0.84)"
+                    stroke="rgba(216, 193, 163, 0.4)"
                     strokeDasharray="4 3"
                     strokeWidth={1}
                   />
@@ -1109,10 +1114,10 @@ export default function BirthSkyStage({
                     y={safeNum(belowLabelPos.y)}
                     textAnchor="middle"
                     dominantBaseline="central"
-                    fontSize={12}
+                    fontSize={22}
                     fontWeight={600}
                     letterSpacing="0.06em"
-                    fill="#c7d2fe"
+                    fill="#f0d9b9"
                   >
                     {belowZoneText}
                   </text>
@@ -1124,11 +1129,11 @@ export default function BirthSkyStage({
                 {frame.altitudeRings.map((ring) => {
                   const split = splitRingByDepth(ring.points);
                   const strokeColor = ring.belowHorizon
-                    ? "rgba(148, 163, 184, 0.24)"
-                    : "rgba(147, 197, 253, 0.24)";
+                    ? "rgba(202, 188, 159, 0.24)"
+                    : "rgba(176, 223, 196, 0.24)";
                   const backColor = ring.belowHorizon
-                    ? "rgba(148, 163, 184, 0.12)"
-                    : "rgba(147, 197, 253, 0.11)";
+                    ? "rgba(202, 188, 159, 0.12)"
+                    : "rgba(176, 223, 196, 0.11)";
                   return (
                     <g key={ring.altitudeDeg} data-altitude-ring={ring.altitudeDeg}>
                       {split.back && (
@@ -1159,7 +1164,7 @@ export default function BirthSkyStage({
                     data-meridian="above"
                     d={meridianAbovePath}
                     fill="none"
-                    stroke="rgba(191, 219, 254, 0.34)"
+                    stroke="rgba(195, 225, 206, 0.34)"
                     strokeWidth={1.3}
                   />
                 )}
@@ -1168,7 +1173,7 @@ export default function BirthSkyStage({
                     data-meridian="below"
                     d={meridianBelowPath}
                     fill="none"
-                    stroke="rgba(148, 163, 184, 0.28)"
+                    stroke="rgba(202, 188, 159, 0.28)"
                     strokeWidth={1.2}
                     strokeDasharray="5 4"
                   />
@@ -1195,16 +1200,16 @@ export default function BirthSkyStage({
                         cx={safeNum(cardinal.x)}
                         cy={safeNum(cardinal.y)}
                         r={isEast ? 3.5 : 2.5}
-                        fill={isEast ? ANGLE_COLOR : "rgba(191, 219, 254, 0.75)"}
+                        fill={isEast ? ANGLE_COLOR : "rgba(195, 225, 206, 0.75)"}
                       />
                       <text
                         x={clamp(safeNum(lx), 26, 974)}
                         y={clamp(safeNum(ly), 22, 978)}
                         textAnchor="middle"
                         dominantBaseline="central"
-                        fontSize={cardinal.id === "Z" || cardinal.id === "Nadir" ? 13 : 15}
+                        fontSize={cardinal.id === "Z" || cardinal.id === "Nadir" ? 18 : 22}
                         fontWeight={700}
-                        fill={isEast ? ANGLE_COLOR : "rgba(219, 234, 254, 0.82)"}
+                        fill={isEast ? ANGLE_COLOR : "rgba(225, 240, 219, 0.82)"}
                       >
                         {t(`birthSky.cardinals.${cardinal.id}`)}
                       </text>
@@ -1218,7 +1223,7 @@ export default function BirthSkyStage({
                 {horizonDiskPath && frame.skyGuideOpacity > 0.01 && (
                   <path
                     d={horizonDiskPath}
-                    fill="rgba(232, 201, 105, 0.07)"
+                    fill="rgba(232, 201, 145, 0.07)"
                     opacity={frame.skyGuideOpacity}
                   />
                 )}
@@ -1227,7 +1232,7 @@ export default function BirthSkyStage({
                     data-sky-horizon="back"
                     d={horizonSplit.back}
                     fill="none"
-                    stroke="rgba(232, 201, 105, 0.45)"
+                    stroke="rgba(232, 201, 145, 0.45)"
                     strokeWidth={1.8}
                     strokeDasharray="6 5"
                     opacity={frame.skyGuideOpacity}
@@ -1238,7 +1243,7 @@ export default function BirthSkyStage({
                     data-sky-horizon="true"
                     d={horizonSplit.front}
                     fill="none"
-                    stroke="rgba(232, 201, 105, 0.92)"
+                    stroke="rgba(232, 201, 145, 0.92)"
                     strokeWidth={2.6}
                     opacity={Math.max(frame.skyGuideOpacity, 0.15) * (1 - frame.wheelOpacity * 0.7)}
                   />
@@ -1268,7 +1273,7 @@ export default function BirthSkyStage({
                       data-ecliptic-half="below"
                       d={path}
                       fill="none"
-                      stroke="rgba(165, 180, 252, 0.58)"
+                      stroke="rgba(216, 193, 163, 0.58)"
                       strokeWidth={2.2}
                       strokeDasharray="6 5"
                       opacity={1 - frame.wheelOpacity * 0.78}
@@ -1284,7 +1289,7 @@ export default function BirthSkyStage({
                       data-ecliptic-half="above"
                       d={path}
                       fill="none"
-                      stroke="rgba(143, 182, 255, 0.92)"
+                      stroke="rgba(159, 214, 193, 0.92)"
                       strokeWidth={2.8}
                       opacity={1 - frame.wheelOpacity * 0.78}
                     />
@@ -1333,7 +1338,7 @@ export default function BirthSkyStage({
                       <polygon
                         points={`${fmt(entry.x)},${fmt(entry.y - 6.5)} ${fmt(entry.x + 6.5)},${fmt(entry.y)} ${fmt(entry.x)},${fmt(entry.y + 6.5)} ${fmt(entry.x - 6.5)},${fmt(entry.y)}`}
                         fill={ANGLE_COLOR}
-                        stroke="#070b1a"
+                        stroke="#102e32"
                         strokeWidth={1.6}
                       />
                       <text
@@ -1358,7 +1363,7 @@ export default function BirthSkyStage({
                     cy={safeNum(ascPt.y)}
                     r={14}
                     fill="none"
-                    stroke="rgba(232, 201, 105, 0.48)"
+                    stroke="rgba(232, 201, 145, 0.48)"
                     strokeWidth={1.5}
                     opacity={frame.skyGuideOpacity}
                   />
@@ -1372,7 +1377,7 @@ export default function BirthSkyStage({
                       cx={safeNum(ascPt.x)}
                       cy={safeNum(ascPt.y)}
                       r={34}
-                      fill="rgba(232, 201, 105, 0.08)"
+                      fill="rgba(232, 201, 145, 0.08)"
                       stroke={ANGLE_COLOR}
                       strokeWidth={1.6}
                       strokeDasharray="5 4"
@@ -1416,7 +1421,7 @@ export default function BirthSkyStage({
                         width={ascCalloutWidth}
                         height={32}
                         rx={16}
-                        fill="rgba(9, 13, 30, 0.92)"
+                        fill="rgba(17, 46, 44, 0.92)"
                         stroke={ANGLE_COLOR}
                         strokeWidth={1.6}
                       />
@@ -1480,7 +1485,7 @@ export default function BirthSkyStage({
                             y1={safeNum(p.y)}
                             x2={safeNum(p.horizonFoot.x)}
                             y2={safeNum(p.horizonFoot.y)}
-                            stroke={below ? "#a5b4fc" : "#93c5fd"}
+                            stroke={below ? "#dbc3a3" : "#a6dacf"}
                             strokeWidth={isTracked ? 1.8 : 1.1}
                             strokeDasharray={below ? "3 3" : undefined}
                           />
@@ -1488,7 +1493,7 @@ export default function BirthSkyStage({
                             cx={safeNum(p.horizonFoot.x)}
                             cy={safeNum(p.horizonFoot.y)}
                             r={2.3}
-                            fill={below ? "#a5b4fc" : "#93c5fd"}
+                            fill={below ? "#dbc3a3" : "#a6dacf"}
                           />
                         </g>
                       )}
@@ -1519,14 +1524,14 @@ export default function BirthSkyStage({
                               cy={safeNum(p.y)}
                               r={28}
                               fill="none"
-                              stroke="rgba(143, 182, 255, 0.78)"
+                              stroke="rgba(159, 214, 193, 0.78)"
                               strokeWidth={1.8}
                             />
                             <circle
                               cx={safeNum(p.x)}
                               cy={safeNum(p.y)}
                               r={24}
-                              fill="rgba(232, 201, 105, 0.16)"
+                              fill="rgba(232, 201, 145, 0.16)"
                               stroke={ANGLE_COLOR}
                               strokeWidth={2.6}
                               filter="url(#sky-gold-glow)"
@@ -1542,7 +1547,7 @@ export default function BirthSkyStage({
                               cy={safeNum(p.y)}
                               r={20}
                               fill="none"
-                              stroke="#a5b4fc"
+                              stroke="#dbc3a3"
                               strokeWidth={1.6}
                               strokeDasharray="4 3"
                             />
@@ -1550,8 +1555,8 @@ export default function BirthSkyStage({
                               cx={safeNum(p.x)}
                               cy={safeNum(p.y)}
                               r={17}
-                              fill="rgba(13, 18, 36, 0.9)"
-                              stroke="rgba(165, 180, 252, 0.42)"
+                              fill="rgba(33, 46, 40, 0.9)"
+                              stroke="rgba(216, 193, 163, 0.42)"
                               strokeWidth={1.1}
                             />
                             <text
@@ -1561,7 +1566,7 @@ export default function BirthSkyStage({
                               textAnchor="middle"
                               dominantBaseline="central"
                               fontSize={12}
-                              fill="#a5b4fc"
+                              fill="#dbc3a3"
                               aria-hidden="true"
                             >
                               ▾
@@ -1572,8 +1577,8 @@ export default function BirthSkyStage({
                             cx={safeNum(p.x)}
                             cy={safeNum(p.y)}
                             r={17}
-                            fill="rgba(16, 30, 68, 0.94)"
-                            stroke={isTracked ? ANGLE_COLOR : "#93c5fd"}
+                            fill="rgba(21, 62, 57, 0.94)"
+                            stroke={isTracked ? ANGLE_COLOR : "#a6dacf"}
                             strokeWidth={isTracked ? 2 : 1.6}
                           />
                         )}
@@ -1585,8 +1590,8 @@ export default function BirthSkyStage({
                           textAnchor="middle"
                           dominantBaseline="central"
                           fontFamily="serif"
-                          fontSize={p.point.glyph.length > 1 ? 14 : 20}
-                          fill={isTracked ? "#fff4cc" : below ? "#c7d2fe" : "#ffffff"}
+                          fontSize={p.point.glyph.length > 1 ? 17 : 26}
+                          fill={isTracked ? "#fff4cc" : below ? "#f0d9b9" : "#f4f3df"}
                         >
                           {p.point.glyph}
                         </text>
@@ -1600,7 +1605,7 @@ export default function BirthSkyStage({
                               width={labelPillWidth}
                               height={28}
                               rx={14}
-                              fill="rgba(9, 13, 30, 0.94)"
+                              fill="rgba(17, 46, 44, 0.94)"
                               stroke={ANGLE_COLOR}
                               strokeWidth={1.5}
                             />
@@ -1633,261 +1638,86 @@ export default function BirthSkyStage({
             </svg>
           </div>
         )}
+        </div>
+        <div data-birth-sky-legend="true" className="sky-legend">
+          <span className="sky-line-key">{t("birthSky.horizonLegend")}</span>
+          <span className="sky-line-key sky-ecliptic-key">{t("birthSky.eclipticLabel")}</span>
+          <span className="sky-counts">{t("birthSky.planetsSummary", { above: aboveCount, below: belowCount })}</span>
+        </div>
       </div>
 
-      {/* Eastern Horizon ASC Crossing Info Card */}
-      {ascHighlighted && !settled && (
-        <div
-          data-asc-crossing-card="true"
-          className="mx-auto mt-3 max-w-[600px] rounded-xl border border-[#e8c969]/45 bg-[#e8c969]/10 px-3.5 py-2.5 text-left"
-        >
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#f4de95]">
-            <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{t("birthSky.ascCrossingBadge")}</span>
+      <div className="sky-console">
+        <section data-birth-sky-controls="true">
+          <div className="sky-section-heading">
+            <h3>{t("birthSky.projection")}</h3>
+            <span className="sky-value" aria-hidden="true">{morphPercent}%</span>
           </div>
-          <p className="mt-1 text-sm font-medium text-white">
-            {t("birthSky.ascCrossingDetail", {
-              pos: formatDegreeMinute(skyModel.angles.asc),
-              sign: signLabel(t, ascAngleEntry.sign),
-              azimuth: Math.round(skyModel.ascHorizon.azimuthDeg),
-              bearing: formatCompassBearing(skyModel.ascHorizon.azimuthDeg),
-            })}
-          </p>
-          <p className="mt-0.5 text-xs text-white/70">{t("birthSky.ascCrossingHint")}</p>
-        </div>
-      )}
-
-      {/* One-Gesture Morph Controls Bar */}
-      <div
-        data-birth-sky-controls="true"
-        className="mx-auto mt-3.5 max-w-[600px] rounded-2xl border border-white/15 bg-white/[0.04] p-3.5 backdrop-blur-sm"
-      >
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <button
-            type="button"
-            data-birth-sky-toggle-morph="true"
-            onClick={handleToggleMorph}
-            className={cn(
-              "inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold motion-safe:transition-colors",
-              FOCUS_RING,
-              settled
-                ? "border-[#8fb6ff]/55 bg-[#5b8def]/20 text-[#eaf0ff] hover:border-[#8fb6ff] hover:bg-[#5b8def]/30"
-                : "border-[#e8c969]/65 bg-[#e8c969]/18 text-[#fff4cc] hover:border-[#e8c969] hover:bg-[#e8c969]/28",
-            )}
-          >
-            {settled ? (
-              <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            ) : (
-              <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            )}
-            <span>{settled ? t("birthSky.backToSky") : t("birthSky.turnIntoWheel")}</span>
+          <div className="sky-scale">
+            <input type="range" min={0} max={100} step={1} value={morphPercent}
+              aria-label={t("birthSky.morphSliderLabel")}
+              aria-valuetext={`${morphPercent}% (${settled ? t("birthSky.phaseWheel") : t("birthSky.phaseSky")})`}
+              data-birth-sky-slider="true" onChange={e => handleSliderChange(Number(e.target.value))} />
+            <div className="sky-scale-labels"><span>{t("birthSky.phaseSky")}</span><span>{t("birthSky.phaseWheel")}</span></div>
+          </div>
+          <button type="button" className="atlas-dial sky-morph" data-birth-sky-toggle-morph="true" onClick={handleToggleMorph}>
+            {t(settled ? "birthSky.backToSky" : "birthSky.turnIntoWheel")}
           </button>
-
-          <button
-            type="button"
-            data-birth-sky-focus-asc="true"
-            aria-pressed={ascHighlighted && !settled}
-            onClick={handleFocusEasternHorizon}
-            className={cn(
-              "inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium motion-safe:transition-colors",
-              FOCUS_RING,
-              ascHighlighted && !settled
-                ? "border-[#e8c969] bg-[#e8c969]/20 text-[#fff4cc]"
-                : "border-white/15 bg-white/[0.04] text-white/80 hover:border-white/35 hover:text-white",
-            )}
-          >
-            <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{t("birthSky.focusEasternHorizon")}</span>
-          </button>
-
-          {ascHighlighted && !settled && (
-            <button
-              type="button"
-              data-birth-sky-overview="true"
-              onClick={handleOverviewCamera}
-              className={cn(
-                "inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-white/80 motion-safe:transition-colors hover:border-white/35 hover:text-white",
-                FOCUS_RING,
-              )}
-            >
-              <Globe className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{t("birthSky.overviewCamera")}</span>
+          <div className="sky-camera">
+            <button type="button" className="sky-key" data-birth-sky-focus-asc="true"
+              aria-pressed={ascHighlighted && !settled} onClick={handleFocusEasternHorizon}>
+              <AtlasIcon name="forecast" />{t("birthSky.focusEasternHorizon")}
             </button>
-          )}
-        </div>
-
-        {/* Continuous native range slider for one-pointer & keyboard morphing */}
-        <div className="mt-3 flex items-center gap-3">
-          <span className="shrink-0 text-[11px] font-medium text-white/75">
-            {t("birthSky.phaseSky")}
-          </span>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={1}
-            value={morphPercent}
-            aria-label={t("birthSky.morphSliderLabel")}
-            aria-valuetext={`${morphPercent}% (${settled ? t("birthSky.phaseWheel") : t("birthSky.phaseSky")})`}
-            data-birth-sky-slider="true"
-            onChange={(e) => handleSliderChange(Number(e.target.value))}
-            className={cn(
-              "h-8 w-full flex-1 cursor-pointer accent-[#e8c969]",
-              FOCUS_RING,
-            )}
-          />
-          <span className="shrink-0 text-[11px] font-medium text-white/75">
-            {t("birthSky.phaseWheel")}
-          </span>
-        </div>
-
-        {/* Gesture / wheel interaction hint */}
-        <p className="mt-1.5 text-center text-[11px] text-white/60">
-          {settled ? t("birthSky.wheelHint") : t("birthSky.gestureHint")}
-        </p>
-      </div>
-
-      {/* Hemisphere Legend & Planet Count Summary */}
-      <div
-        data-birth-sky-legend="true"
-        className="mx-auto mt-3 flex max-w-[600px] flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs text-white/75"
-      >
-        <span className="font-medium text-white/90">
-          {t("birthSky.planetsSummary", { above: aboveCount, below: belowCount })}
-        </span>
-        <div className="flex flex-wrap items-center gap-3 text-[11px]">
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className="inline-block h-3 w-3 rounded-full border border-[#93c5fd] bg-[#101e44]"
-            />
-            <span>{t("birthSky.aboveHorizon")}</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-dashed border-[#a5b4fc] bg-[#0d1224] text-[9px] text-[#a5b4fc]"
-            >
-              ▾
-            </span>
-            <span>{t("birthSky.belowHorizon")}</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className="inline-block h-0.5 w-4 rounded-full bg-[#e8c969]"
-            />
-            <span>{t("birthSky.horizonLegend")}</span>
-          </span>
-        </div>
-      </div>
-
-      {/* Tracked Planet Identity Bar & Quick Planet Chips */}
-      <div
-        data-birth-sky-planet-bar="true"
-        className="mx-auto mt-3 max-w-[600px] rounded-2xl border border-white/12 bg-white/[0.03] p-3"
-      >
-        {trackedPoint ? (
-          <div
-            data-tracked-planet-card={trackedPoint.id}
-            className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e8c969]/45 bg-[#e8c969]/10 px-3 py-2"
-          >
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span
-                aria-hidden="true"
-                className="font-serif text-lg leading-none text-[#fff4cc]"
-              >
-                {trackedPoint.glyph}
-              </span>
-              <span className="font-semibold text-white">
-                {pointLabel(t, trackedPoint.id)}
-              </span>
-              <span className="text-white/80">
-                {formatDegreeMinute(trackedPoint.lon)} {signLabel(t, trackedPoint.sign)}{" "}
-                <span aria-hidden="true" style={{ color: ELEMENT_COLORS[SIGN_ELEMENTS[trackedPoint.sign]].text }}>
-                  {signGlyph(trackedPoint.sign)}
-                </span>
-              </span>
-              <span
-                data-hemisphere={trackedPoint.belowHorizon ? "below" : "above"}
-                className={cn(
-                  "rounded-full border px-2 py-0.5 text-[11px]",
-                  trackedPoint.belowHorizon
-                    ? "border-dashed border-[#a5b4fc]/60 bg-[#0d1224]/70 text-[#c7d2fe]"
-                    : "border-[#93c5fd]/50 bg-[#101e44]/70 text-[#bfdbfe]",
-                )}
-              >
-                {Math.abs(trackedPoint.altitudeDeg) < 0.05
-                  ? t("birthSky.onHorizon")
-                  : trackedPoint.belowHorizon
-                    ? t("birthSky.altitudeBelow", {
-                        deg: Math.abs(trackedPoint.altitudeDeg).toFixed(1),
-                      })
-                    : t("birthSky.altitudeAbove", {
-                        deg: Math.abs(trackedPoint.altitudeDeg).toFixed(1),
-                      })}
-              </span>
-              {trackedPoint.house !== null && (
-                <span className="rounded-full border border-white/15 bg-white/[0.05] px-2 py-0.5 text-[11px] text-white/80">
-                  {t("birthSky.houseOnWheel", { house: trackedPoint.house })}
-                </span>
-              )}
-            </div>
-            <button
-              type="button"
-              data-clear-tracked-planet="true"
-              aria-label={t("birthSky.clearSelection")}
-              title={t("birthSky.clearSelection")}
-              onClick={handleClearSelection}
-              className={cn(
-                "inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-black/30 text-white/75 motion-safe:transition-colors hover:border-white/40 hover:text-white",
-                FOCUS_RING,
-              )}
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        ) : (
-          <div className="mb-2 flex items-center gap-1.5 text-[11px] text-white/60">
-            <Eye className="h-3.5 w-3.5 shrink-0 text-[#8fb6ff]" aria-hidden="true" />
-            <span>{t("birthSky.selectedPlanetPrompt")}</span>
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          {skyModel.skyPoints.map((pt) => {
-            const isTracked = trackedPlanetId === pt.id;
-            return (
-              <button
-                key={pt.id}
-                type="button"
-                data-planet-chip={pt.id}
-                data-hemisphere={pt.belowHorizon ? "below" : "above"}
-                aria-pressed={isTracked}
-                onClick={() => handleToggleTrackedPlanet(pt.id)}
-                className={cn(
-                  "inline-flex min-h-[28px] items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium motion-safe:transition-colors",
-                  FOCUS_RING,
-                  isTracked
-                    ? "border-[#e8c969] bg-[#e8c969]/20 text-[#fff4cc]"
-                    : pt.belowHorizon
-                      ? "border-dashed border-[#a5b4fc]/40 bg-[#0d1224]/60 text-[#c7d2fe]/85 hover:border-[#a5b4fc]/80 hover:text-white"
-                      : "border-white/15 bg-white/[0.04] text-white/80 hover:border-[#93c5fd]/60 hover:text-white",
-                )}
-              >
-                <span aria-hidden="true" className="font-serif text-sm leading-none">
-                  {pt.glyph}
-                </span>
-                <span>{pointLabel(t, pt.id)}</span>
-                {pt.belowHorizon && (
-                  <span aria-hidden="true" className="text-[10px] text-[#a5b4fc]">
-                    ▾
-                  </span>
-                )}
+            {ascHighlighted && !settled && (
+              <button type="button" className="sky-key" data-birth-sky-overview="true" onClick={handleOverviewCamera}>
+                <Globe size={16} aria-hidden="true" />{t("birthSky.overviewCamera")}
               </button>
-            );
-          })}
-        </div>
+            )}
+          </div>
+          {ascHighlighted && !settled && (
+            <div data-asc-crossing-card="true" className="sky-reading">
+              <h4>{t("birthSky.ascCrossingBadge")}</h4>
+              <p>{t("birthSky.ascCrossingDetail", {
+                pos: formatDegreeMinute(skyModel.angles.asc), sign: signLabel(t, ascAngleEntry.sign),
+                azimuth: Math.round(skyModel.ascHorizon.azimuthDeg), bearing: formatCompassBearing(skyModel.ascHorizon.azimuthDeg),
+              })}</p>
+              <p>{t("birthSky.ascCrossingHint")}</p>
+            </div>
+          )}
+          <p className="sky-hint">{t(settled ? "birthSky.wheelHint" : "birthSky.gestureHint")}</p>
+        </section>
+
+        <section data-birth-sky-planet-bar="true">
+          <div className="sky-section-heading"><h3>{t("tabs.planets")}</h3></div>
+          <p className="sky-hint">{t("birthSky.selectedPlanetPrompt")}</p>
+          <div className="sky-register">
+            {skyModel.skyPoints.map(pt => (
+              <button key={pt.id} type="button" data-planet-chip={pt.id}
+                data-hemisphere={pt.belowHorizon ? "below" : "above"}
+                aria-pressed={trackedPlanetId === pt.id} onClick={() => handleToggleTrackedPlanet(pt.id)}>
+                <span aria-hidden="true" className="sky-glyph">{pt.glyph}</span>
+                <span>{pointLabel(t, pt.id)}</span>
+                <span className="sky-marker" aria-label={t(pt.belowHorizon ? "birthSky.belowHorizon" : "birthSky.aboveHorizon")}>
+                  {pt.belowHorizon ? "▾" : "▴"}
+                </span>
+              </button>
+            ))}
+          </div>
+          {trackedPoint && (
+            <div data-tracked-planet-card={trackedPoint.id} className="sky-reading">
+              <button type="button" className="sky-clear" data-clear-tracked-planet="true"
+                aria-label={t("birthSky.clearSelection")} onClick={handleClearSelection}><X size={16} aria-hidden="true" /></button>
+              <h4>{pointLabel(t, trackedPoint.id)}</h4>
+              <p>{formatDegreeMinute(trackedPoint.lon)} {signLabel(t, trackedPoint.sign)}{" "}
+                <span aria-hidden="true" style={{color: ELEMENT_COLORS[SIGN_ELEMENTS[trackedPoint.sign]].ink}}>{signGlyph(trackedPoint.sign)}</span>
+              </p>
+              <p data-hemisphere={trackedPoint.belowHorizon ? "below" : "above"}>
+                {Math.abs(trackedPoint.altitudeDeg) < 0.05 ? t("birthSky.onHorizon") :
+                  t(trackedPoint.belowHorizon ? "birthSky.altitudeBelow" : "birthSky.altitudeAbove", {deg: Math.abs(trackedPoint.altitudeDeg).toFixed(1)})}
+                {trackedPoint.house !== null && <> · {t("birthSky.houseOnWheel", {house: trackedPoint.house})}</>}
+              </p>
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );

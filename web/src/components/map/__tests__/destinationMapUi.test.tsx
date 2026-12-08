@@ -374,6 +374,9 @@ describe("GlobalDestinationMapView UI", () => {
     expect(html).toMatch(/unverified/i);
     expect(html).toMatch(/schedule/i);
     expect(html).toMatch(/fare/i);
+    // Regression guard: budget input uses step="any" (not min="1" step="10", which rejects 500 via HTML5 stepMismatch)
+    expect(html).toMatch(/<input\b[^>]*type="number"[^>]*min="1"[^>]*step="any"[^>]*value="500"/);
+    expect(html).not.toContain('step="10"');
     expect(html).not.toContain("{{");
   });
 

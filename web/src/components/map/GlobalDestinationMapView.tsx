@@ -1630,7 +1630,7 @@ export function GlobalDestinationMapView({
                       id={budgetInputId}
                       type="number"
                       min={1}
-                      step={10}
+                      step="any"
                       value={maxBudgetInput}
                       onChange={(e) => setMaxBudgetInput(e.target.value)}
                       required

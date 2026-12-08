@@ -2,7 +2,7 @@
 type: feature
 id: global-map-for-relocation-and-solar-return-destinations
 title: Global map for relocation and solar return destinations
-status: implementing
+status: implemented
 owner: Boris Tsekinovsky
 created: 2026-12-07
 provenance: Created by an AI agent through MarkView from Запрос владельца AstroWeb в чате от 7 декабря 2026 года и проверенный на вымышленном профиле пример глобального поиска.

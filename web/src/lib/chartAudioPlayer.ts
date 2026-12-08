@@ -1,6 +1,6 @@
 /**
- * Web Audio playback controller and standalone 15-second WAV share/download helpers
- * for Play Your Natal Chart (REQ-001, REQ-002, DEC-002, DEC-005, DEC-008).
+ * Web Audio playback controller and standalone duet WAV share/download helpers
+ * for Play Your Natal Chart (REQ-001, REQ-002, DEC-002, DEC-008, DEC-009).
  */
 import type { BaseMusicalScore, DuetMusicalScore } from "@astroweb/chart-core";
 import type {
@@ -11,19 +11,19 @@ import type {
 } from "./chartAudioTypes";
 import {
   DEFAULT_SAMPLE_RATE,
-  DUET_EXCERPT_FILENAME,
+  DUET_AUDIO_FILENAME,
   encodeWavPcm16,
   parseWavHeader,
-  renderDuetExcerptWav,
+  renderDuetWav,
   renderScoreToPcm,
 } from "./chartAudioSynth";
 
 export {
   DEFAULT_SAMPLE_RATE,
-  DUET_EXCERPT_FILENAME,
+  DUET_AUDIO_FILENAME,
   encodeWavPcm16,
   parseWavHeader,
-  renderDuetExcerptWav,
+  renderDuetWav,
   renderScoreToPcm,
 };
 
@@ -72,7 +72,7 @@ export interface ChartAudioPlayerDeps {
   resumeTimeoutMs?: number;
 }
 
-/** Injectable browser services for `shareOrDownloadDuetExcerpt`. */
+/** Injectable browser services for `shareOrDownloadDuetAudio`. */
 export interface DuetShareDeps {
   canShareFiles?: (file: File) => boolean;
   shareFile?: (file: File, title: string, text: string) => Promise<void>;
@@ -580,16 +580,16 @@ function isAbortError(error: unknown): boolean {
 }
 
 /**
- * Render the fixed opening 15-second duet excerpt as a standalone WAV file and share it via the
- * Web Share API when supported, or fall back to downloading the `.wav` attachment (DEC-002, DEC-005).
+ * Render the whole duet cycle as a standalone WAV file and share it via the Web Share API when
+ * supported, or fall back to downloading the `.wav` attachment (DEC-002, DEC-009).
  */
-export async function shareOrDownloadDuetExcerpt(
+export async function shareOrDownloadDuetAudio(
   duetScore: DuetMusicalScore,
   options: DuetShareOptions,
   deps: DuetShareDeps = {},
 ): Promise<DuetShareResult> {
-  const fileName = options.fileName?.trim() || DUET_EXCERPT_FILENAME;
-  const { wavBytes, blob } = renderDuetExcerptWav(duetScore);
+  const fileName = options.fileName?.trim() || DUET_AUDIO_FILENAME;
+  const { wavBytes, blob } = renderDuetWav(duetScore);
   const file = new File([wavBytes], fileName, { type: "audio/wav" });
 
   const canShareFiles = deps.canShareFiles ?? defaultCanShareFiles;

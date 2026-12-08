@@ -3,7 +3,6 @@
  */
 import type {
   BaseMusicalScore,
-  DuetMusicalScore,
   PlanetMusicId,
   ScheduledAspectAccent,
 } from "@astroweb/chart-core";
@@ -65,8 +64,3 @@ export interface DuetShareOptions {
   readonly text: string;
   readonly fileName?: string;
 }
-
-export type ShareDuetExcerptFn = (
-  duetScore: DuetMusicalScore,
-  options: DuetShareOptions,
-) => Promise<DuetShareResult>;

@@ -32,7 +32,7 @@ understanding_notes:
   Dependencies: Расчёт карты, круг, фильтры и выгрузка изображений уже есть. Способ воспроизведения и подготовки аудио определяется при реализации. [Выгрузка в профиле](/Users/boris/github.com/astroweb/web/src/components/chart/__tests__/profileChart.test.tsx:224)
   Acceptance Criteria: В обоих требованиях теперь описано, что должен услышать слушатель и как получатель воспроизведёт 15-секундный фрагмент.
 questions_left: 0
-issues: [45]
+issues: [45, 62]
 ---
 
 # Play your natal chart

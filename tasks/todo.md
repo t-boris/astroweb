@@ -1,3 +1,17 @@
+## Remove ticket search from the destination map (feat/remove-ticket-search, v2.39.0 -> v2.40.0)
+
+The owner (2026-12-08): «Лучше вообще удали поиск билетов» - the flight provider (Amadeus) was never configured, so
+Birthday mode marked every city «Не проверено». New MarkView feature `remove-ticket-search-from-the-destination-map`
+(related to the map feature), DEC-001, REQ-006, issue #68. The map feature's REQ-005, DEC-003, DEC-006, DEC-008 and
+the itinerary cutoff of DEC-007 are superseded.
+
+- [x] Spec: feature, decision, requirement, issue #68, status implementing.
+- [ ] Removal (agent R): chart-core trip types/logic, functions callable + Amadeus client + secrets binding + tests,
+      web inputs/statuses/summaries/API + tests, EN/RU texts; birthday astrology, stability filter and the
+      solar-return moment/window stay.
+- [ ] Full CI sequence, version 2.40.0, PR, CI, merge, deploy (the `--force` deploy deletes `verifyDestinationTrips`),
+      live read-only check of the map, criteria ticked, verified.
+
 ## Transit calendar: plain words, colours and explanations (feat/transit-calendar, v2.38.0 -> v2.39.0)
 
 The owner (2026-12-08, screenshot of the week Dec 7-13 on v2.38.0) found the journal timeline impractical (glyph-only

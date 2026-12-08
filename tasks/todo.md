@@ -1,3 +1,63 @@
+## Personal turning points and transit journal (feat/turning-points-journal, issue #59, v2.36.1 -> v2.37.0)
+
+Spec: `docs/features/personal-turning-points-and-transit-journal/` (REQ-001, REQ-002; DEC-002..DEC-005, DEC-011..DEC-019;
+Q-001..Q-007; F-001..F-004; plan I-1..I-5). Answers given at implementation start: Q-005 -> DEC-015 (all ten bodies incl.
+the Moon, 5 majors, natal Sun..Pluto + ASC/MC when time known), Q-006 -> DEC-016 (free tailoring, stored per entry, 20 per
+account per UTC day), Q-007 -> DEC-017 (Journal tab, `?tab=journal`). Proposed: DEC-018, DEC-019.
+
+- [x] Spec answers written back (Q-005..Q-007, DEC-015..DEC-019, REQ-001/REQ-002), GitHub issue #59 created and linked.
+- [x] Shared server types `functions/src/types/journal.ts` and store `functions/src/services/journalStore.ts`
+      (`authorizeJournal`, `ensureJournal`, `normalizeTimeZone`, `deleteJournal`, refs).
+- [ ] I-4 exact-transit solver + `getJournalTransits` callable (agent A).
+- [ ] I-1 + I-3 server: entries CRUD, tailoring with per-note confirmation, AI task `journalQuestion`, delete cascade (agent B).
+- [ ] I-2 + I-3 + I-5 web: Journal tab, entry editor, consent dialog, synchronized year/week timelines (agent C).
+- [ ] Integration: `functions/src/index.ts` exports, full test + build, version bump 2.37.0, PR, CI, merge, deploy, live check.
+
+### API contract (all callables: signed-in owner only via `authorizeJournal`; errors are HttpsError)
+
+Types live in `functions/src/types/journal.ts` (web mirror `web/src/types/journal.ts`).
+
+1. `getJournal({ profileId, timeZone })` -> `{ journal: JournalInfo, entries: JournalEntry[], tailoring: JournalTailoring,
+   tailorQuota: { used: number, limit: 20 } }`. Calls `ensureJournal(profileId, timeZone)` first (DEC-018). Entries sorted
+   by `date` asc, then `createdAt` asc.
+2. `saveJournalEntry({ profileId, entryId?, date?, note?, answer?, timeZone? })` -> `{ entry: JournalEntry }`.
+   Create (no `entryId`): `date` + `note` required, `answer` optional (""), ensures the journal with `timeZone`.
+   Update (`entryId`): only the fields present change (DEC-013: date/note edits keep the answer; date edit keeps the id);
+   unknown id -> `not-found`; no field -> `invalid-argument`. `date` = valid `YYYY-MM-DD` in 1900-01-01..2100-12-31;
+   `note` trimmed 1..2000 chars; `answer` trimmed 0..4000 chars; at most 1000 entries per journal (`resource-exhausted`,
+   "JOURNAL_FULL").
+3. `deleteJournalEntry({ profileId, entryId })` -> `{ deleted: boolean }` (other entries and the profile untouched).
+4. `tailorJournalQuestion({ profileId, entryId, noteText, provider, confirmed, language })` ->
+   `{ outcome: "tailored" | "too_little_context" | "provider_failed" | "limit_reached", entry: JournalEntry }`.
+   Refusals before any provider contact: `confirmed !== true` -> `failed-precondition` "CONFIRMATION_REQUIRED";
+   `noteText !== saved note` -> `failed-precondition` "NOTE_CHANGED"; `provider !== configured provider` ->
+   `failed-precondition` "PROVIDER_CHANGED". Then: note < 3 words -> `too_little_context` (no call, no quota);
+   `entry.tailored` with the same note hash and provider -> `tailored` (no call, no quota, DEC-016); quota (20 per uid per
+   UTC day, transaction on `journalTailorLimits/{uid}` `{day, count}`) exhausted -> `limit_reached`; provider error ->
+   `provider_failed`; model replies the context marker -> `too_little_context`; success stores `entry.tailored`
+   (text, provider, model, noteHash = sha256 hex of the note, createdAt). `language` "en" | "ru" (default "en").
+5. `getJournalTransits({ profileId, start, end, timeZone })` -> `{ timeZone, timeKnown, occurrences: TransitOccurrence[] }`.
+   `start`/`end` are inclusive `YYYY-MM-DD` in the journal's stored zone, span <= 400 days, else `invalid-argument`.
+   Uses the stored zone (`ensureJournal`) for every date; `timeKnown = !profile.timeUnknown`; ASC/MC targets only when
+   known. Natal longitudes from `resolveOwnedChart({ profileId, uid })` (birthplace). Calculation failure ->
+   `unavailable` "TRANSITS_UNAVAILABLE". Occurrences sorted by `utc`.
+
+### File ownership (no file is shared between agents)
+
+- Agent A: `functions/src/astro/exactTransits.ts`, `functions/src/services/journalTransits.ts`,
+  `functions/src/api/journalTransits.ts`, `functions/src/__tests__/exact-transits.test.ts`,
+  `functions/src/__tests__/journal-transits.test.ts`.
+- Agent B: `functions/src/services/journal.ts`, `functions/src/api/journal.ts`, `functions/src/services/profileContent.ts`
+  (cascade), `functions/src/services/ai/{tasks,defaultPrompts}.ts`, `functions/src/services/prompts.ts`,
+  `functions/src/api/adminAi.ts`, tests `journal.test.ts`, `profile-content.test.ts`, `admin-ai.test.ts`,
+  `prompt-defaults.test.ts` (+ snapshot), `ai-settings.test.ts` if needed.
+- Agent C: `web/src/types/journal.ts`, `web/src/api/journal.ts`, `web/src/lib/journal*.ts`,
+  `web/src/components/journal/**`, `web/src/pages/ProfileDetail.tsx`, `web/src/lib/helpKeys.ts`,
+  `web/public/locales/{en,ru}/translation.json`, web tests.
+- Me: `functions/src/index.ts`, `web/package.json` version, `tasks/*`, docs via MarkView, all git operations.
+
+---
+
 ## Birth sky to natal wheel (feat/birth-sky-to-natal-wheel, issue #55, v2.36.0 -> v2.36.1)
 
 Spec: `docs/features/birth-sky-to-natal-wheel/` (REQ-001, DEC-001..DEC-003, Q-001, F-001..F-002, I-1..I-5).

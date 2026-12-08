@@ -1,12 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BookOpenText, Globe2, Loader2, Lock, LogIn, RotateCcw } from "lucide-react";
+import { CalendarDays, Globe2, Loader2, Lock, LogIn, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuthUser } from "@/lib/useAuthUser";
 import { ensureSignedIn } from "@/lib/contentSync";
 import { browserTimeZone, localDateIso } from "@/lib/localDay";
 import { toAppLanguage } from "@/lib/language";
 import { journalErrorOf } from "@/lib/journalErrors";
+import {
+  loadCalendarFilters,
+  saveCalendarFilters,
+  shownOnly,
+  toggleSelection,
+  type CalendarFilters,
+  type TransitSelection,
+} from "@/lib/calendarModel";
 import {
   MAX_JOURNAL_DATE,
   MAX_JOURNAL_YEAR,
@@ -57,8 +65,9 @@ function clampRange(range: DateRange): DateRange {
 }
 
 /**
- * The Journal tab of a profile (REQ-001, REQ-002, DEC-017). Signed-out visitors get a sign-in card; the owner gets the
- * synchronized timelines and the entry editor. Mounted with `key={profile.id}`, so another profile starts from scratch.
+ * The Calendar tab of a profile (DEC-012; the journal's data and callables keep their names). Signed-out visitors get a
+ * sign-in card; the owner gets the week or year of events and transits and the entry editor. Mounted with
+ * `key={profile.id}`, so another profile starts from scratch.
  */
 export function JournalView({ profileId, ownerDeviceId }: JournalViewProps) {
   const { t, i18n } = useTranslation();
@@ -75,8 +84,10 @@ export function JournalView({ profileId, ownerDeviceId }: JournalViewProps) {
   /** Set to today in the journal's zone when the journal loads. */
   const [focusDate, setFocusDate] = useState<string | null>(null);
   const [layerOn, setLayerOn] = useState(false);
-  /** The interval bar whose details are open (DEC-024). */
-  const [selectedIntervalId, setSelectedIntervalId] = useState<string | null>(null);
+  /** The transit whose explanation is open and the place it was selected in (DEC-026): one at a time. */
+  const [transitSelection, setTransitSelection] = useState<TransitSelection | null>(null);
+  /** Which tiers the week shows, remembered on the device (DEC-027). */
+  const [filters, setFilters] = useState<CalendarFilters>(() => loadCalendarFilters());
   const [transitCache, setTransitCache] = useState<TransitCache>({});
 
   useEffect(() => {
@@ -109,27 +120,36 @@ export function JournalView({ profileId, ownerDeviceId }: JournalViewProps) {
     () => transitsForRange(transitCache, clampRange({ start: rangeStart, end: rangeEnd })),
     [transitCache, rangeStart, rangeEnd],
   );
-  const transits: TransitLayerView = !layerOn
-    ? { visible: false }
-    : transitLookup.status === "ready"
-      ? {
-          visible: true,
-          status: "ready",
-          occurrences: transitLookup.occurrences,
-          intervals: transitLookup.intervals,
-          timeKnown: transitLookup.timeKnown,
-          angles: transitLookup.angles,
-        }
-      : { visible: true, status: transitLookup.status === "error" ? "error" : "loading" };
+  const transits = useMemo(
+    (): TransitLayerView =>
+      !layerOn
+        ? { visible: false }
+        : transitLookup.status === "ready"
+          ? {
+              visible: true,
+              status: "ready",
+              occurrences: transitLookup.occurrences,
+              intervals: transitLookup.intervals,
+              timeKnown: transitLookup.timeKnown,
+              angles: transitLookup.angles,
+            }
+          : { visible: true, status: transitLookup.status === "error" ? "error" : "loading" },
+    [layerOn, transitLookup],
+  );
 
   const entries = useMemo(() => data?.entries ?? [], [data]);
   const selectedEntry = entries.find((e) => e.id === selectedId) ?? null;
-  // DEC-025: the exact transits of the selected entry's date and, separately, the intervals active on it.
+  // The shown exact transits of the selected entry's date and, separately, the shown intervals active on it (DEC-027).
   const coincidences = useMemo((): Coincidences | null => {
     if (!layerOn || !selectedEntry) return null;
     const lookup = transitsForRange(transitCache, { start: selectedEntry.date, end: selectedEntry.date });
-    return lookup.status === "ready" ? { date: selectedEntry.date, occurrences: lookup.occurrences, intervals: lookup.intervals } : null;
-  }, [layerOn, selectedEntry, transitCache]);
+    if (lookup.status !== "ready") return null;
+    return {
+      date: selectedEntry.date,
+      occurrences: shownOnly(lookup.occurrences, filters),
+      intervals: shownOnly(lookup.intervals, filters),
+    };
+  }, [layerOn, selectedEntry, transitCache, filters]);
 
   /** Asks for the transits of a range unless the cache already covers or is loading it. */
   function requestTransits(target: DateRange, force = false) {
@@ -171,6 +191,16 @@ export function JournalView({ profileId, ownerDeviceId }: JournalViewProps) {
     } else {
       showView("week", addDays(focus, step * 7));
     }
+  }
+
+  function changeFilters(next: CalendarFilters) {
+    setFilters(next);
+    saveCalendarFilters(next);
+  }
+
+  /** Opens an explanation; selecting the open one again closes it, and null closes whatever is open. */
+  function selectTransit(next: TransitSelection | null) {
+    setTransitSelection((current) => (next ? toggleSelection(current, next) : null));
   }
 
   function toggleLayer(on: boolean) {
@@ -260,7 +290,7 @@ export function JournalView({ profileId, ownerDeviceId }: JournalViewProps) {
   const header = (
     <section className="ds-card space-y-2 p-5">
       <div className="flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-[#e8c969]">
-        <BookOpenText className="size-3.5" aria-hidden="true" />
+        <CalendarDays className="size-3.5" aria-hidden="true" />
         <span>{t("journal.eyebrow")}</span>
       </div>
       <h2 className="font-serif text-2xl text-foreground">{t("journal.title")}</h2>
@@ -347,10 +377,12 @@ export function JournalView({ profileId, ownerDeviceId }: JournalViewProps) {
             entries={entries}
             selectedEntryId={selectedId}
             transits={transits}
-            selectedIntervalId={selectedIntervalId}
+            filters={filters}
+            onFiltersChange={changeFilters}
+            selection={transitSelection}
+            onSelectTransit={selectTransit}
             onSelectEntry={selectEntry}
-            onSelectInterval={setSelectedIntervalId}
-            onSelectTransitDate={(date) => showView("week", date)}
+            onOpenWeek={(date) => showView("week", date)}
             onFocusDate={(date) => showView(zoom, date)}
             onNavigate={navigate}
             onToday={() => showView(zoom, today)}
@@ -364,6 +396,8 @@ export function JournalView({ profileId, ownerDeviceId }: JournalViewProps) {
             focusDate={focus}
             quota={data.tailorQuota}
             coincidences={coincidences}
+            transitSelection={transitSelection}
+            onSelectTransit={selectTransit}
             onSelectEntry={selectEntry}
             onCreate={createEntry}
             onUpdate={updateEntry}

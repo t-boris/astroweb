@@ -1,10 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { builderHelpKeys } from "@/lib/helpKeys";
+import {
+  CALENDAR_ASPECTS,
+  CALENDAR_TARGETS,
+  builderHelpKeys,
+  calendarAspectHowKey,
+  calendarBodyKey,
+  calendarTargetKey,
+  calendarTextKeys,
+  calendarWatchKey,
+} from "@/lib/helpKeys";
+import { ASPECT_NATURES } from "@/lib/calendarModel";
+import { JOURNAL_BODIES } from "@/types/journal";
 
 /**
- * The help texts and where they are used (REQ-001, REQ-003, REQ-004, REQ-005, DEC-004, DEC-006).
+ * The help texts and where they are used (REQ-001, REQ-003, REQ-004, REQ-005, DEC-004, DEC-006), and the transit
+ * calendar's composed texts (calendar REQ-005, DEC-026).
  * Everything here reads files, so it runs in plain Node.
  */
 const WEB = join(__dirname, "..", "..", "..");
@@ -161,5 +173,56 @@ describe("where help is not shown (REQ-003, DEC-008, DEC-006)", () => {
       const code = readFileSync(join(SRC, rel), "utf-8");
       expect(code, rel).not.toMatch(/from\s+["'][^"']*analytics[^"']*["']|\btrackEvent\(|\blogEvent\(|\blocalStorage\b|\bsessionStorage\b/);
     }
+  });
+});
+
+describe("transit calendar texts, EN and RU (calendar REQ-005, DEC-026)", () => {
+  const all = { en: leaves(readNamespace("en", "calendar"), "calendar"), ru: leaves(readNamespace("ru", "calendar"), "calendar") };
+  const PLURALS = { en: ["one", "other"], ru: ["one", "few", "many", "other"] } as const;
+  /** A key exists as a plain text or, for a count, in every plural form the language needs. */
+  const has = (lang: "en" | "ru", key: string) =>
+    Boolean(all[lang][key]?.trim()) || PLURALS[lang].every((form) => Boolean(all[lang][`${key}_${form}`]?.trim()));
+
+  it("has every text the explanation builders can ask for", () => {
+    const keys = calendarTextKeys();
+    expect(keys.length).toBeGreaterThan(0);
+    const missing = keys.filter((k) => !has("en", k) || !has("ru", k));
+    expect(missing).toEqual([]);
+  });
+
+  it("writes a text for each of the 10 bodies, 12 natal points, 5 aspects and 30 body-character pairs", () => {
+    expect(JOURNAL_BODIES).toHaveLength(10);
+    expect(CALENDAR_TARGETS).toHaveLength(12);
+    expect(CALENDAR_ASPECTS).toHaveLength(5);
+    expect(ASPECT_NATURES).toHaveLength(3);
+    for (const lang of ["en", "ru"] as const) {
+      const texts = (keys: string[]) => new Set(keys.map((k) => all[lang][k]));
+      expect(texts(JOURNAL_BODIES.map((b) => calendarBodyKey(b, "brings"))).size, lang).toBe(10);
+      expect(texts(CALENDAR_TARGETS.map((p) => calendarTargetKey(p, "area"))).size, lang).toBe(12);
+      expect(texts(CALENDAR_ASPECTS.map(calendarAspectHowKey)).size, lang).toBe(5);
+      const watch = JOURNAL_BODIES.flatMap((b) => ASPECT_NATURES.flatMap((n) => (["p1", "p2", "p3"] as const).map((p) => calendarWatchKey(b, n, p))));
+      expect(texts(watch).size, lang).toBe(90);
+    }
+  });
+
+  it("has every calendar text the code names literally, with the plural forms of a count", () => {
+    const literal = new Set<string>();
+    for (const file of sourceFiles(SRC)) {
+      for (const m of readFileSync(file, "utf-8").matchAll(/["'`](calendar\.[A-Za-z0-9_.]+)["'`]/g)) literal.add(m[1]);
+    }
+    expect(literal.size).toBeGreaterThan(20);
+    const missing = [...literal].filter((k) => !has("en", k) || !has("ru", k));
+    expect(missing).toEqual([]);
+  });
+
+  it("explains every part of the calendar in both languages", () => {
+    const parts = ["filters", "colors", "themes", "days", "alsoActive", "yearThemes", "explanation", "layer", "zoom", "sharedDate", "tailor"];
+    const missing = parts.flatMap((p) => (["en", "ru"] as const).filter((lang) => !(lang === "en" ? en : ru)[`journal.${p}`]?.trim()).map((lang) => `${lang}:journal.${p}`));
+    expect(missing).toEqual([]);
+  });
+
+  it("has the same calendar keys in both languages, plural forms aside", () => {
+    const base = (keys: string[]) => [...new Set(keys.map((k) => k.replace(/_(one|few|many|other)$/, "")))].sort();
+    expect(base(Object.keys(all.ru))).toEqual(base(Object.keys(all.en)));
   });
 });

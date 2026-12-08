@@ -1,74 +1,139 @@
 import { useTranslation } from "react-i18next";
-import { toAppLanguage } from "@/lib/language";
+import type { TFunction } from "i18next";
 import { cn } from "@/lib/utils";
+import { toAppLanguage, type AppLanguage } from "@/lib/language";
+import { aspectNature, intervalsByExact, isSelected, type SelectionPlace, type TransitSelection } from "@/lib/calendarModel";
+import type { DateRange } from "@/lib/journalTimeline";
 import type { TransitInterval, TransitOccurrence } from "@/types/journal";
-import { aspectGlyph, bodyTone, intervalName, intervalPeriod, journalPointGlyph, occurrenceLabel } from "./journalUi";
+import { TransitGlyphs } from "./CalendarParts";
+import { TransitExplanation } from "./TransitExplanation";
+import { EVENT_TONE, NATURE_TONES, explainInterval, explainOccurrence, explanationId, transitTitle, type ExplainedTransit } from "./calendarText";
+import { FOCUS_RING, intervalPeriod } from "./journalUi";
 
-/** What the selected entry's date shares with the transit layer (DEC-025). */
+/** What the selected entry's date shares with the transit layer: only the transits the filters show (DEC-027). */
 export interface Coincidences {
   /** The entry's saved date. */
   date: string;
-  /** Exact transits dated on it (REQ-002 AC12): these alone make it a shared date. */
+  /** Shown exact transits dated on it: these alone make it a shared date. */
   occurrences: TransitOccurrence[];
-  /** Intervals active on it, listed separately with their start and end dates. */
+  /** Shown intervals active on it, listed separately with their dates. */
   intervals: TransitInterval[];
 }
 
+export interface CoincidenceBlockProps extends Coincidences {
+  selection: TransitSelection | null;
+  onSelectTransit: (selection: TransitSelection | null) => void;
+}
+
 /**
- * The exact transits on the selected entry's date and, in a separate list, the transit periods active on it. Both are
- * framed as prompts for reflection: the texts never say that a transit caused or predicted the event.
+ * The shown exact transits on the selected entry's date and, in a separate list, the shown transit periods active on
+ * it, each in words and colour and each opening its explanation in place. Both are framed as prompts for reflection:
+ * the texts never say that a transit caused or predicted the event.
  */
-export function CoincidenceBlock({ date, occurrences, intervals }: Coincidences) {
+export function CoincidenceBlock({ date, occurrences, intervals, selection, onSelectTransit }: CoincidenceBlockProps) {
   const { t, i18n } = useTranslation();
   const language = toAppLanguage(i18n.resolvedLanguage);
   if (occurrences.length === 0 && intervals.length === 0) return null;
   const day = { start: date, end: date };
+  const owners = intervalsByExact(intervals);
+  const item = (place: SelectionPlace, id: string, transit: ExplainedTransit, detail: string) => (
+    <CoincidenceItem
+      key={id}
+      t={t}
+      language={language}
+      place={place}
+      id={id}
+      transit={transit}
+      detail={detail}
+      day={day}
+      expanded={isSelected(selection, place, id)}
+      onSelect={() => onSelectTransit({ place, id })}
+      onClose={() => onSelectTransit(null)}
+    />
+  );
 
   return (
     <div className="space-y-3" data-coincidence="">
       {occurrences.length > 0 && (
-        <section className="space-y-2.5 rounded-xl border border-[#e8c969]/35 bg-[#e8c969]/[0.06] p-4" data-coincidence-exact="">
-          <h4 className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.18em] text-[#f2dd9a]">
+        <section className={cn("space-y-2.5 rounded-xl border p-4", EVENT_TONE.border, EVENT_TONE.soft)} data-coincidence-exact="">
+          <h4 className={cn("flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.18em]", EVENT_TONE.text)}>
             <span aria-hidden="true">◆</span>
             {t("journal.coincidence.heading")}
           </h4>
           <p className="text-sm text-foreground/90">{t("journal.coincidence.intro", { count: occurrences.length })}</p>
           <ul className="space-y-1">
-            {occurrences.map((o) => (
-              <li key={o.id} className="flex items-baseline gap-2 text-sm text-foreground/90">
-                <span aria-hidden="true" className="w-16 shrink-0 whitespace-nowrap text-[#c5d8ff] [font-family:serif]">
-                  {journalPointGlyph(o.body)} {aspectGlyph(o.aspect)} {journalPointGlyph(o.target)}
-                </span>
-                <span>{occurrenceLabel(t, o, language)}</span>
-              </li>
-            ))}
+            {occurrences.map((o) => item("entry:exact", o.id, explainOccurrence(o, owners.get(o.id) ?? null), o.time))}
           </ul>
           <p className="text-xs leading-relaxed text-muted-foreground">{t("journal.coincidence.prompt")}</p>
         </section>
       )}
 
       {intervals.length > 0 && (
-        <section className="space-y-2.5 rounded-xl border border-[#8fb6ff]/30 bg-[#8fb6ff]/[0.05] p-4" data-coincidence-periods="">
+        <section className="space-y-2.5 rounded-xl border border-border/50 bg-background/30 p-4" data-coincidence-periods="">
           <h4 className="text-xs font-medium uppercase tracking-[0.18em] text-[#b9d0ff]">{t("journal.coincidence.periodsHeading")}</h4>
           <p className="text-sm text-foreground/90">{t("journal.coincidence.periodsIntro", { count: intervals.length })}</p>
-          <ul className="space-y-1.5">
-            {intervals.map((interval) => (
-              <li key={interval.id} data-coincidence-period={interval.id} className="flex items-baseline gap-2 text-sm text-foreground/90">
-                <span aria-hidden="true" className={cn("w-16 shrink-0 whitespace-nowrap [font-family:serif]", bodyTone(interval.body).text)}>
-                  {journalPointGlyph(interval.body)} {aspectGlyph(interval.aspect)} {journalPointGlyph(interval.target)}
-                </span>
-                <span className="min-w-0">
-                  {t("journal.coincidence.period", {
-                    name: intervalName(t, interval, language),
-                    period: intervalPeriod(t, interval, day, language, "short"),
-                  })}
-                </span>
-              </li>
-            ))}
+          <ul className="space-y-1">
+            {intervals.map((interval) =>
+              item("entry:active", interval.id, explainInterval(interval), intervalPeriod(t, interval, day, language, "short")),
+            )}
           </ul>
           <p className="text-xs leading-relaxed text-muted-foreground">{t("journal.coincidence.periodsPrompt")}</p>
         </section>
       )}
     </div>
+  );
+}
+
+function CoincidenceItem({
+  t,
+  language,
+  place,
+  id,
+  transit,
+  detail,
+  day,
+  expanded,
+  onSelect,
+  onClose,
+}: {
+  t: TFunction;
+  language: AppLanguage;
+  place: SelectionPlace;
+  id: string;
+  transit: ExplainedTransit;
+  /** The time of an exact transit, or the dates of a period. */
+  detail: string;
+  day: DateRange;
+  expanded: boolean;
+  onSelect: () => void;
+  onClose: () => void;
+}) {
+  const nature = aspectNature(transit.aspect);
+  const tone = NATURE_TONES[nature];
+  const title = transitTitle(t, transit, language);
+  const panelId = explanationId(place, id);
+  return (
+    <li data-coincidence-item={id} data-nature={nature} {...(place === "entry:active" ? { "data-coincidence-period": id } : {})}>
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={panelId}
+        aria-label={t("calendar.explain.open", { name: title })}
+        onClick={onSelect}
+        className={cn(
+          "flex w-full items-start gap-2 rounded-lg border px-2 py-1.5 text-left text-sm transition-colors hover:bg-white/[0.04]",
+          tone.border,
+          expanded ? tone.soft : "bg-background/20",
+          FOCUS_RING,
+        )}
+      >
+        <span className={cn("w-1 shrink-0 self-stretch rounded-full", tone.solid)} aria-hidden="true" />
+        <span className="min-w-0 flex-1 leading-snug text-foreground">
+          {title} <TransitGlyphs transit={transit} />
+          <span className="block text-xs text-muted-foreground">{detail}</span>
+        </span>
+      </button>
+      {expanded && <TransitExplanation id={panelId} transit={transit} range={day} onClose={onClose} />}
+    </li>
   );
 }

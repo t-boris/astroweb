@@ -18,6 +18,7 @@ import {
   isJournalDate,
 } from "@/lib/journalTimeline";
 import type { JournalEntry, JournalTailorQuota } from "@/types/journal";
+import type { TransitSelection } from "@/lib/calendarModel";
 import { CoincidenceBlock, type Coincidences } from "./CoincidenceBlock";
 import { ReflectionQuestion, type TailorAttempt } from "./ReflectionQuestion";
 import { DATE_INPUT_CLASS, TEXTAREA_CLASS } from "./journalUi";
@@ -36,10 +37,13 @@ export interface JournalEntryPanelProps {
   focusDate: string;
   quota: JournalTailorQuota;
   /**
-   * The exact transits of the selected entry's date and the intervals active on it (DEC-025), when the layer is on and
-   * they are known; null otherwise.
+   * The shown exact transits of the selected entry's date and the shown intervals active on it (DEC-027), when the
+   * layer is on and they are known; null otherwise.
    */
   coincidences: Coincidences | null;
+  /** The transit whose explanation is open, and where (DEC-026); the entry's lists open theirs in place. */
+  transitSelection: TransitSelection | null;
+  onSelectTransit: (selection: TransitSelection | null) => void;
   onSelectEntry: (entryId: string) => void;
   /** Resolve with the saved entry; reject with the callable error (the typed text stays for a retry). */
   onCreate: (input: { date: string; note: string }) => Promise<JournalEntry>;
@@ -72,7 +76,7 @@ export function JournalEntryPanel(props: JournalEntryPanelProps) {
           <SelectedEntry key={selectedEntry.id} {...props} entry={selectedEntry} />
         ) : (
           <div className="ds-card flex items-start gap-3 p-5 text-sm text-muted-foreground" data-journal-empty="">
-            <NotebookPen className="mt-0.5 size-5 shrink-0 text-[#e8c969]" aria-hidden="true" />
+            <NotebookPen className="mt-0.5 size-5 shrink-0 text-[#7dd3fc]" aria-hidden="true" />
             <p>{props.entries.length > 0 ? t("journal.entry.selectHint") : t("journal.entry.empty")}</p>
           </div>
         )}
@@ -114,7 +118,7 @@ function NewEntryForm({ focusDate, onCreate }: Pick<JournalEntryPanelProps, "foc
   return (
     <form onSubmit={(e) => void submit(e)} className="ds-card space-y-3 p-5" aria-labelledby={`${noteId}-title`} data-journal-new-entry="">
       <h3 id={`${noteId}-title`} className="flex items-center gap-2 font-serif text-lg text-foreground">
-        <Plus className="size-4 text-[#e8c969]" aria-hidden="true" />
+        <Plus className="size-4 text-[#7dd3fc]" aria-hidden="true" />
         {t("journal.entry.newTitle")}
       </h3>
       <div className="space-y-1.5">
@@ -163,6 +167,8 @@ function SelectedEntry({
   entries,
   quota,
   coincidences,
+  transitSelection,
+  onSelectTransit,
   onSelectEntry,
   onUpdate,
   onDelete,
@@ -258,7 +264,7 @@ function SelectedEntry({
     <article className="ds-card space-y-4 p-5" aria-labelledby={titleId} data-journal-entry={entry.id}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs uppercase tracking-[0.22em] text-[#e8c969]">{t("journal.eyebrow")}</p>
+          <p className="text-xs uppercase tracking-[0.22em] text-[#7dd3fc]">{t("calendar.week.yourEvent")}</p>
           <h3 id={titleId} className="font-serif text-xl leading-snug text-foreground">
             {formatJournalDateLong(entry.date, language)}
           </h3>
@@ -318,8 +324,8 @@ function SelectedEntry({
                 className={cn(
                   "max-w-full truncate rounded-full border px-3 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8fb6ff]",
                   e.id === entry.id
-                    ? "border-[#e8c969] bg-[#e8c969]/20 text-foreground"
-                    : "border-border/60 text-muted-foreground hover:border-[#e8c969]/70 hover:text-foreground",
+                    ? "border-[#7dd3fc] bg-[#7dd3fc]/20 text-foreground"
+                    : "border-border/60 text-muted-foreground hover:border-[#7dd3fc]/70 hover:text-foreground",
                 )}
               >
                 {excerpt(e.note, 48)}
@@ -419,7 +425,7 @@ function SelectedEntry({
         </div>
       </div>
 
-      {coincidences && <CoincidenceBlock {...coincidences} />}
+      {coincidences && <CoincidenceBlock {...coincidences} selection={transitSelection} onSelectTransit={onSelectTransit} />}
     </article>
   );
 }

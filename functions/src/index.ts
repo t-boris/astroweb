@@ -95,3 +95,6 @@ export { adminGetAiSettings, adminSaveAiSettings, adminResetAiSettings, adminTes
 
 // Explain my natal chart: a chart picture -> the birth, the story, a profile
 export { readChartImage, describeChartReading } from "./api/chartReading";
+
+// Global Destination Map (Relocation & Birthday modes + Amadeus trip verification)
+export { getDestinationMap, verifyDestinationTrips } from "./api/destinationMap";

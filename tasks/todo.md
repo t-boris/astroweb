@@ -1,3 +1,13 @@
+## Global map for relocation and solar return destinations (feat/global-map-relocation-solar-return, issue #51, v2.35.0)
+
+Spec: `docs/features/global-map-for-relocation-and-solar-return-destinations/` (REQ-001..REQ-005, DEC-001..DEC-010, Q-001..Q-004, F-001..F-003, I-1..I-5).
+- [x] Shared global catalog & pure destination astronomy engine in `@astroweb/chart-core` (`worldCities.ts`, `destinationMap.ts`, `destinationMapApi.ts`): 311 curated cities across 7 regions with validated IANA timezones, EN/RU names, and IATA codes; exact closed-form local angles & inverses matching Swiss Ephemeris (`< 1e-12°`) for Public Role (Sun–MC), Partnership (Venus–DSC), and Home & Family (Moon–IC); inclusive unrounded `1°` / `3°` band classification; antimeridian-safe SVG zone overlays distinguishing full-interval stable vs partial-interval zones; and one-way Birthday trip verification rules (REQ-005, DEC-003, DEC-006, DEC-007).
+- [x] Backend Cloud Functions (`functions/src/astro/destinationMap.ts`, `functions/src/services/amadeusTrips.ts`, `functions/src/api/destinationMap.ts`): `getDestinationMap` (Swiss Ephemeris sky snapshots, Newton solar-return solver, DEC-009 nominal birth time & interval midpoint selection, 13-point uncertainty sampling, `ownsProfile` enforcement, REQ-003 AC6 1990-06-15 demo) and `verifyDestinationTrips` (Amadeus Flight Offers Search v2 adapter bound to Secret Manager `AMADEUS_CLIENT_ID` / `AMADEUS_CLIENT_SECRET`, DEC-008, graceful `unverified` missing-data reporting).
+- [x] Interactive global map UI (`web/src/components/map/WorldZoneMap.tsx`, `DestinationCityCard.tsx`, `GlobalDestinationMapView.tsx`, `worldLandPaths.ts`) wired into the `Places` / `Карта мест` tab of `ProfileDetail.tsx`: 177-path equirectangular world map with locked zoom/pan overlays, full-catalog search including out-of-zone city cards (`> 3°` explanation) excluded from goal-based recommendations (DEC-005), current-city comparison, regional browsing, birth-time uncertainty controls + stable-only toggle (DEC-010), unknown-birth-time explanation + custom interval entry, Birthday local solar-return time & window display, separate trip status card, and full EN/RU copy + help bubbles.
+- [ ] Ship & live verification: PR, CI checks, merge to `main`, Firebase Hosting + Functions deploy (`v2.35.0`), CORS preflight check on new callables, live MarkView browser walkthrough, GitHub `#51` close, and MarkView `implemented` -> `verified`.
+
+---
+
 ## Play your natal chart (feat/play-your-natal-chart, issue #45, v2.33.0 -> v2.33.1)
 
 Spec: `docs/features/play-your-natal-chart/` (REQ-001, REQ-002, DEC-001..DEC-008, Q-001..Q-002, F-001..F-005, I-1..I-5).

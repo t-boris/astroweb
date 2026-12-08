@@ -2,7 +2,7 @@
 type: feature
 id: global-map-for-relocation-and-solar-return-destinations
 title: Global map for relocation and solar return destinations
-status: ready
+status: implementing
 owner: Boris Tsekinovsky
 created: 2026-12-07
 provenance: Created by an AI agent through MarkView from Запрос владельца AstroWeb в чате от 7 декабря 2026 года и проверенный на вымышленном профиле пример глобального поиска.
@@ -14,9 +14,9 @@ understanding:
   Failure Scenarios: known
   Data Model: known
   Notifications: n/a
-  Security: partial
+  Security: known
   Analytics: n/a
-  Dependencies: partial
+  Dependencies: known
   Acceptance Criteria: known
 schema: 1
 related: natal-chart-parity-and-verification
@@ -33,6 +33,7 @@ understanding_notes:
   Dependencies: В проекте уже есть поиск места по названию и пересчёт карты для одной точки. Каталог городов для мировой выдачи и источник расписаний и доступных тарифов остаются решениями реализации. [Поиск мест](/Users/boris/github.com/astroweb/web/src/components/PlaceSearch.tsx) [Пересчёт карты](/Users/boris/github.com/astroweb/functions/src/services/chartResolver.ts:86)
   Acceptance Criteria: Ответ Q-004 закрыл пороги для всех целей и режимов. В критериях явно указано, куда попадают значения ровно 1° и 3°. Числа из прототипа приведены как демонстрационный пример.
 questions_left: 0
+issues: [51]
 ---
 
 # Global map for relocation and solar return destinations

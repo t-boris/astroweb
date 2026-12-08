@@ -15,8 +15,26 @@ DEC-005); REQ-002 AC15..AC18. Both features stay `verified` in MarkView (reopeni
       block, angles place line, EN/RU texts, tests (web 564/564) - commit 26db00f.
 - [x] Duet (agent D): whole-cycle WAV share (24 s, equal to playback sample for sample), no preview/excerpt mark,
       chart-core 168/168; text keys applied to the locale files by me - commits 1e6459c, dde6d6d.
-- [ ] Full CI sequence, version 2.38.0, PR with both `Feature:` trailers, CI green, merge, deploy, live walkthrough,
-      criteria ticked with evidence.
+- [x] Full CI sequence, version 2.38.0, PR #63 (both `Feature:` trailers) CI green, merged as `e940321`; Deploy run
+      `47995763264` succeeded; live bundle `index-BL9NdIkg.js` serves 2.38.0; live walkthrough; criteria ticked with
+      evidence (discussion notes in both features).
+
+### Review
+
+- Journal live: exact counts unchanged (365 dates / 1,681); 34 slow-body bars in the year view (40 on the second demo
+  chart), a retrograde loop shown as one period with three exacts, bars and exact diamonds aligned to their day
+  columns (0 px), details card with the full span and orb; the week Mar 2-8 has 31 bars in 11 rows (0 misaligned,
+  27 diamonds on their columns); an event lists 6 exact transits and 9 active periods separately; angles line names
+  the birthplace; RU texts; console clean. One temporary event was created and deleted.
+- Relocation was not switched on live (it writes the profile; live checks stay read-only); the server tests check
+  relocated ASC/MC against an independently built chart and that nothing comes from the client.
+- Duet live: Play duet / Stop / Share duet audio, timeline 0:00 / 0:24, no preview or excerpt band; the bundle has
+  `natal-duet.wav` and no 15-second strings; the share itself was not pressed (it downloads a file); tests prove the
+  WAV equals playback sample for sample over 24 s.
+- Trade-off left for the owner: a year of transits is 1.05 MB JSON (143 KB gzip) because of the short lunar periods;
+  fetching short periods per week would shrink it.
+- Both features stay `verified` in MarkView; their new criteria are ticked. Reopening/re-accepting is the owner's
+  step in the MarkView window.
 
 ### getJournalTransits contract (additions; `occurrences` unchanged)
 

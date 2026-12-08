@@ -95,3 +95,29 @@ A. The shared-date highlight stays for exact dates only; the event's block lists
 Where does the journal take the relocation place for ASC and MC from?
 
 If the profile has a new place of residence, use it, and keep it in the database. (The profile already stores it in Firestore: relocationEnabled, currentPlace, currentLat, currentLng, set in the Places tab; the server reads it from there, so every device shows the same calendar.)
+
+### Claude Code · 2026-12-08
+
+Delivered DEC-021..DEC-025 (REQ-002 AC15–AC19) in PR #63, merged as e940321. CI was green on both checks. Deploy run 47995763264 succeeded, and the live bundle index-BL9NdIkg.js serves 2.38.0.
+
+Automated checks:
+- functions: 699 tests pass, including the interval boundaries.
+  - The separation equals the orb at each boundary to 9e-8°.
+  - The orbs are 1° for the Sun to Mars and 2° for Jupiter to Pluto.
+  - A real Pluto retrograde loop is one interval with three exacts.
+  - Ids are stable across ranges.
+  - Relocation changes only ASC/MC; this is checked against an independently built relocated chart, and nothing is taken from the client.
+- web: 564 tests pass.
+
+Live on the owner's demo profile (read-only, except for one temporary event, since deleted):
+- The 365 exact-count markers and 1,681 passes are unchanged.
+- The year view has 34 Jupiter–Pluto bars and no faster bodies. For example, Neptune conjunct natal Mercury runs Feb 27, 2025 – Apr 18, 2026 with three exacts in one period, and carries the began-before indicator.
+- A bar starts and ends exactly on its day columns, and its exact diamond sits on the right column (Δ0 px).
+- The details card shows the full span (it started in 2025), orb 2° and the exact moment.
+- The week of Mar 2–8 shows 31 period bars in 11 rows, all aligned (0 misaligned). 6 began before the week and 4 continue after it. All 27 exact diamonds sit on their dates' columns.
+- An event on Mar 3 lists 6 exact transits and, separately, 9 active periods with their dates, as a non-causal reflection prompt.
+- The angles line names the birthplace; relocation is off on this profile, and switching it on would write to the profile.
+- The second demo chart shows 40 different bars.
+- RU texts render with no raw keys. The console shows no errors.
+
+Known trade-off: a year of transits is 1.05 MB of JSON (143 KB gzipped), because every short lunar period is included.

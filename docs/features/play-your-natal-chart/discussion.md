@@ -45,3 +45,9 @@ DEC-007 written into REQ-001.
 ### AI updated the requirements · 2026-12-07
 
 DEC-008 written into REQ-002.
+
+### Answer to Q-003 · 2026-12-08
+
+How long is the shared duet audio, and does the 15-second preview stay?
+
+A. Share all 24 seconds of the duet; remove the 15-second preview.

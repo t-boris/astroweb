@@ -45,6 +45,9 @@ vi.mock("@/components/PlaceSearch", () => ({
 
 const DUET_RAW_KEY = /\b(chartMusic|ai\.chooseSavedProfile|signs)\.[A-Za-z0-9_.-]+/;
 
+/** Any wording of the former 15-second preview or opening excerpt (DEC-005, superseded by DEC-009). */
+const FIFTEEN_SECOND_TEXT = /\b15\s?s\b|15[-\s]sec|0:15|excerpt|preview/i;
+
 function makeProfile(id: string, overrides: Partial<Profile> = {}): Profile {
   return {
     id,
@@ -257,12 +260,15 @@ describe("ChartDuetSection SSR markup (REQ-002, DEC-002..DEC-005, DEC-008)", () 
     expect(html).not.toContain('type="date"');
     expect(html).not.toContain('type="time"');
 
-    // Play duet, Preview 15s, Stop, and Share 15s audio are all disabled until 2 distinct saved profiles exist.
-    for (const attr of ["data-duet-play", "data-duet-preview", "data-duet-stop", "data-duet-share"]) {
+    // Play duet, Stop, and Share duet audio are all disabled until 2 distinct saved profiles exist.
+    for (const attr of ["data-duet-play", "data-duet-stop", "data-duet-share"]) {
       const btn = tagForAttr(html, "button", attr);
       expect(btn, attr).not.toBeNull();
       expect(isDisabledTag(btn!), attr).toBe(true);
     }
+    // No separate 15-second preview control and no excerpt mark on the timeline (DEC-009).
+    expect(html).not.toContain("data-duet-preview");
+    expect(html).not.toContain("data-duet-excerpt-region");
 
     expect(html).not.toContain("NaN");
     expect(html).not.toContain("undefined");
@@ -270,7 +276,7 @@ describe("ChartDuetSection SSR markup (REQ-002, DEC-002..DEC-005, DEC-008)", () 
     expect(html).not.toMatch(DUET_RAW_KEY);
   });
 
-  it("renders both chart rings, saved-profile pickers, shared AspectFilters, and 15s excerpt controls when 2+ profiles exist", () => {
+  it("renders both chart rings, saved-profile pickers, shared AspectFilters, and whole-duet controls when 2+ profiles exist", () => {
     const html = renderInRouter(
       <ChartDuetSection
         currentProfile={PROFILE_A}
@@ -312,8 +318,8 @@ describe("ChartDuetSection SSR markup (REQ-002, DEC-002..DEC-005, DEC-008)", () 
     const filterButtons = tagsWith(html, "button", "data-aspect-filter");
     expect(filterButtons.length).toBeGreaterThanOrEqual(DEFAULT_ASPECT_TYPES.length);
 
-    // Transport controls: Play duet, Preview 15s, and Share 15s audio are enabled; Stop starts disabled while idle.
-    for (const attr of ["data-duet-play", "data-duet-preview", "data-duet-share"]) {
+    // Transport controls: Play duet and Share duet audio are enabled; Stop starts disabled while idle.
+    for (const attr of ["data-duet-play", "data-duet-share"]) {
       const btn = tagForAttr(html, "button", attr);
       expect(btn, attr).not.toBeNull();
       expect(isDisabledTag(btn!), attr).toBe(false);
@@ -322,13 +328,20 @@ describe("ChartDuetSection SSR markup (REQ-002, DEC-002..DEC-005, DEC-008)", () 
     expect(stopBtn).not.toBeNull();
     expect(isDisabledTag(stopBtn!)).toBe(true);
     expect(text).toContain("Play duet");
-    expect(text).toContain("Preview 15s");
-    expect(text).toContain("Share 15s audio");
+    expect(text).toContain("Share duet audio");
 
-    // 0:00–0:15 opening excerpt band is marked; NO share-full-duet or start-time control (REQ-002 AC #18).
-    expect(html).toContain("data-duet-excerpt-region");
-    expect(text.toLowerCase()).not.toContain("share full");
+    // No separate 15-second preview and no excerpt mark: playback and sharing both cover the whole
+    // 0:00–0:24 cycle, which the clock and the progress bar show; no start-time control (DEC-009).
+    expect(html).not.toContain("data-duet-preview");
+    expect(html).not.toContain("data-duet-excerpt-region");
     expect(html).not.toContain('type="range"');
+    const clock = html.match(/<span\b[^>]*data-duet-clock[^>]*>([\s\S]*?)<\/span>/);
+    expect(clock).not.toBeNull();
+    expect(textOf(clock![1])).toBe("0:00 / 0:24");
+    const progress = tagForAttr(html, "div", 'role="progressbar"');
+    expect(progress).not.toBeNull();
+    expect(progress).toContain('aria-valuemax="24"');
+    expect(text).not.toMatch(FIFTEEN_SECOND_TEXT);
 
     // Live accent counts match buildDuetScore for the default filters.
     const expectedScore = buildDuetScore(charts.A, charts.B, new Set(DEFAULT_ASPECT_TYPES));
@@ -343,6 +356,17 @@ describe("ChartDuetSection SSR markup (REQ-002, DEC-002..DEC-005, DEC-008)", () 
     expect(html).not.toContain("undefined");
     expect(html).not.toMatch(RAW_KEY);
     expect(html).not.toMatch(DUET_RAW_KEY);
+  });
+
+  it("keeps no 15-second preview, excerpt, or 15-second share wording in the duet section source (DEC-009)", () => {
+    const source = readFileSync(join(__dirname, "..", "ChartDuetSection.tsx"), "utf-8");
+
+    // The share title, text, success and error defaults and the attachment name only render on click,
+    // so they are checked in the source: none of them mentions 15 seconds or an excerpt.
+    expect(source).not.toMatch(FIFTEEN_SECOND_TEXT);
+    expect(source).not.toMatch(/sliceScoreToExcerpt|DUET_EXCERPT|playbackMode/);
+    expect(source).toContain("shareOrDownloadDuetAudio(duetScore,");
+    expect(source).toContain("fileName: DUET_AUDIO_FILENAME");
   });
 });
 
@@ -468,9 +492,24 @@ describe("chartMusic translations (EN/RU parity) and ProfileDetail wiring", () =
         />,
       );
       expect(textOf(single)).toContain("Создайте второй профиль для дуэта");
+      expect(textOf(single)).toContain("отправку всего дуэта отдельным аудиофайлом");
       expect(textOf(duet)).toContain("Дуэт двух карт");
-      expect(textOf(duet)).toContain("Предпрослушать 15 сек");
-      expect(textOf(duet)).toContain("Поделиться 15 сек (аудио)");
+      expect(textOf(duet)).toContain("Играть дуэт");
+
+      // The share button names the whole duet, in both the one-profile and the two-profile screen (DEC-009).
+      for (const html of [single, duet]) {
+        const shareButton = html.match(/<button\b[^>]*data-duet-share[^>]*>([\s\S]*?)<\/button>/);
+        expect(shareButton).not.toBeNull();
+        expect(textOf(shareButton![1])).toBe("Поделиться аудио дуэта");
+      }
+
+      // No 15-second preview, excerpt mark, or 15-second wording in Russian either (DEC-009).
+      expect(textOf(single)).not.toContain("15");
+      for (const html of [single, duet]) {
+        expect(html).not.toContain("data-duet-preview");
+        expect(html).not.toContain("data-duet-excerpt-region");
+        expect(textOf(html)).not.toMatch(/15 сек|15-секунд|предпрослуш|фрагмент/i);
+      }
       expect(single + duet).not.toMatch(DUET_RAW_KEY);
       expect(single + duet).not.toMatch(RAW_KEY);
     } finally {

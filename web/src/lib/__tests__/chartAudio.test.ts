@@ -2,29 +2,28 @@ import { describe, expect, it, vi } from "vitest";
 import {
   ALL_ASPECT_TYPES,
   DEFAULT_ASPECT_TYPES,
-  DUET_EXCERPT_DURATION_SEC,
+  FULL_CYCLE_DURATION_SEC,
   PLANET_MUSIC_IDS,
   PLANET_TIMBRES,
   buildDuetScore,
+  buildPlanetSampleScore,
   buildSingleChartScore,
-  sliceScoreToExcerpt,
   type BaseMusicalScore,
   type ScheduledNoteEvent,
 } from "@astroweb/chart-core";
 import { loadFixtures } from "@astroweb/chart-core/test-fixtures";
 import {
   DEFAULT_SAMPLE_RATE,
-  DUET_EXCERPT_FILENAME,
-  END_FADE_OUT_SEC,
+  DUET_AUDIO_FILENAME,
   encodeWavPcm16,
   parseWavHeader,
-  renderDuetExcerptWav,
+  renderDuetWav,
   renderScoreToPcm,
 } from "@/lib/chartAudioSynth";
 import {
   AUDIO_BLOB_URL_LIFETIME_MS,
   createChartAudioController,
-  shareOrDownloadDuetExcerpt,
+  shareOrDownloadDuetAudio,
   type AudioBufferLike,
   type AudioBufferSourceNodeLike,
   type AudioContextLike,
@@ -72,8 +71,8 @@ function maxAbsPeak(pcm: RenderedPcm): number {
 }
 
 function typedArraysIdentical(
-  a: Uint8Array | Float32Array,
-  b: Uint8Array | Float32Array,
+  a: Uint8Array | Int16Array | Float32Array,
+  b: Uint8Array | Int16Array | Float32Array,
 ): boolean {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i += 1) {
@@ -90,10 +89,9 @@ describe("chartAudioSynth: determinism, distinct timbres, and WAV validity", () 
     expect(typedArraysIdentical(singleWav2, singleWav1)).toBe(true);
 
     const duet = buildDuetScore(charts.A, charts.B, new Set(DEFAULT_ASPECT_TYPES));
-    const excerpt1 = renderDuetExcerptWav(duet, 22050);
-    const excerpt2 = renderDuetExcerptWav(duet, 22050);
-    expect(typedArraysIdentical(excerpt2.wavBytes, excerpt1.wavBytes)).toBe(true);
-    expect(excerpt1.excerptScore).toEqual(excerpt2.excerptScore);
+    const duetWav1 = renderDuetWav(duet, 22050);
+    const duetWav2 = renderDuetWav(duet, 22050);
+    expect(typedArraysIdentical(duetWav2.wavBytes, duetWav1.wavBytes)).toBe(true);
   });
 
   it("synthesizes 10 distinct, non-silent planet timbres without clipping", () => {
@@ -139,11 +137,11 @@ describe("chartAudioSynth: determinism, distinct timbres, and WAV validity", () 
     expect(new Set(signatures).size).toBe(PLANET_MUSIC_IDS.length);
   });
 
-  it("produces a valid 44.1kHz 16-bit stereo 15-second RIFF/WAVE file with non-zero RMS and zero end-click", () => {
+  it("produces a valid 44.1kHz 16-bit stereo RIFF/WAVE file of the whole 24-second cycle with non-zero RMS and zero end-click", () => {
     const duet = buildDuetScore(charts.A, charts.B, new Set(DEFAULT_ASPECT_TYPES));
-    const result = renderDuetExcerptWav(duet);
+    const result = renderDuetWav(duet);
 
-    expect(result.durationSec).toBeCloseTo(DUET_EXCERPT_DURATION_SEC, 3);
+    expect(result.durationSec).toBeCloseTo(FULL_CYCLE_DURATION_SEC, 3);
     expect(result.blob.type).toBe("audio/wav");
     expect(result.blob.size).toBe(result.wavBytes.byteLength);
 
@@ -153,8 +151,11 @@ describe("chartAudioSynth: determinism, distinct timbres, and WAV validity", () 
     expect(header.channels).toBe(2);
     expect(header.sampleRate).toBe(DEFAULT_SAMPLE_RATE);
     expect(header.bitsPerSample).toBe(16);
-    expect(header.durationSec).toBeCloseTo(15.0, 3);
+    expect(header.durationSec).toBeCloseTo(24.0, 3);
+    // 24 s x 44100 frames/s x 2 channels x 2 bytes + 44-byte header.
+    expect(header.dataBytes).toBe(24 * DEFAULT_SAMPLE_RATE * 4);
     expect(result.wavBytes.byteLength).toBe(44 + header.dataBytes);
+    expect(result.wavBytes.byteLength).toBe(4_233_644);
 
     // Compute RMS across decoded PCM16 samples and verify non-zero energy and zero final frame.
     const view = new DataView(
@@ -259,60 +260,114 @@ describe("chartAudioSynth: REQ-001 audio verification (onsets, aspect toggles, s
   });
 });
 
-describe("chartAudioSynth: REQ-002 duet parity across full cycle, 15s preview, and shared WAV (DEC-005, DEC-008)", () => {
-  it("matches full duet PCM sample-for-sample across the opening 15s prior to the final 120ms excerpt fade-out", () => {
+/** Decode the interleaved 16-bit stereo frames of an encoded WAV into separate channel arrays. */
+function decodeWavPcm16(bytes: Uint8Array): { left: Int16Array; right: Int16Array } {
+  const header = parseWavHeader(bytes);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const numFrames = header.dataBytes / 4;
+  const left = new Int16Array(numFrames);
+  const right = new Int16Array(numFrames);
+  for (let i = 0; i < numFrames; i += 1) {
+    left[i] = view.getInt16(44 + i * 4, true);
+    right[i] = view.getInt16(44 + i * 4 + 2, true);
+  }
+  return { left, right };
+}
+
+function quantizePcm16(samples: Float32Array): Int16Array {
+  return Int16Array.from(samples, (v) => Math.round(Math.max(-1, Math.min(1, v)) * 32767) || 0);
+}
+
+describe("chartAudioSynth: REQ-002 the shared WAV holds the whole duet cycle that playback plays (DEC-008, DEC-009)", () => {
+  it("encodes every sample of full duet playback from 0:00 to the end of the cycle, fade included", () => {
     const sampleRate = 22050;
     const fullDuet = buildDuetScore(charts.A, charts.B, new Set(DEFAULT_ASPECT_TYPES));
-    const fullPcm = renderScoreToPcm(fullDuet, sampleRate);
+    const playbackPcm = renderScoreToPcm(fullDuet, sampleRate);
+    const sharedWav = renderDuetWav(fullDuet, sampleRate);
 
-    const previewExcerpt = sliceScoreToExcerpt(fullDuet, DUET_EXCERPT_DURATION_SEC);
-    const previewPcm = renderScoreToPcm(previewExcerpt, sampleRate);
+    const header = parseWavHeader(sharedWav.wavBytes);
+    expect(header.sampleRate).toBe(sampleRate);
+    expect(header.durationSec).toBeCloseTo(fullDuet.durationSec, 6);
+    expect(sharedWav.durationSec).toBeCloseTo(fullDuet.durationSec, 6);
 
-    const sharedWav = renderDuetExcerptWav(fullDuet, sampleRate);
-    const sharedHeader = parseWavHeader(sharedWav.wavBytes);
-    expect(sharedHeader.durationSec).toBeCloseTo(15.0, 3);
+    const decoded = decodeWavPcm16(sharedWav.wavBytes);
+    expect(decoded.left.length).toBe(Math.round(fullDuet.durationSec * sampleRate));
+    expect(decoded.left.length).toBe(playbackPcm.left.length);
+    expect(typedArraysIdentical(decoded.left, quantizePcm16(playbackPcm.left))).toBe(true);
+    expect(typedArraysIdentical(decoded.right, quantizePcm16(playbackPcm.right))).toBe(true);
+  });
 
-    const excerptTotalSamples = Math.round(DUET_EXCERPT_DURATION_SEC * sampleRate);
-    const fadeSamples = Math.round(END_FADE_OUT_SEC * sampleRate);
-    const paritySamples = excerptTotalSamples - fadeSamples;
+  it("matches the audio buffer the playback controller loads for the duet, sample for sample", async () => {
+    const env = createFakeAudioEnv("running");
+    const controller = createChartAudioController({
+      createAudioContext: () => env.audioContext,
+      requestAnimationFrame: env.requestAnimationFrame,
+      cancelAnimationFrame: env.cancelAnimationFrame,
+    });
+    const fullDuet = buildDuetScore(charts.A, charts.B, new Set(DEFAULT_ASPECT_TYPES));
 
-    expect(previewPcm.left.length).toBe(excerptTotalSamples);
-    expect(fullPcm.left.length).toBeGreaterThan(excerptTotalSamples);
+    await controller.play(fullDuet);
+    expect(env.createdSources[0].startedAt).toEqual([{ when: 0, offset: 0 }]);
+    expect(controller.getSnapshot().durationSec).toBe(fullDuet.durationSec);
 
-    // Full duet PCM === 15s preview PCM sample-for-sample before the final 120ms excerpt fade-out.
-    let maxFloatDiff = 0;
-    for (let i = 0; i < paritySamples; i += 1) {
-      const dl = Math.abs(fullPcm.left[i] - previewPcm.left[i]);
-      const dr = Math.abs(fullPcm.right[i] - previewPcm.right[i]);
-      if (dl > maxFloatDiff) maxFloatDiff = dl;
-      if (dr > maxFloatDiff) maxFloatDiff = dr;
-    }
-    expect(maxFloatDiff).toBe(0);
+    const playbackBuffer = env.createdBuffers[0];
+    const sharedWav = renderDuetWav(fullDuet, playbackBuffer.sampleRate);
+    const decoded = decodeWavPcm16(sharedWav.wavBytes);
 
-    // Encoded 16-bit WAV bytes match full duet quantized samples identically prior to the 120ms fade-out.
-    const view = new DataView(
-      sharedWav.wavBytes.buffer,
-      sharedWav.wavBytes.byteOffset,
-      sharedWav.wavBytes.byteLength,
-    );
-    let wavMismatches = 0;
-    for (let i = 0; i < paritySamples; i += 1) {
-      const expectedL = Math.round(Math.max(-1, Math.min(1, fullPcm.left[i])) * 32767) || 0;
-      const expectedR = Math.round(Math.max(-1, Math.min(1, fullPcm.right[i])) * 32767) || 0;
-      const actualL = view.getInt16(44 + i * 4, true);
-      const actualR = view.getInt16(44 + i * 4 + 2, true);
-      if (actualL !== expectedL || actualR !== expectedR) {
-        wavMismatches += 1;
+    expect(decoded.left.length).toBe(playbackBuffer.length);
+    expect(typedArraysIdentical(decoded.left, quantizePcm16(playbackBuffer.getChannelData(0)))).toBe(true);
+    expect(typedArraysIdentical(decoded.right, quantizePcm16(playbackBuffer.getChannelData(1)))).toBe(true);
+
+    controller.dispose();
+  });
+
+  // Renders the whole cycle once per aspect type (11 renders), so it gets a longer timeout than the 5 s default.
+  it("sounds every eligible natal and cross-chart accent at its playback timestamp over the whole cycle", { timeout: 30_000 }, () => {
+    const sampleRate = 16000;
+    const fullDuet = buildDuetScore(charts.A, charts.B, new Set(ALL_ASPECT_TYPES));
+    const triggered = fullDuet.accents.filter((a) => a.extraTrigger);
+
+    // Accents after the former 15-second limit exist and are covered, in both natal and cross-chart scopes.
+    expect(triggered.some((a) => a.scope === "cross-chart" && a.accentTimeSec >= 15)).toBe(true);
+    expect(triggered.some((a) => a.scope !== "cross-chart" && a.accentTimeSec >= 15)).toBe(true);
+
+    const decoded = decodeWavPcm16(renderDuetWav(fullDuet, sampleRate).wavBytes);
+    const sharedPcm: RenderedPcm = {
+      sampleRate,
+      left: Float32Array.from(decoded.left, (v) => v / 32767),
+      right: Float32Array.from(decoded.right, (v) => v / 32767),
+      durationSec: decoded.left.length / sampleRate,
+    };
+
+    const withoutTypePcm = new Map<string, RenderedPcm>();
+    for (const accent of triggered) {
+      // Without this accent's aspect type, the shared audio differs exactly where full playback sounds the accent.
+      let withoutPcm = withoutTypePcm.get(accent.aspectType);
+      if (!withoutPcm) {
+        const withoutType = buildDuetScore(
+          charts.A,
+          charts.B,
+          new Set(ALL_ASPECT_TYPES.filter((type) => type !== accent.aspectType)),
+        );
+        withoutPcm = renderScoreToPcm(withoutType, sampleRate);
+        withoutTypePcm.set(accent.aspectType, withoutPcm);
       }
+      const t0 = accent.accentTimeSec;
+      const t1 = Math.min(fullDuet.durationSec, t0 + 0.2);
+      expect(windowDiffRms(sharedPcm, withoutPcm, t0, t1), accent.key).toBeGreaterThan(0.01);
+      // Nothing of that accent sounds in the shared audio before its timestamp.
+      const firstOfType = Math.min(
+        ...fullDuet.events.filter((e) => e.aspectType === accent.aspectType).map((e) => e.timeSec),
+      );
+      expect(windowDiffRms(sharedPcm, withoutPcm, 0, firstOfType), accent.key).toBeLessThan(1e-4);
     }
-    expect(wavMismatches).toBe(0);
   });
 
   it("removes cross-chart and natal accent energy when an aspect type is disabled in duet mode", () => {
     const sampleRate = 22050;
     const fullDuet = buildDuetScore(charts.A, charts.B, new Set(ALL_ASPECT_TYPES));
     const crossAccent = fullDuet.accents.find(
-      (a) => a.scope === "cross-chart" && a.extraTrigger && a.accentTimeSec < 14,
+      (a) => a.scope === "cross-chart" && a.extraTrigger && a.accentTimeSec >= 15,
     );
     expect(crossAccent).toBeDefined();
 
@@ -321,8 +376,8 @@ describe("chartAudioSynth: REQ-002 duet parity across full cycle, 15s preview, a
       charts.B,
       new Set(ALL_ASPECT_TYPES.filter((type) => type !== crossAccent!.aspectType)),
     );
-    const fullPcm = renderScoreToPcm(sliceScoreToExcerpt(fullDuet), sampleRate);
-    const filteredPcm = renderScoreToPcm(sliceScoreToExcerpt(filteredDuet), sampleRate);
+    const fullPcm = renderScoreToPcm(fullDuet, sampleRate);
+    const filteredPcm = renderScoreToPcm(filteredDuet, sampleRate);
 
     const t0 = crossAccent!.accentTimeSec;
     expect(windowDiffRms(fullPcm, filteredPcm, t0, t0 + 0.35)).toBeGreaterThan(0.01);
@@ -330,11 +385,11 @@ describe("chartAudioSynth: REQ-002 duet parity across full cycle, 15s preview, a
   });
 });
 
-describe("chartAudioPlayer: shareOrDownloadDuetExcerpt sharing and download fallback", () => {
+describe("chartAudioPlayer: shareOrDownloadDuetAudio sharing and download fallback", () => {
   const duetScore = buildDuetScore(charts.A, charts.B, new Set(DEFAULT_ASPECT_TYPES));
   const baseOptions = {
     title: "Natal Duet",
-    text: "Listen to our 15-second natal chart duet.",
+    text: "Listen to our natal chart duet.",
   };
 
   function makeFakeShareDeps(overrides: Partial<DuetShareDeps> = {}) {
@@ -368,28 +423,36 @@ describe("chartAudioPlayer: shareOrDownloadDuetExcerpt sharing and download fall
     return { deps, calls };
   }
 
-  it("shares a valid 15-second audio/wav File via the Web Share API when supported", async () => {
+  it("names the attachment natal-duet.wav, with no mention of 15 seconds", () => {
+    expect(DUET_AUDIO_FILENAME).toBe("natal-duet.wav");
+    expect(DUET_AUDIO_FILENAME).not.toMatch(/15/);
+  });
+
+  it("shares a valid audio/wav File of the whole duet cycle via the Web Share API when supported", async () => {
     const { deps, calls } = makeFakeShareDeps({
       canShareFiles: () => true,
     });
 
-    const result = await shareOrDownloadDuetExcerpt(duetScore, baseOptions, deps);
+    const result = await shareOrDownloadDuetAudio(duetScore, baseOptions, deps);
 
-    expect(result).toEqual({ method: "share", fileName: DUET_EXCERPT_FILENAME });
+    expect(result).toEqual({ method: "share", fileName: DUET_AUDIO_FILENAME });
     expect(calls.sharedFiles).toHaveLength(1);
     expect(calls.downloaded).toHaveLength(0);
 
     const { file, title, text } = calls.sharedFiles[0];
     expect(title).toBe(baseOptions.title);
     expect(text).toBe(baseOptions.text);
-    expect(file.name).toBe(DUET_EXCERPT_FILENAME);
+    expect(file.name).toBe(DUET_AUDIO_FILENAME);
     expect(file.type).toBe("audio/wav");
 
     const bytes = new Uint8Array(await file.arrayBuffer());
     const header = parseWavHeader(bytes);
     expect(header.riff).toBe("RIFF");
     expect(header.wave).toBe("WAVE");
-    expect(header.durationSec).toBeCloseTo(15.0, 3);
+    expect(header.durationSec).toBeCloseTo(duetScore.durationSec, 3);
+    expect(header.durationSec).toBeCloseTo(24.0, 3);
+    // The shared file is byte-identical to the whole-cycle render.
+    expect(typedArraysIdentical(bytes, renderDuetWav(duetScore).wavBytes)).toBe(true);
   });
 
   it("returns canceled cleanly on AbortError without triggering download fallback", async () => {
@@ -401,7 +464,7 @@ describe("chartAudioPlayer: shareOrDownloadDuetExcerpt sharing and download fall
       },
     });
 
-    const result = await shareOrDownloadDuetExcerpt(duetScore, baseOptions, deps);
+    const result = await shareOrDownloadDuetAudio(duetScore, baseOptions, deps);
 
     expect(result).toEqual({ method: "canceled" });
     expect(calls.downloaded).toHaveLength(0);
@@ -419,7 +482,7 @@ describe("chartAudioPlayer: shareOrDownloadDuetExcerpt sharing and download fall
       },
     });
 
-    const result = await shareOrDownloadDuetExcerpt(
+    const result = await shareOrDownloadDuetAudio(
       duetScore,
       { ...baseOptions, fileName: "custom-duet.wav" },
       deps,
@@ -437,13 +500,16 @@ describe("chartAudioPlayer: shareOrDownloadDuetExcerpt sharing and download fall
       canShareFiles: () => false,
     });
 
-    const result = await shareOrDownloadDuetExcerpt(duetScore, baseOptions, deps);
+    const result = await shareOrDownloadDuetAudio(duetScore, baseOptions, deps);
 
-    expect(result).toEqual({ method: "download", fileName: DUET_EXCERPT_FILENAME });
+    expect(result).toEqual({ method: "download", fileName: DUET_AUDIO_FILENAME });
     expect(calls.createdBlobs).toHaveLength(1);
     expect(calls.createdBlobs[0].type).toBe("audio/wav");
+    // The downloaded attachment holds the whole 24-second cycle as well.
+    const downloadedHeader = parseWavHeader(new Uint8Array(await calls.createdBlobs[0].arrayBuffer()));
+    expect(downloadedHeader.durationSec).toBeCloseTo(24.0, 3);
     expect(calls.downloaded).toEqual([
-      { url: "blob:duet-wav-url", fileName: DUET_EXCERPT_FILENAME },
+      { url: "blob:duet-wav-url", fileName: DUET_AUDIO_FILENAME },
     ]);
     // Blob URL remains valid during download start and is revoked after 60_000 ms.
     expect(calls.revoked).toEqual([]);
@@ -461,7 +527,7 @@ describe("chartAudioPlayer: shareOrDownloadDuetExcerpt sharing and download fall
       },
     });
 
-    await expect(shareOrDownloadDuetExcerpt(duetScore, baseOptions, deps)).rejects.toThrow(
+    await expect(shareOrDownloadDuetAudio(duetScore, baseOptions, deps)).rejects.toThrow(
       "download blocked",
     );
     expect(calls.revoked).toEqual(["blob:duet-wav-url"]);
@@ -688,17 +754,14 @@ describe("chartAudioPlayer: createChartAudioController lifecycle", () => {
     expect(controller.getSnapshot().status).toBe("playing");
     expect(controller.getSnapshot().currentTimeSec).toBeCloseTo(6.4, 5);
 
-    // Advance past 15s and switch to a 15s excerpt -> clamped cleanly to idle at 0.
+    // Advance to 17.4s and switch to a score shorter than that position -> clamped cleanly to idle at 0.
     env.advance(11.0); // 17.4s
-    const excerptScore = sliceScoreToExcerpt(
-      buildDuetScore(charts.A, charts.B, new Set(DEFAULT_ASPECT_TYPES)),
-      DUET_EXCERPT_DURATION_SEC,
-    );
-    await controller.updateScore(excerptScore);
+    const shortScore = buildPlanetSampleScore("Venus");
+    await controller.updateScore(shortScore);
     expect(controller.getSnapshot()).toEqual({
       status: "idle",
       currentTimeSec: 0,
-      durationSec: 15,
+      durationSec: shortScore.durationSec,
       errorMessage: null,
     });
 

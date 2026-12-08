@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   ALL_ASPECT_TYPES,
   DEFAULT_ASPECT_TYPES,
-  DUET_EXCERPT_DURATION_SEC,
   FULL_CYCLE_DURATION_SEC,
   PLANET_MUSIC_IDS,
   PLANET_TIMBRES,
@@ -17,7 +16,6 @@ import {
   getPlaybackVisualState,
   getSharedAspects,
   planetFrequencyHz,
-  sliceScoreToExcerpt,
   sweepAngularDistance,
   sweepOnsetTime,
   wheelRotation,
@@ -282,7 +280,7 @@ describe("chartMusic: duet synchronization across rotated rings (REQ-002, DEC-00
   });
 });
 
-describe("chartMusic: cross-chart aspects, filter control, and 15-second excerpt (REQ-002, DEC-005, DEC-008)", () => {
+describe("chartMusic: cross-chart aspects, filter control, and the whole duet cycle (REQ-002, DEC-008, DEC-009)", () => {
   it("detects cross-chart pairs from zodiac longitudes using the natal wheel aspect definitions and luminary orbs", () => {
     // Non-luminary sextile has orb 4°; luminary sextile has luminaryOrb 6°
     const sextileDef = SHARED_ASPECT_DEFINITIONS.find((d) => d.type === "sextile")!;
@@ -447,31 +445,44 @@ describe("chartMusic: cross-chart aspects, filter control, and 15-second excerpt
     expect(mainEntries(filtered)).toEqual(mainEntries(full));
   });
 
-  it("preserves exact timestamps of all eligible natal and cross-chart accents within the opening 15 seconds (DEC-005, DEC-008)", () => {
+  it("spans the whole cycle from 0:00 and keeps every eligible accent of the cycle, past the former 15-second limit (DEC-009)", () => {
     const fullDuet = buildDuetScore(charts.A, charts.B, new Set(DEFAULT_ASPECT_TYPES));
-    const excerpt = sliceScoreToExcerpt(fullDuet, DUET_EXCERPT_DURATION_SEC);
 
-    expect(excerpt.durationSec).toBe(15);
-    expect(excerpt.fullCycleDurationSec).toBe(FULL_CYCLE_DURATION_SEC);
+    // The duet score that playback and the shared audio render covers the whole 24-second cycle.
+    expect(fullDuet.durationSec).toBe(FULL_CYCLE_DURATION_SEC);
+    expect(fullDuet.fullCycleDurationSec).toBe(FULL_CYCLE_DURATION_SEC);
+    expect(fullDuet.settings.cycleDurationSec).toBe(FULL_CYCLE_DURATION_SEC);
 
-    // Every event in the excerpt has timeSec < 15 and matches the exact timestamp from fullDuet
-    expect(excerpt.events.every((e) => e.timeSec >= 0 && e.timeSec < 15)).toBe(true);
-    const expectedFullEventsIn15 = fullDuet.events.filter((e) => e.timeSec < 15);
-    expect(excerpt.events.map((e) => [e.id, e.timeSec])).toEqual(
-      expectedFullEventsIn15.map((e) => [e.id, e.timeSec]),
-    );
+    // Every event and accent lies inside [0, cycle) and nothing is dropped after 15 s.
+    expect(fullDuet.events.every((e) => e.timeSec >= 0 && e.timeSec < FULL_CYCLE_DURATION_SEC)).toBe(true);
+    expect(
+      fullDuet.accents.every((a) => a.accentTimeSec >= 0 && a.accentTimeSec < FULL_CYCLE_DURATION_SEC),
+    ).toBe(true);
+    expect(fullDuet.events.some((e) => e.kind === "main" && e.timeSec >= 15)).toBe(true);
+    const lateAccents = fullDuet.accents.filter((a) => a.accentTimeSec >= 15);
+    expect(lateAccents.some((a) => a.scope === "cross-chart")).toBe(true);
+    expect(lateAccents.some((a) => a.scope === "natal-A" || a.scope === "natal-B")).toBe(true);
 
-    // Every eligible natal and cross-chart accent within 15s has the exact same timestamp
-    const expectedAccentsIn15 = fullDuet.accents.filter((a) => a.accentTimeSec < 15);
-    expect(excerpt.accents.map((a) => [a.key, a.scope, a.accentTimeSec])).toEqual(
-      expectedAccentsIn15.map((a) => [a.key, a.scope, a.accentTimeSec]),
-    );
-    expect(excerpt.accents.some((a) => a.scope === "cross-chart")).toBe(true);
-    expect(excerpt.accents.some((a) => a.scope === "natal-A" || a.scope === "natal-B")).toBe(true);
+    // Each accent with an extra trigger has exactly one accent event at its accent timestamp, across the whole cycle.
+    for (const accent of fullDuet.accents.filter((a) => a.extraTrigger)) {
+      const events = fullDuet.events.filter((e) => e.id === `accent:${accent.key}`);
+      expect(events.map((e) => e.timeSec), accent.key).toEqual([accent.accentTimeSec]);
+    }
 
-    // Events after 15s are excluded from the excerpt
-    expect(fullDuet.events.some((e) => e.timeSec >= 15)).toBe(true);
-    expect(excerpt.events.some((e) => e.timeSec >= 15)).toBe(false);
+    // A longer configured cycle is covered whole as well.
+    const longDuet = buildDuetScore(charts.A, charts.B, new Set(DEFAULT_ASPECT_TYPES), {
+      settings: { cycleDurationSec: 30 },
+    });
+    expect(longDuet.durationSec).toBe(30);
+    expect(longDuet.fullCycleDurationSec).toBe(30);
+  });
+
+  it("falls back to the default cycle when the configured cycle is shorter than 15 seconds", () => {
+    const shortDuet = buildDuetScore(charts.A, charts.B, new Set(DEFAULT_ASPECT_TYPES), {
+      settings: { cycleDurationSec: 10 },
+    });
+    expect(shortDuet.durationSec).toBe(FULL_CYCLE_DURATION_SEC);
+    expect(shortDuet.settings.cycleDurationSec).toBe(FULL_CYCLE_DURATION_SEC);
   });
 
   it("computes synchronized playback visual highlights for both rings", () => {

@@ -1,5 +1,5 @@
 /**
- * Pure musical scheduling engine for Play Your Natal Chart (REQ-001, REQ-002, DEC-001..DEC-008).
+ * Pure musical scheduling engine for Play Your Natal Chart (REQ-001, REQ-002, DEC-001..DEC-009).
  *
  * Maps natal charts, sweep geometry, planet timbres, natal aspects, and cross-chart duet aspects
  * into deterministic musical scores. Zero runtime/browser dependencies so it runs identically in
@@ -14,8 +14,8 @@ import { getPositions, getSharedAspects, wheelRotation } from "./positions";
 /** Default duration of one complete 360-degree sweep around a chart wheel, in seconds (15 deg/s = 2 s per sign). */
 export const FULL_CYCLE_DURATION_SEC = 24;
 
-/** Fixed opening excerpt duration for duet preview and standalone audio sharing (DEC-002, DEC-005). */
-export const DUET_EXCERPT_DURATION_SEC = 15;
+/** Shortest accepted sweep cycle, in seconds; a shorter or missing setting falls back to the default cycle. */
+const MIN_CYCLE_DURATION_SEC = 15;
 
 /** Tolerance (in seconds) within which two planetary main onsets count as simultaneous. */
 export const SIMULTANEOUS_EPSILON_SEC = 1e-4;
@@ -462,7 +462,7 @@ function roundOrb(value: number): number {
 
 function resolveSettings(partial?: Partial<ChartMusicSettings>): ChartMusicSettings {
   const cycleDurationSec =
-    partial?.cycleDurationSec && partial.cycleDurationSec >= DUET_EXCERPT_DURATION_SEC
+    partial?.cycleDurationSec && partial.cycleDurationSec >= MIN_CYCLE_DURATION_SEC
       ? partial.cycleDurationSec
       : DEFAULT_MUSIC_SETTINGS.cycleDurationSec;
   const scale =
@@ -752,6 +752,8 @@ export function buildSingleChartScore(
  * - Adds enabled cross-chart planet-to-planet accents (one planet from each chart, detected from zodiac longitudes
  *   with `SHARED_ASPECT_DEFINITIONS`).
  * - `activeAspectTypes` controls all natal and cross-chart accents while preserving every planet's main entry time.
+ * - The score spans the whole sweep cycle from 0:00; duet playback and the shared audio attachment both
+ *   render this same score, so they carry identical accents and timestamps (DEC-009).
  */
 export function buildDuetScore(
   chartA: ChartResult,
@@ -800,33 +802,6 @@ export function buildDuetScore(
     events,
     accents,
     crossChartAspects: enabledCrossChart,
-  };
-}
-
-/**
- * Slice a musical score to its opening excerpt (default: first 15 seconds, DEC-005, DEC-008).
- *
- * Every eligible main note and accent within [0, maxDurationSec) retains its exact original timestamp,
- * ensuring full playback, the 15-second preview, and the shared 15-second audio attachment align identically.
- */
-export function sliceScoreToExcerpt<T extends BaseMusicalScore>(
-  score: T,
-  maxDurationSec = DUET_EXCERPT_DURATION_SEC,
-): T {
-  const limit = Math.min(score.durationSec, Math.max(0, maxDurationSec));
-  const events = score.events
-    .filter((event) => event.timeSec >= 0 && event.timeSec < limit)
-    .map((event) => ({
-      ...event,
-      durationSec: roundTime(Math.min(event.durationSec, Math.max(0.05, limit - event.timeSec))),
-    }));
-  const accents = score.accents.filter((accent) => accent.accentTimeSec >= 0 && accent.accentTimeSec < limit);
-
-  return {
-    ...score,
-    durationSec: limit,
-    events,
-    accents,
   };
 }
 

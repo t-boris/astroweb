@@ -1,3 +1,50 @@
+## Transit intervals, relocated angles and the whole-duet share (feat/journal-intervals-and-duet-share, v2.37.1 -> v2.38.0)
+
+Asked by the owner after the v2.37.1 walkthrough. Journal (#59): Q-009..Q-014 -> DEC-021 (active intervals with
+exact-date markers, supersedes DEC-003), DEC-022 (ASC/MC of the profile's stored relocation, read on the server),
+DEC-023 (orb 1 deg Sun..Mars, 2 deg Jupiter..Pluto), DEC-024 (year: Jupiter..Pluto bars + exact counts; week: every
+interval), DEC-025 (shared-date highlight for exact dates only; the event lists active intervals separately); REQ-002
+AC15..AC19. Duet (play-your-natal-chart): Q-003 -> DEC-009 (share the whole 24 s cycle, no 15 s preview, supersedes
+DEC-005); REQ-002 AC15..AC18. Both features stay `verified` in MarkView (reopening is the owner's step).
+
+- [x] Spec answers written back in both features.
+- [x] Server (agent B): interval solver, relocation from the stored profile, `getJournalTransits` contract below, tests
+      (functions 699/699, 18 mutations caught; 2026 sample: 1,705 intervals, 29 slow; 400 days ~0.4 s; year payload
+      1.05 MB raw / 143 KB gzip) - commit ccb8359.
+- [x] Web (agent C): year bars for slow bodies, week interval lane, interval details, active intervals in the event's
+      block, angles place line, EN/RU texts, tests (web 564/564) - commit 26db00f.
+- [x] Duet (agent D): whole-cycle WAV share (24 s, equal to playback sample for sample), no preview/excerpt mark,
+      chart-core 168/168; text keys applied to the locale files by me - commits 1e6459c, dde6d6d.
+- [ ] Full CI sequence, version 2.38.0, PR with both `Feature:` trailers, CI green, merge, deploy, live walkthrough,
+      criteria ticked with evidence.
+
+### getJournalTransits contract (additions; `occurrences` unchanged)
+
+`{ timeZone, timeKnown, occurrences: TransitOccurrence[], intervals: TransitInterval[], angles: JournalAngles | null }`
+- `JOURNAL_ORBS` (DEC-023): Sun, Moon, Mercury, Venus, Mars 1; Jupiter, Saturn, Uranus, Neptune, Pluto 2.
+  `JOURNAL_SLOW_BODIES` = Jupiter..Pluto (year-view bars, DEC-024).
+- `TransitMoment { utc, date, time }` (date/time in the journal's stored zone).
+- `TransitInterval { id, body, aspect, target, orb, start: TransitMoment | null, end: TransitMoment | null,
+  exacts: TransitOccurrence[] }`: active while the separation from the exact angle is <= orb; one interval per
+  continuous stay in the orb (a retrograde loop inside the orb is one interval; an interval may have no exact pass);
+  `exacts` lists every exact pass inside it, also outside the requested range, with the same ids as `occurrences`;
+  `start`/`end` are the true boundaries, searched in a padded window around the range; null only when the boundary
+  lies beyond that window. Returned: every interval overlapping [start, end] by date, sorted by start (open first),
+  then id. Id: `${body}-${aspect}-${target}-${anchor}`, anchor = start utc minute, else `e` + end utc minute, else
+  `open`; stable across ranges so a week across New Year merges two years by id.
+- `JournalAngles { source: "birth" | "relocation", place }`: relocation when the stored profile has
+  `relocationEnabled === true` and finite `currentLat`/`currentLng` (place `currentPlace`), else the birthplace; null
+  when the birth time is unknown. ASC/MC targets come from that chart; planets do not depend on place.
+
+### File ownership
+
+- B: `functions/src/astro/exactTransits.ts`, `functions/src/services/journalTransits.ts`,
+  `functions/src/api/journalTransits.ts`, `functions/src/types/journal.ts`, their tests.
+- C: `web/src/types/journal.ts`, `web/src/api/journal.ts`, `web/src/lib/journalTimeline.ts`,
+  `web/src/components/journal/**`, `web/public/locales/{en,ru}/translation.json`, their tests.
+- D: `packages/chart-core/src/chartMusic.ts`, `functions/src/vendor/chart-core/**`, `web/src/lib/chartAudio*.ts`,
+  `web/src/components/chart/ChartDuetSection.tsx` and other duet files, their tests (no locale files).
+
 ## Personal turning points and transit journal (feat/turning-points-journal, issue #59, v2.36.1 -> v2.37.0)
 
 Spec: `docs/features/personal-turning-points-and-transit-journal/` (REQ-001, REQ-002; DEC-002..DEC-005, DEC-011..DEC-019;
@@ -20,15 +67,33 @@ account per UTC day), Q-007 -> DEC-017 (Journal tab, `?tab=journal`). Proposed: 
       markers / 1,681 passes in 2026), year marker -> focused week (27 separate passes), zoom keeps focus, hide layer keeps
       selection, date edit moves the same entry, tailoring with consent, stale-question notice, decline, simulated save
       failure keeps text, second profile empty, RU texts.
-- [ ] Follow-up DEC-020 (owner, during the walkthrough: AI settings are admin-only): the dialog names no provider/model,
-      callables return none; v2.37.1 on branch `feat/journal-hide-ai-settings`; then delete the walkthrough entry.
+- [x] Follow-up DEC-020 (owner, during the walkthrough: AI settings are admin-only): the dialog names no provider/model,
+      callables return none. PR #61 (CI green) merged as `9324725`; Deploy run `47987682802` updated the five journal
+      functions; live bundle `index-DbCjid6Z.js` and header show v2.37.1.
+- [x] Live re-check on v2.37.1, cleanup and acceptance: see the review below; MarkView status `verified`.
+
+### Review
+
+- Delivered in two PRs: #60 (feature, v2.37.0) and #61 (DEC-020, v2.37.1). Suites at the end: chart-core 167,
+  functions 684, web 534; lint and both builds green; CI green on both PRs; both deploys succeeded.
+- Live on v2.37.1: `getJournal` returns only `journal`, `entries`, `tailorQuota`; a tailored question carries only
+  `text`, `noteHash`, `createdAt`; the consent dialog says "an external AI service" and shows the exact text; declining
+  sends nothing. Shared date axis measured: the event and transit markers of one date share the x centre (year view) and
+  the day column (week view). Deletion goes through the in-page confirmation, persists after a reload, and leaves the
+  profile intact. Console clean.
+- Side effects on production: the demo profile's journal document exists (time zone America/Chicago, created on the
+  owner's first open, DEC-018); one tailoring request sent the synthetic walkthrough note to the configured AI service
+  (no stars); both walkthrough entries were deleted, so the journal is empty.
+- Spec changes made during implementation: Q-005..Q-008 answered, DEC-015..DEC-017 and DEC-020 accepted, DEC-018 and
+  DEC-019 proposed (the person decides them in MarkView), REQ-001/REQ-002 criteria all ticked.
+- Lesson recorded: AI settings are admin-only; never show the provider or model to users (`tasks/lessons.md`).
 
 ### API contract (all callables: signed-in owner only via `authorizeJournal`; errors are HttpsError)
 
 Types live in `functions/src/types/journal.ts` (web mirror `web/src/types/journal.ts`).
 
-1. `getJournal({ profileId, timeZone })` -> `{ journal: JournalInfo, entries: JournalEntry[], tailoring: JournalTailoring,
-   tailorQuota: { used: number, limit: 20 } }`. Calls `ensureJournal(profileId, timeZone)` first (DEC-018). Entries sorted
+1. `getJournal({ profileId, timeZone })` -> `{ journal: JournalInfo, entries: JournalEntry[],
+   tailorQuota: { used: number, limit: 20 } }` (no provider or model since DEC-020). Calls `ensureJournal(profileId, timeZone)` first (DEC-018). Entries sorted
    by `date` asc, then `createdAt` asc.
 2. `saveJournalEntry({ profileId, entryId?, date?, note?, answer?, timeZone? })` -> `{ entry: JournalEntry }`.
    Create (no `entryId`): `date` + `note` required, `answer` optional (""), ensures the journal with `timeZone`.
@@ -37,15 +102,14 @@ Types live in `functions/src/types/journal.ts` (web mirror `web/src/types/journa
    `note` trimmed 1..2000 chars; `answer` trimmed 0..4000 chars; at most 1000 entries per journal (`resource-exhausted`,
    "JOURNAL_FULL").
 3. `deleteJournalEntry({ profileId, entryId })` -> `{ deleted: boolean }` (other entries and the profile untouched).
-4. `tailorJournalQuestion({ profileId, entryId, noteText, provider, confirmed, language })` ->
+4. `tailorJournalQuestion({ profileId, entryId, noteText, confirmed, language })` (a sent `provider` is ignored, DEC-020) ->
    `{ outcome: "tailored" | "too_little_context" | "provider_failed" | "limit_reached", entry: JournalEntry }`.
    Refusals before any provider contact: `confirmed !== true` -> `failed-precondition` "CONFIRMATION_REQUIRED";
-   `noteText !== saved note` -> `failed-precondition` "NOTE_CHANGED"; `provider !== configured provider` ->
-   `failed-precondition` "PROVIDER_CHANGED". Then: note < 3 words -> `too_little_context` (no call, no quota);
-   `entry.tailored` with the same note hash and provider -> `tailored` (no call, no quota, DEC-016); quota (20 per uid per
+   `noteText !== saved note` -> `failed-precondition` "NOTE_CHANGED". Then: note < 3 words -> `too_little_context` (no call, no quota);
+   stored question with the same note hash and the currently configured provider -> `tailored` (no call, no quota, DEC-016); quota (20 per uid per
    UTC day, transaction on `journalTailorLimits/{uid}` `{day, count}`) exhausted -> `limit_reached`; provider error ->
    `provider_failed`; model replies the context marker -> `too_little_context`; success stores `entry.tailored`
-   (text, provider, model, noteHash = sha256 hex of the note, createdAt). `language` "en" | "ru" (default "en").
+   (text, provider, model, noteHash = sha256 hex of the note, createdAt); responses return only text, noteHash, createdAt. `language` "en" | "ru" (default "en").
 5. `getJournalTransits({ profileId, start, end, timeZone })` -> `{ timeZone, timeKnown, occurrences: TransitOccurrence[] }`.
    `start`/`end` are inclusive `YYYY-MM-DD` in the journal's stored zone, span <= 400 days, else `invalid-argument`.
    Uses the stored zone (`ensureJournal`) for every date; `timeKnown = !profile.timeUnknown`; ASC/MC targets only when

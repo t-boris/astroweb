@@ -3,13 +3,11 @@
  *
  * Synthesizes every ScheduledNoteEvent from `@astroweb/chart-core` using its planet's distinct
  * timbre specification (`PLANET_TIMBRES`), with zero browser dependencies so identical scores
- * produce byte-for-byte identical PCM and WAV output across web playback, 15s duet preview,
- * standalone 15s WAV export, and Node unit tests (DEC-002, DEC-005, DEC-008).
+ * produce byte-for-byte identical PCM and WAV output across web playback, the standalone duet WAV
+ * attachment, and Node unit tests (DEC-002, DEC-008, DEC-009).
  */
 import {
-  DUET_EXCERPT_DURATION_SEC,
   PLANET_TIMBRES,
-  sliceScoreToExcerpt,
   type BaseMusicalScore,
   type DuetMusicalScore,
   type PlanetTimbreSpec,
@@ -21,8 +19,8 @@ import type { RenderedPcm } from "./chartAudioTypes";
 /** Standard CD-quality stereo sample rate used for WAV synthesis and fallback playback. */
 export const DEFAULT_SAMPLE_RATE = 44100;
 
-/** Default filename for the standalone 15-second duet WAV attachment (DEC-002, DEC-005). */
-export const DUET_EXCERPT_FILENAME = "natal-duet-15s.wav";
+/** Default filename for the standalone duet WAV attachment holding the whole cycle (DEC-002, DEC-009). */
+export const DUET_AUDIO_FILENAME = "natal-duet.wav";
 
 /** Gentle fade-out duration applied at the very end of a rendered buffer to prevent clicks. */
 export const END_FADE_OUT_SEC = 0.12;
@@ -44,10 +42,9 @@ export interface ParsedWavHeader {
   readonly durationSec: number;
 }
 
-export interface RenderedDuetExcerptWav {
+export interface RenderedDuetWav {
   readonly wavBytes: Uint8Array<ArrayBuffer>;
   readonly blob: Blob;
-  readonly excerptScore: DuetMusicalScore;
   readonly durationSec: number;
 }
 
@@ -64,8 +61,7 @@ function resolveSampleRate(sampleRate?: number): number {
 
 /**
  * Smooth C1 ADSR curve prior to Note Off (`localT < gateSec`).
- * Strictly independent of `gateSec` so slicing a full duet score to its opening 15 seconds
- * produces sample-identical audio prior to the final excerpt fade-out (DEC-005, DEC-008).
+ * Strictly independent of `gateSec`: before Note Off the level depends only on the time since onset.
  */
 function adsrBeforeRelease(
   localT: number,
@@ -351,7 +347,7 @@ export function renderScoreToPcm(
     synthesizeNoteIntoBuffers(event, timbre, left, right, sr, totalSamples);
   }
 
-  // Stateless per-sample warm tanh limiter (preserves exact zero silence and excerpt sample parity).
+  // Stateless per-sample warm tanh limiter (preserves exact zero silence).
   for (let i = 0; i < totalSamples; i += 1) {
     const l = left[i];
     const r = right[i];
@@ -436,24 +432,23 @@ export function encodeWavPcm16(pcm: RenderedPcm): Uint8Array<ArrayBuffer> {
 }
 
 /**
- * Render the fixed opening 15-second duet excerpt to a standalone WAV file (DEC-002, DEC-005, DEC-008).
+ * Render the whole duet cycle to a standalone WAV file (DEC-002, DEC-008, DEC-009).
  *
- * Always slices `duetScore` to `[0, DUET_EXCERPT_DURATION_SEC)` with no path to export longer
- * clips or non-zero start offsets.
+ * Renders `duetScore` from 0:00 through its full `durationSec` with `renderScoreToPcm`, the same
+ * render that duet playback loads into its audio buffer, so the attachment holds exactly what
+ * playback plays: the same notes, accents and timestamps, and the same end of the cycle.
  */
-export function renderDuetExcerptWav(
+export function renderDuetWav(
   duetScore: DuetMusicalScore,
   sampleRate: number = DEFAULT_SAMPLE_RATE,
-): RenderedDuetExcerptWav {
-  const excerptScore = sliceScoreToExcerpt(duetScore, DUET_EXCERPT_DURATION_SEC);
-  const pcm = renderScoreToPcm(excerptScore, sampleRate);
+): RenderedDuetWav {
+  const pcm = renderScoreToPcm(duetScore, sampleRate);
   const wavBytes = encodeWavPcm16(pcm);
   const blob = new Blob([wavBytes], { type: "audio/wav" });
 
   return {
     wavBytes,
     blob,
-    excerptScore,
     durationSec: pcm.durationSec,
   };
 }

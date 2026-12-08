@@ -16,14 +16,12 @@ import {
   ASPECT_COLORS,
   ASPECT_GLYPHS,
   DEFAULT_MUSIC_SETTINGS,
-  DUET_EXCERPT_DURATION_SEC,
   FULL_CYCLE_DURATION_SEC,
   MUSICAL_SCALE_IDS,
   PLANET_GLYPHS,
   ZODIAC_GLYPHS,
   buildDuetScore,
   getPlaybackVisualState,
-  sliceScoreToExcerpt,
   splitLongitude,
   type DuetMusicalScore,
   type HouseSystem,
@@ -32,9 +30,9 @@ import {
 import { listProfiles } from "@/api/profiles";
 import { getChart } from "@/api/charts";
 import {
-  DUET_EXCERPT_FILENAME,
+  DUET_AUDIO_FILENAME,
   createChartAudioController,
-  shareOrDownloadDuetExcerpt,
+  shareOrDownloadDuetAudio,
 } from "@/lib/chartAudioPlayer";
 import type {
   ChartAudioController,
@@ -118,12 +116,12 @@ function buildInitialFetchedCharts(
 }
 
 /**
- * Duet of Two Charts studio panel (REQ-002, DEC-002..DEC-005, DEC-008).
+ * Duet of Two Charts studio panel (REQ-002, DEC-002..DEC-004, DEC-008, DEC-009).
  *
  * Pairs two distinct accessible saved profiles side by side, drives both chart wheels from one
  * synchronized playback clock starting at each ring's left edge, applies shared aspect filters to
- * both wheels and all natal + cross-chart accents, and supports 15-second opening preview and
- * standalone 15-second audio sharing.
+ * both wheels and all natal + cross-chart accents, and shares the whole duet cycle as a standalone
+ * audio attachment that holds exactly what duet playback plays.
  */
 export function ChartDuetSection({
   currentProfile,
@@ -174,7 +172,6 @@ export function ChartDuetSection({
 
   const { activeFilters, onToggle, onShowAll, onReset } = useAspectFilters();
   const [scale, setScale] = useState<MusicalScaleId>(DEFAULT_MUSIC_SETTINGS.scale);
-  const [playbackMode, setPlaybackMode] = useState<"full" | "preview">("full");
   const [snapshot, setSnapshot] = useState<PlaybackSnapshot>(INITIAL_SNAPSHOT);
 
   const [shareBusy, setShareBusy] = useState(false);
@@ -313,11 +310,6 @@ export function ChartDuetSection({
     return buildDuetScore(chartA, chartB, activeFilters, { settings: { scale } });
   }, [hasEnoughProfiles, chartA, chartB, activeFilters, scale]);
 
-  const excerptScore = useMemo<DuetMusicalScore | null>(
-    () => (duetScore ? sliceScoreToExcerpt(duetScore, DUET_EXCERPT_DURATION_SEC) : null),
-    [duetScore],
-  );
-
   // Stop playback when the selected profile pair or house system changes; hot-swap score when
   // aspect filters or scale change during live playback (DEC-007, DEC-008).
   const pairKey = `${effectivePair.profileAId ?? ""}|${effectivePair.profileBId ?? ""}|${houseSystem}`;
@@ -332,38 +324,36 @@ export function ChartDuetSection({
       controller.stop();
       return;
     }
-    const targetScore = playbackMode === "preview" ? excerptScore : duetScore;
-    if (!targetScore) {
+    if (!duetScore) {
       lastAppliedScoreRef.current = null;
       controller.stop();
       return;
     }
-    if (targetScore === lastAppliedScoreRef.current) return;
+    if (duetScore === lastAppliedScoreRef.current) return;
     const current = controller.getSnapshot();
     if (current.status === "playing" || current.status === "paused") {
-      lastAppliedScoreRef.current = targetScore;
-      void controller.updateScore(targetScore);
+      lastAppliedScoreRef.current = duetScore;
+      void controller.updateScore(duetScore);
     }
-  }, [pairKey, playbackMode, duetScore, excerptScore]);
+  }, [pairKey, duetScore]);
 
-  const activeScore = playbackMode === "preview" ? excerptScore : duetScore;
   const isPlaybackVisible =
-    (snapshot.status === "playing" || snapshot.status === "paused") && activeScore !== null;
+    (snapshot.status === "playing" || snapshot.status === "paused") && duetScore !== null;
 
   // Both rings share ONE playback clock so both beams start at 0° (left edge) and sweep identically (DEC-004).
   const visualA = useMemo(
     () =>
-      isPlaybackVisible && activeScore
-        ? getPlaybackVisualState(activeScore, snapshot.currentTimeSec, "A")
+      isPlaybackVisible && duetScore
+        ? getPlaybackVisualState(duetScore, snapshot.currentTimeSec, "A")
         : null,
-    [isPlaybackVisible, activeScore, snapshot.currentTimeSec],
+    [isPlaybackVisible, duetScore, snapshot.currentTimeSec],
   );
   const visualB = useMemo(
     () =>
-      isPlaybackVisible && activeScore
-        ? getPlaybackVisualState(activeScore, snapshot.currentTimeSec, "B")
+      isPlaybackVisible && duetScore
+        ? getPlaybackVisualState(duetScore, snapshot.currentTimeSec, "B")
         : null,
-    [isPlaybackVisible, activeScore, snapshot.currentTimeSec],
+    [isPlaybackVisible, duetScore, snapshot.currentTimeSec],
   );
 
   const overlayA = useMemo<WheelMusicOverlayData | null>(() => {
@@ -401,9 +391,8 @@ export function ChartDuetSection({
 
   const activeCrossChartAccents = visualA?.activeCrossChartAccents ?? [];
 
-  const canPlay = hasEnoughProfiles && duetScore !== null && excerptScore !== null;
-  const isPlayingFull = snapshot.status === "playing" && playbackMode === "full";
-  const isPlayingPreview = snapshot.status === "playing" && playbackMode === "preview";
+  const canPlay = hasEnoughProfiles && duetScore !== null;
+  const isPlaying = snapshot.status === "playing";
   const canStop =
     canPlay && (snapshot.status === "playing" || snapshot.status === "paused" || snapshot.currentTimeSec > 0);
 
@@ -461,81 +450,63 @@ export function ChartDuetSection({
     setChartRetryTick((n) => n + 1);
   }
 
-  function handlePlayFull() {
+  function handlePlay() {
     if (!duetScore || !controllerRef.current) return;
-    if (isPlayingFull) {
+    if (isPlaying) {
       controllerRef.current.pause();
       return;
     }
     const resumeTime =
-      snapshot.status === "paused" &&
-      playbackMode === "full" &&
-      snapshot.currentTimeSec < duetScore.durationSec
+      snapshot.status === "paused" && snapshot.currentTimeSec < duetScore.durationSec
         ? snapshot.currentTimeSec
         : 0;
     lastAppliedScoreRef.current = duetScore;
-    setPlaybackMode("full");
     void controllerRef.current.play(duetScore, resumeTime);
-  }
-
-  function handlePreview15s() {
-    if (!excerptScore || !controllerRef.current) return;
-    if (isPlayingPreview) {
-      controllerRef.current.pause();
-      return;
-    }
-    // Always begins strictly at 0:00 for the opening 15-second excerpt (DEC-005).
-    lastAppliedScoreRef.current = excerptScore;
-    setPlaybackMode("preview");
-    void controllerRef.current.play(excerptScore, 0);
   }
 
   function handleStop() {
     lastAppliedScoreRef.current = null;
-    setPlaybackMode("full");
     controllerRef.current?.stop();
   }
 
-  async function handleShareExcerpt() {
+  // Shares the whole duet cycle from 0:00, rendered from the same score that playback plays (DEC-009).
+  async function handleShareAudio() {
     if (!duetScore || !profileA || !profileB || shareBusy) return;
     setShareBusy(true);
     setShareFeedback(null);
     setShareError(null);
     try {
-      const result = await shareOrDownloadDuetExcerpt(duetScore, {
+      const result = await shareOrDownloadDuetAudio(duetScore, {
         title: t("chartMusic.duet.shareTitle", {
           a: profileA.name,
           b: profileB.name,
-          defaultValue: `Natal Duet: ${profileA.name} & ${profileB.name} (15s)`,
+          defaultValue: `Natal Duet: ${profileA.name} & ${profileB.name}`,
         }),
         text: t("chartMusic.duet.shareText", {
           a: profileA.name,
           b: profileB.name,
-          defaultValue: `Opening 15-second natal chart duet for ${profileA.name} and ${profileB.name}.`,
+          defaultValue: `The whole natal chart duet for ${profileA.name} and ${profileB.name}.`,
         }),
-        fileName: DUET_EXCERPT_FILENAME,
+        fileName: DUET_AUDIO_FILENAME,
       });
       if (result.method === "share") {
         setShareFeedback(
           t("chartMusic.duet.shareSuccessShared", {
             fileName: result.fileName,
-            defaultValue: `Shared opening 15s audio (${result.fileName}) — plays anywhere without an account or link.`,
+            defaultValue: `Shared the duet audio (${result.fileName}) — plays anywhere without an account or link.`,
           }),
         );
       } else if (result.method === "download") {
         setShareFeedback(
           t("chartMusic.duet.shareSuccessDownloaded", {
             fileName: result.fileName,
-            defaultValue: `Downloaded opening 15s audio (${result.fileName}) — ready to send as an audio attachment with no account or link needed.`,
+            defaultValue: `Downloaded the duet audio (${result.fileName}) — ready to send as a standalone audio attachment with no account or link needed.`,
           }),
         );
       }
     } catch {
       setShareError(
-        t(
-          "chartMusic.duet.shareError",
-          "Could not create the 15-second audio excerpt. Please try again.",
-        ),
+        t("chartMusic.duet.shareError", "Could not create the duet audio file. Please try again."),
       );
     } finally {
       setShareBusy(false);
@@ -550,9 +521,7 @@ export function ChartDuetSection({
   }
 
   const fullCycleSec = duetScore?.fullCycleDurationSec ?? FULL_CYCLE_DURATION_SEC;
-  const excerptWidthPct = Math.min(100, (DUET_EXCERPT_DURATION_SEC / fullCycleSec) * 100);
   const progressPct = fullCycleSec > 0 ? Math.min(100, (snapshot.currentTimeSec / fullCycleSec) * 100) : 0;
-  const displayedTotalSec = playbackMode === "preview" ? DUET_EXCERPT_DURATION_SEC : fullCycleSec;
 
   const playbackControls = (
     <div className="space-y-3 rounded-xl border border-border/60 bg-background/50 p-3.5 sm:p-4">
@@ -561,34 +530,14 @@ export function ChartDuetSection({
           type="button"
           size="sm"
           disabled={!canPlay}
-          onClick={handlePlayFull}
+          onClick={handlePlay}
           data-duet-play
           className="bg-[#e8c969] font-semibold text-[#1a1606] hover:bg-[#f2dd9a]"
         >
-          {isPlayingFull ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
-          {isPlayingFull
+          {isPlaying ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
+          {isPlaying
             ? t("chartMusic.pause", "Pause")
             : t("chartMusic.duet.play", "Play duet")}
-        </Button>
-
-        <Button
-          type="button"
-          size="sm"
-          variant={isPlayingPreview ? "secondary" : "outline"}
-          disabled={!canPlay}
-          aria-pressed={isPlayingPreview}
-          onClick={handlePreview15s}
-          data-duet-preview
-          className={cn(
-            isPlayingPreview && "border-[#8fb6ff]/60 bg-[#8fb6ff]/15 text-[#8fb6ff]",
-          )}
-        >
-          {isPlayingPreview ? (
-            <Pause className="h-4 w-4" aria-hidden="true" />
-          ) : (
-            <Play className="h-4 w-4" aria-hidden="true" />
-          )}
-          {t("chartMusic.duet.preview15s", "Preview 15s")}
         </Button>
 
         <Button
@@ -608,7 +557,7 @@ export function ChartDuetSection({
           size="sm"
           variant="outline"
           disabled={!canPlay || shareBusy}
-          onClick={() => void handleShareExcerpt()}
+          onClick={() => void handleShareAudio()}
           data-duet-share
           className="border-[#8fb6ff]/40 text-[#8fb6ff] hover:bg-[#8fb6ff]/10 hover:text-[#b4ceff]"
         >
@@ -618,34 +567,25 @@ export function ChartDuetSection({
             <Share2 className="h-4 w-4" aria-hidden="true" />
           )}
           {shareBusy
-            ? t("chartMusic.duet.sharing15s", "Preparing 15s audio…")
-            : t("chartMusic.duet.share15s", "Share 15s audio")}
+            ? t("chartMusic.duet.sharingAudio", "Preparing duet audio…")
+            : t("chartMusic.duet.shareAudio", "Share duet audio")}
         </Button>
 
-        <span className="ml-auto text-xs tabular-nums text-muted-foreground">
-          {formatClockTime(snapshot.currentTimeSec)} / {formatClockTime(displayedTotalSec)}
-          {playbackMode === "preview"
-            ? ` · ${t("chartMusic.duet.modePreview", "15s preview")}`
-            : ""}
+        <span data-duet-clock className="ml-auto text-xs tabular-nums text-muted-foreground">
+          {formatClockTime(snapshot.currentTimeSec)} / {formatClockTime(fullCycleSec)}
         </span>
       </div>
 
-      {/* Synchronized sweep progress bar with highlighted 0:00–0:15 opening excerpt band */}
+      {/* Synchronized sweep progress bar over the whole cycle, which is exactly what is shared */}
       <div className="space-y-1">
         <div
           className="relative h-2.5 w-full overflow-hidden rounded-full bg-white/10"
           role="progressbar"
           aria-label={t("chartMusic.duet.progressLabel", "Duet sweep progress")}
           aria-valuemin={0}
-          aria-valuemax={displayedTotalSec}
+          aria-valuemax={fullCycleSec}
           aria-valuenow={Math.round(snapshot.currentTimeSec * 10) / 10}
         >
-          <div
-            data-duet-excerpt-region
-            className="absolute inset-y-0 left-0 border-r border-[#8fb6ff]/70 bg-[#8fb6ff]/20"
-            style={{ width: `${excerptWidthPct}%` }}
-            title={t("chartMusic.duet.excerptRegionLabel", "0:00–0:15 opening excerpt")}
-          />
           <div
             className="relative h-full rounded-full bg-gradient-to-r from-[#e8c969] to-[#8fb6ff] transition-[width] duration-75"
             style={{ width: `${progressPct}%` }}
@@ -653,9 +593,6 @@ export function ChartDuetSection({
         </div>
         <div className="flex items-center justify-between text-[11px] text-muted-foreground">
           <span>0:00</span>
-          <span className="text-[#8fb6ff]">
-            {t("chartMusic.duet.excerptRegionLabel", "0:00–0:15 opening excerpt")}
-          </span>
           <span>{formatClockTime(fullCycleSec)}</span>
         </div>
       </div>
@@ -751,7 +688,7 @@ export function ChartDuetSection({
               <p className="text-sm text-muted-foreground">
                 {t(
                   "chartMusic.duet.needSecondProfileDescription",
-                  "Duets pair two distinct saved profiles from your account. Create one more profile to unlock synchronized two-chart playback, 15-second preview, and standalone 15-second audio sharing.",
+                  "Duets pair two distinct saved profiles you can access. Create another profile to unlock synchronized two-chart playback and sharing the whole duet as a standalone audio file.",
                 )}
               </p>
               {!profilesLoaded && (

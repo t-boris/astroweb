@@ -2,7 +2,7 @@
 type: feature
 id: personal-turning-points-and-transit-journal
 title: Personal turning points and transit journal
-status: implemented
+status: verified
 owner: Boris Tsekinovsky
 created: 2026-12-07
 provenance: Created by an AI agent through MarkView from Выбрано владельцем AstroWeb в чате 7 декабря 2026 года, идея №5 «Транзиты + дневник поворотных моментов».

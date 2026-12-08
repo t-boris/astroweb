@@ -456,3 +456,12 @@ the reader's path for one item - what is it (in words), is it easy or hard (colo
 default filters that hide the noisiest tier), what to pay attention to (an explanation one click away), how long it
 lasts. Glyphs and counts may support words, never replace them; show the volume a real chart produces (a week has
 ~30 Moon items) in the design review, not only in tests.
+
+## React Compiler skips a component with `try … finally`, so its lint rules stay silent there
+
+- Pattern: the map view had a trip handler with `try … finally`. React Compiler skips such a component, so
+  `react-hooks` compiler rules (set-state-in-effect, memo dependencies) never checked it. Deleting the handler
+  surfaced two old errors in code nobody touched (2026-12-08, ticket search removal).
+- Rule: when a change removes a `try … finally` (or other compiler bail-out) from a component, expect new lint
+  errors in untouched code and fix them with the existing project pattern (an async `load()` started from the
+  effect, as in `ProfileDetail`; hoisted locals for memo dependencies), not with disables.

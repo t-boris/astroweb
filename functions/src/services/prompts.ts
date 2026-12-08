@@ -701,3 +701,23 @@ export function buildChartPortraitPrompt(params: {
     language,
   );
 }
+
+/**
+ * One reflection question tailored to a journal note (task journalQuestion). The note the owner confirmed is the
+ * only data in the prompt: no date, name, birth data or chart (DEC-012).
+ */
+export function buildJournalQuestionPrompt(params: {
+  note: string;
+  language: SupportedLanguage;
+  texts?: TaskTexts;
+}): GenerationPrompt {
+  const { note, language } = params;
+  const texts = params.texts ?? defaultTexts("journalQuestion", promptLanguage(language));
+  return withOutputLanguage(
+    {
+      systemInstruction: render("journalQuestion", "system", texts, { language: OUTPUT_LANGUAGE_NAMES[language] }),
+      userPrompt: render("journalQuestion", "user", texts, { note }),
+    },
+    language,
+  );
+}

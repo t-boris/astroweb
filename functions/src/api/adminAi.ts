@@ -13,6 +13,7 @@ import {
   buildDeepInterpretationPrompt,
   buildFactExtractionPrompt,
   buildForecastPrompt,
+  buildJournalQuestionPrompt,
   buildLetterAnalysisPrompt,
   buildLetterGenerationPrompt,
   buildNewsDigestPrompt,
@@ -420,6 +421,9 @@ async function prepareTest(
       );
       return prompt(buildChartPortraitPrompt({ chart, birth, language, texts }));
     }
+    case "journalQuestion":
+      // The "question" input stands for the journal note; nothing of the profile goes into this prompt.
+      return prompt(buildJournalQuestionPrompt({ note: requiredInput(inputs.question, "question", 2000), language, texts }));
   }
 }
 

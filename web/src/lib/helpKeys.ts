@@ -16,7 +16,7 @@ export const HELP_HOUSE_SYSTEMS: readonly string[] = ["placidus", "koch", "whole
 export const HELP_ELEMENTS: readonly string[] = Array.from(new Set(Object.values(SIGN_ELEMENTS)));
 /** Profile tabs; "premium" has no tab label (DEC-010), its text sits on the store heading. */
 export const HELP_TABS: readonly string[] = [
-  "chart", "planets", "aspects", "houses", "interpretation", "oracle", "transits", "places", "compatibility", "astrologer", "premium",
+  "chart", "planets", "aspects", "houses", "interpretation", "oracle", "transits", "places", "journal", "compatibility", "astrologer", "premium",
 ];
 
 /** "ASC" and "MC" appear as aspect endpoints next to the planets; they share the Rising and Midheaven texts. */

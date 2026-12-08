@@ -22,7 +22,8 @@ export type AiTaskId =
   | "newsDigest"
   | "factExtraction"
   | "chartImageReading"
-  | "chartPortrait";
+  | "chartPortrait"
+  | "journalQuestion";
 
 /** "all": one text for every output language (the task writes the language into the prompt itself). */
 export type TextLanguage = "en" | "ru" | "all";
@@ -601,6 +602,38 @@ export const AI_TASKS: readonly AiTaskSpec[] = [
     },
     generation: { continuation: true, sanitize: true },
     testInputs: [],
+  },
+  {
+    id: "journalQuestion",
+    label: "Journal reflection question",
+    description:
+      "Turning points journal: one reflection question tailored to a journal note, sent only after the owner confirms sharing that exact note (free, stored with the entry, at most 20 per account per day). Only the note text is sent. In a test run the Question input stands for the note.",
+    languages: ["en", "ru"],
+    parts: [
+      {
+        key: "system",
+        label: SYSTEM,
+        description: `${SYSTEM_HELP} Must keep the exact answer NO_CONTEXT for a note too vague to tailor: the server reads it and shows a general question.`,
+        placeholders: [LANGUAGE],
+      },
+      {
+        key: "user",
+        label: USER,
+        description: "The note itself. Nothing else of the person or the profile is sent.",
+        placeholders: [{ name: "note", description: "The exact text of the journal note the owner confirmed" }],
+      },
+    ],
+    defaults: {
+      model: "claude-haiku-5-5",
+      maxOutputTokens: 300,
+      temperature: null,
+      texts: {
+        en: { system: P.JOURNAL_QUESTION_SYSTEM_EN, user: P.JOURNAL_QUESTION_USER },
+        ru: { system: P.JOURNAL_QUESTION_SYSTEM_RU, user: P.JOURNAL_QUESTION_USER },
+      },
+    },
+    generation: { continuation: false, sanitize: true },
+    testInputs: ["question"],
   },
 ];
 

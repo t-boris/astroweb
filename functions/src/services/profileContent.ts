@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
+import { deleteJournal } from "./journalStore";
 
 /**
  * Server-side storage of the per-profile content a user generated or paid for
@@ -211,15 +212,22 @@ async function deleteAll(col: ReturnType<typeof deepRef>): Promise<number> {
   return removed;
 }
 
-/** DEC-007: everything stored for a profile goes away with the profile. */
-export async function deleteAllProfileContent(profileId: string): Promise<{ deepTexts: number; compatibilityReadings: number; oracleHistory: number; periodHoroscopes: number }> {
-  const [deepTexts, compatibilityReadings, oracleHistory, periodHoroscopes] = await Promise.all([
+/** DEC-007: everything stored for a profile goes away with the profile, the turning points journal included. */
+export async function deleteAllProfileContent(profileId: string): Promise<{
+  deepTexts: number;
+  compatibilityReadings: number;
+  oracleHistory: number;
+  periodHoroscopes: number;
+  journalEntries: number;
+}> {
+  const [deepTexts, compatibilityReadings, oracleHistory, periodHoroscopes, journalEntries] = await Promise.all([
     deleteAll(deepRef(profileId)),
     deleteAll(compatRef(profileId)),
     deleteAll(oracleRef(profileId)),
     deleteAll(periodHoroscopesRef(profileId)),
+    deleteJournal(profileId),
   ]);
-  return { deepTexts, compatibilityReadings, oracleHistory, periodHoroscopes };
+  return { deepTexts, compatibilityReadings, oracleHistory, periodHoroscopes, journalEntries };
 }
 
 /** DEC-008: remove one Oracle entry or one compatibility reading of this profile. */

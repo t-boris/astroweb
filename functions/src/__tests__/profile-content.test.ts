@@ -198,8 +198,19 @@ describe("deletion (REQ-009, DEC-007, DEC-008)", () => {
   });
 
   it("deleteAllProfileContent reports what it removed", async () => {
-    expect(await deleteAllProfileContent("p1")).toEqual({ deepTexts: 1, compatibilityReadings: 2, oracleHistory: 1, periodHoroscopes: 0 });
+    h.fake.seed("journals", "p1", { profileId: "p1", timeZone: "UTC", createdAt: "2026-12-01T00:00:00.000Z" });
+    h.fake.seed("journalEntries/p1/items", "e1", { date: "2026-01-02", note: "New job", answer: "", tailored: null });
+    h.fake.seed("journalEntries/p1/items", "e2", { date: "2026-03-04", note: "Moved", answer: "", tailored: null });
+    expect(await deleteAllProfileContent("p1")).toEqual({
+      deepTexts: 1,
+      compatibilityReadings: 2,
+      oracleHistory: 1,
+      periodHoroscopes: 0,
+      journalEntries: 2,
+    });
     expect(await readProfileContent("p1")).toEqual({ deepTexts: {}, compatibilityReadings: [], oracleHistory: [] });
+    expect(items("journalEntries").size).toBe(0);
+    expect(h.fake.all("journals").has("p1")).toBe(false);
   });
 });
 

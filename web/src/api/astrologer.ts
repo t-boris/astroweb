@@ -2,7 +2,9 @@ import { httpsCallable } from "firebase/functions";
 import { functions } from "@/lib/firebase";
 import type { CheckoutAnalytics } from "@/lib/analytics";
 
-export type Cadence = "daily" | "every_2_days" | "every_5_days" | "weekly" | "every_2_weeks";
+import { priceCents, type Cadence } from "../../../functions/src/services/pricing";
+
+export type { Cadence };
 
 export interface Subscription {
   profileId: string;
@@ -56,30 +58,14 @@ export async function resumeSubscription(profileId: string): Promise<void> {
   await httpsCallable(functions, "resumeSubscription")({ profileId });
 }
 
-// Pricing:
-// - Daily horoscope subscription (DEC-005, REQ-004): $30.00/mo or $179.82/yr.
-// - Other cadences remain anchored on "every 2 days" = $9.99/mo, annual = 9x monthly.
-// Mirrors functions/src/services/pricing.ts.
-const REPORTS_PER_MONTH: Record<Cadence, number> = {
-  daily: 30,
-  every_2_days: 15,
-  every_5_days: 6,
-  weekly: 4,
-  every_2_weeks: 2,
-};
-const ANCHOR_MONTHLY = 9.99;
-const ANCHOR_REPORTS = REPORTS_PER_MONTH.every_2_days;
-const DAILY_MONTHLY_USD = 30;
-const DAILY_ANNUAL_USD = 179.82;
-
 export function monthlyPriceUsd(cadence: Cadence): number {
-  if (cadence === "daily") return DAILY_MONTHLY_USD;
-  return Math.round((ANCHOR_MONTHLY * REPORTS_PER_MONTH[cadence]) / ANCHOR_REPORTS * 100) / 100;
+  return priceCents(cadence, "monthly") / 100;
 }
+
 export function annualPriceUsd(cadence: Cadence): number {
-  if (cadence === "daily") return DAILY_ANNUAL_USD;
-  return Math.round(monthlyPriceUsd(cadence) * 9 * 100) / 100;
+  return priceCents(cadence, "annual") / 100;
 }
+
 /** Daily annual pricing is independent of the monthly rate and must not display free-month labels (REQ-004). */
 export function showAnnualFreeMonthsLabel(cadence: Cadence): boolean {
   return cadence !== "daily";

@@ -167,13 +167,13 @@ describe("Daily horoscope subscription pricing (REQ-004, DEC-005)", () => {
     expect(showAnnualFreeMonthsLabel("daily")).toBe(false);
   });
 
-  it("preserves existing cadences and free-month label behavior for non-daily cadences", () => {
-    expect(monthlyPriceUsd("every_2_days")).toBe(9.99);
-    expect(annualPriceUsd("every_2_days")).toBe(89.91);
+  it("shows $15 and $7.50 monthly, with nine months of payments for an annual subscription", () => {
+    expect(monthlyPriceUsd("every_2_days")).toBe(15);
+    expect(annualPriceUsd("every_2_days")).toBe(135);
     expect(showAnnualFreeMonthsLabel("every_2_days")).toBe(true);
 
-    expect(monthlyPriceUsd("weekly")).toBe(2.66);
-    expect(annualPriceUsd("weekly")).toBe(23.94);
+    expect(monthlyPriceUsd("weekly")).toBe(7.5);
+    expect(annualPriceUsd("weekly")).toBe(67.5);
     expect(showAnnualFreeMonthsLabel("weekly")).toBe(true);
   });
 });

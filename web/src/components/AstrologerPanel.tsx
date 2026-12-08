@@ -226,7 +226,7 @@ export default function AstrologerPanel({ profileId, profileName, onOpenFreeToda
               <HelpBubble helpKey="astrologer.status">
                 <span className="text-primary">{statusLabel(sub.status)}</span>
               </HelpBubble>{" "}
-              · {t(`hub.cad${cadKey(sub.cadence)}`)} · {t(`hub.${sub.billingPeriod}`)}
+              · {t(`hub.cad${cadKey(sub.cadence)}`)} · {t(sub.billingPeriod === "annual" ? "hub.annualPlain" : "hub.monthly")}
               {profileName ? ` · ${profileName}` : ""}
             </p>
           </div>

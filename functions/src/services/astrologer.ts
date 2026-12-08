@@ -1,3 +1,4 @@
+import type { Cadence } from "./pricing";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 
@@ -24,7 +25,7 @@ export async function isAstrologerEnabled(uid: string): Promise<boolean> {
   return Array.isArray(data?.allowUids) && data!.allowUids!.includes(uid);
 }
 
-export type Cadence = "daily" | "every_2_days" | "every_5_days" | "weekly" | "every_2_weeks";
+export type { Cadence } from "./pricing";
 
 const CADENCE_DAYS: Record<Cadence, number> = {
   daily: 1,
@@ -36,11 +37,6 @@ const CADENCE_DAYS: Record<Cadence, number> = {
 
 export function cadenceDays(cadence: string): number {
   return CADENCE_DAYS[cadence as Cadence] ?? 2;
-}
-
-/** Reports per 30-day month, for pricing (3 × this × $0.50). */
-export function reportsPerMonth(cadence: string): number {
-  return Math.round(30 / cadenceDays(cadence));
 }
 
 export function advance(fromISO: string, cadence: string): string {

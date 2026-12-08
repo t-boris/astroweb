@@ -51,3 +51,21 @@ DEC-008 written into REQ-002.
 How long is the shared duet audio, and does the 15-second preview stay?
 
 A. Share all 24 seconds of the duet; remove the 15-second preview.
+
+### Claude Code · 2026-12-08
+
+DEC-009 (REQ-002 AC15–AC18) delivered in PR #63 (merge e9403212), CI green, deploy run 47995763264 succeeded, live v2.38.0.
+
+Automated tests:
+- chart-core: 168.
+- web duet tests:
+  - The shared WAV equals full playback sample for sample over the whole 24 s, including the 120 ms end fade. It is 4,233,644 bytes at 44.1 kHz 16-bit stereo.
+  - All 92 accents occur at the same times as in playback; 33 of them come after 0:15.
+  - No preview control or excerpt band is rendered in EN or RU.
+  - The file name and texts contain no "15".
+
+Live on the Chart tab, checked without pressing Play or Share:
+- The duet offers only Play duet, Stop and Share duet audio, and the timeline reads 0:00 / 0:24.
+- There is no preview button or 0:00–0:15 mark.
+- The live bundle contains natal-duet.wav and none of the old 15-second strings.
+- The live EN and RU locales read "Share duet audio" / «Поделиться аудио дуэта», with no "15" left in the duet texts.

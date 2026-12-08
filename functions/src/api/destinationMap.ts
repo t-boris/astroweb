@@ -4,19 +4,10 @@ import {
   computeDestinationMapForBirth,
   DestinationMapValidationError,
 } from "../astro/destinationMap";
-import {
-  TripVerificationValidationError,
-  verifyBirthdayTrips,
-} from "../services/amadeusTrips";
 import { ownsProfile } from "../services/owner";
 import * as profileService from "../services/profile";
 import type { Profile } from "../types";
-import type {
-  DestinationMapRequest,
-  DestinationMapResponse,
-  VerifyDestinationTripsRequest,
-  VerifyDestinationTripsResponse,
-} from "../vendor/chart-core";
+import type { DestinationMapRequest, DestinationMapResponse } from "../vendor/chart-core";
 
 function extractDeviceId(raw: unknown): string | null {
   return typeof raw === "string" && raw.trim().length > 0 ? raw.trim() : null;
@@ -90,39 +81,3 @@ export const getDestinationMap = onCall(
   },
 );
 
-/**
- * verifyDestinationTrips Cloud Function — checks one-way Birthday trip
- * schedules and available fares via Amadeus Flight Offers Search v2.
- */
-export const verifyDestinationTrips = onCall(
-  {
-    cors: true,
-    timeoutSeconds: 60,
-    secrets: ["AMADEUS_CLIENT_ID", "AMADEUS_CLIENT_SECRET"],
-  },
-  async (request): Promise<VerifyDestinationTripsResponse> => {
-    const data = (request.data ?? {}) as Partial<VerifyDestinationTripsRequest>;
-    const isDemo = data.demo === true;
-
-    try {
-      if (!isDemo) {
-        await resolveOwnedProfile(request, data.profileId, data.ownerDeviceId);
-      }
-
-      return await verifyBirthdayTrips(data as VerifyDestinationTripsRequest);
-    } catch (error) {
-      if (error instanceof HttpsError) {
-        throw error;
-      }
-      if (error instanceof TripVerificationValidationError) {
-        throw new HttpsError("invalid-argument", error.message);
-      }
-      logger.error("verifyDestinationTrips failed", {
-        profileId: data.profileId ?? null,
-        demo: isDemo,
-        error: error instanceof Error ? error.message : String(error),
-      });
-      throw new HttpsError("internal", "Failed to verify destination trips");
-    }
-  },
-);

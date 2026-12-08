@@ -6,9 +6,15 @@ Birthday mode marked every city «Не проверено». New MarkView featur
 the itinerary cutoff of DEC-007 are superseded.
 
 - [x] Spec: feature, decision, requirement, issue #68, status implementing.
-- [ ] Removal (agent R): chart-core trip types/logic, functions callable + Amadeus client + secrets binding + tests,
-      web inputs/statuses/summaries/API + tests, EN/RU texts; birthday astrology, stability filter and the
-      solar-return moment/window stay.
+- [x] Removal (agent R): chart-core trip types/logic, functions callable + Amadeus client + secrets binding + tests,
+      web inputs/statuses/summaries/API + tests, EN/RU texts (17 keys per language removed, `help.tabs.places`
+      reworded); birthday astrology, stability filter and the solar-return moment/window stay. Old links with trip
+      parameters still open the map (trip settings were never stored). With the trip handler gone, eslint's React
+      Compiler rules started checking the map view: the fetch effect now uses an async `load()` (the `ProfileDetail`
+      pattern) and the current-city memo uses a hoisted local - same runtime behaviour. Airport codes stay: name
+      search and the city badges use them.
+- [x] Local CI sequence: chart-core 159/159, build:functions, functions 692/692, web 604/604, build:web, eslint on
+      the map files clean; no `verifyDestinationTrips`/Amadeus/trip-filter references left outside docs and tests.
 - [ ] Full CI sequence, version 2.40.0, PR, CI, merge, deploy (the `--force` deploy deletes `verifyDestinationTrips`),
       live read-only check of the map, criteria ticked, verified.
 

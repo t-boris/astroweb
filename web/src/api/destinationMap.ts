@@ -3,8 +3,6 @@ import { functions } from "@/lib/firebase";
 import type {
   DestinationMapRequest,
   DestinationMapResponse,
-  VerifyDestinationTripsRequest,
-  VerifyDestinationTripsResponse,
 } from "@astroweb/chart-core";
 
 /**
@@ -18,21 +16,6 @@ export async function fetchDestinationMap(
     functions,
     "getDestinationMap",
   );
-  const result = await fn(payload);
-  return result.data;
-}
-
-/**
- * Verify live one-way flight schedules and fares for candidate Birthday destinations
- * against departure date range, one-way budget, and nominal/window solar-return time.
- */
-export async function verifyDestinationTrips(
-  payload: VerifyDestinationTripsRequest,
-): Promise<VerifyDestinationTripsResponse> {
-  const fn = httpsCallable<
-    VerifyDestinationTripsRequest,
-    VerifyDestinationTripsResponse
-  >(functions, "verifyDestinationTrips");
   const result = await fn(payload);
   return result.data;
 }

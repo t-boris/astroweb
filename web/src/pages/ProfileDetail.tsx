@@ -20,6 +20,7 @@ import { HelpBubble } from "@/components/HelpBubble";
 import NatalChart from "@/components/chart/NatalChart";
 import ChartDuetSection from "@/components/chart/ChartDuetSection";
 import { ForecastView } from "@/components/chart/ForecastView";
+import { GlobalDestinationMapView } from "@/components/map/GlobalDestinationMapView";
 import { PlanetsTable } from "@/components/chart/PlanetsTable";
 import { AspectsTable } from "@/components/chart/AspectsTable";
 import { AspectMatrix } from "@/components/chart/AspectMatrix";
@@ -144,7 +145,7 @@ export default function ProfileDetail() {
   const [relocationSaving, setRelocationSaving] = useState(false);
   const [relocationSaveError, setRelocationSaveError] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
-  const validTabs = ["chart", "planets", "aspects", "houses", "interpretation", "oracle", "compatibility", "transits", "astrologer", "premium"];
+  const validTabs = ["chart", "planets", "aspects", "houses", "interpretation", "oracle", "compatibility", "transits", "places", "astrologer", "premium"];
   const tabParam = searchParams.get("tab");
   const directOrderParam = searchParams.get("directOrder");
   const checkoutParam = searchParams.get("checkout");
@@ -592,6 +593,7 @@ export default function ProfileDetail() {
               ["interpretation", t("tabs.interpretation")],
               ["oracle", t("tabs.oracle", "Oracle")],
               ["transits", t("tabs.transits", "Transits")],
+              ["places", t("tabs.places", "Places")],
               ["compatibility", t("tabs.compatibility")],
               ["astrologer", t("tabs.astrologer", "✦ Astrologer")],
             ].map(([v, label]) => (
@@ -691,6 +693,17 @@ export default function ProfileDetail() {
                           {relocationEnabled ? t("profile.detail.relocationHintOn") : t("profile.detail.relocationHintOff")}
                         </p>
                       </HelpBubble>
+                      <div className="pt-1">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="border-primary/40 text-primary hover:bg-primary/10"
+                          onClick={() => setActiveTab("places")}
+                        >
+                          {t("destinationMap.openGlobalMap", "Open worldwide destination map")}
+                        </Button>
+                      </div>
                     </CardContent>
                   </Card>
                 </div>
@@ -805,6 +818,14 @@ export default function ProfileDetail() {
               pendingDirectOrderId={activeTab === "transits" ? directOrderParam : null}
               pendingCheckoutStatus={activeTab === "transits" ? pendingCheckoutStatus : null}
               onClearPendingOrder={clearDirectOrderParams}
+            />
+          </TabsContent>
+
+          <TabsContent value="places">
+            <GlobalDestinationMapView
+              key={profile.id}
+              profile={profile}
+              ownerDeviceId={deviceId}
             />
           </TabsContent>
 

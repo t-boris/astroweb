@@ -182,7 +182,16 @@ export default function NatalChart({ chart, allowImageDownload = false, birthSky
   }, []);
 
   useEffect(() => {
-    // Small delay before starting reveal animation (let DOM paint first)
+    // Hidden/background WebKit tabs pause requestAnimationFrame indefinitely; reveal via microtask there.
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+      let cancelled = false;
+      void Promise.resolve().then(() => {
+        if (!cancelled) setRevealed(true);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     const timer = requestAnimationFrame(() => {
       setRevealed(true);
     });

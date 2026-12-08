@@ -111,6 +111,10 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+function isDocumentHidden(): boolean {
+  return typeof document !== "undefined" && document.visibilityState === "hidden";
+}
+
 /** Build an SVG polyline path from an open sequence of 2D/3D projected points. */
 function polylinePath(points: ReadonlyArray<{ x: number; y: number }>): string {
   if (points.length < 2) return "";
@@ -391,7 +395,12 @@ export default function BirthSkyStage({
         Math.abs(signedAngleDelta(startCamera.azimuthDeg, targetCamera.azimuthDeg)) < 0.05 &&
         Math.abs(startCamera.pitchDeg - targetCamera.pitchDeg) < 0.05;
 
-      if (unchanged || prefersReducedMotion() || typeof requestAnimationFrame !== "function") {
+      if (
+        unchanged ||
+        prefersReducedMotion() ||
+        isDocumentHidden() ||
+        typeof requestAnimationFrame !== "function"
+      ) {
         morphRef.current = clampedTarget;
         cameraRef.current = targetCamera;
         setMorph(clampedTarget);

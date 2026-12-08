@@ -2,7 +2,7 @@
 type: feature
 id: birth-sky-to-natal-wheel
 title: Birth sky to natal wheel
-status: implementing
+status: implemented
 owner: Boris Tsekinovsky
 created: 2026-12-07
 provenance: Created by an AI agent through MarkView from Выбрано владельцем в чате. Идея №1 «Небо в минуту, когда вы родились».

@@ -76,7 +76,7 @@ export function JournalEntryPanel(props: JournalEntryPanelProps) {
           <SelectedEntry key={selectedEntry.id} {...props} entry={selectedEntry} />
         ) : (
           <div className="ds-card flex items-start gap-3 p-5 text-sm text-muted-foreground" data-journal-empty="">
-            <NotebookPen className="mt-0.5 size-5 shrink-0 text-[#7dd3fc]" aria-hidden="true" />
+            <NotebookPen className="mt-0.5 size-5 shrink-0 text-sky-800" aria-hidden="true" />
             <p>{props.entries.length > 0 ? t("journal.entry.selectHint") : t("journal.entry.empty")}</p>
           </div>
         )}
@@ -118,7 +118,7 @@ function NewEntryForm({ focusDate, onCreate }: Pick<JournalEntryPanelProps, "foc
   return (
     <form onSubmit={(e) => void submit(e)} className="ds-card space-y-3 p-5" aria-labelledby={`${noteId}-title`} data-journal-new-entry="">
       <h3 id={`${noteId}-title`} className="flex items-center gap-2 font-serif text-lg text-foreground">
-        <Plus className="size-4 text-[#7dd3fc]" aria-hidden="true" />
+        <Plus className="size-4 text-sky-800" aria-hidden="true" />
         {t("journal.entry.newTitle")}
       </h3>
       <div className="space-y-1.5">
@@ -264,7 +264,7 @@ function SelectedEntry({
     <article className="ds-card space-y-4 p-5" aria-labelledby={titleId} data-journal-entry={entry.id}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs uppercase tracking-[0.22em] text-[#7dd3fc]">{t("calendar.week.yourEvent")}</p>
+          <p className="text-xs uppercase tracking-[0.22em] text-sky-800">{t("calendar.week.yourEvent")}</p>
           <h3 id={titleId} className="font-serif text-xl leading-snug text-foreground">
             {formatJournalDateLong(entry.date, language)}
           </h3>
@@ -416,7 +416,7 @@ function SelectedEntry({
             {answerDirty ? (
               t("journal.entry.unsaved")
             ) : answerSaved ? (
-              <span className="inline-flex items-center gap-1 text-[#8fd6a6]">
+              <span className="inline-flex items-center gap-1 text-emerald-800">
                 <Check className="size-3.5" aria-hidden="true" />
                 {t("journal.entry.answerSaved")}
               </span>

@@ -25,7 +25,7 @@ export default function SignInNotice({ deviceId, profileCount }: { deviceId: str
   }
 
   return (
-    <div className="mb-3 rounded-lg border border-[#e8c969]/30 bg-[#e8c969]/5 p-2.5 text-[11px] leading-snug text-muted-foreground" data-testid="signin-notice">
+    <div className="mb-3 rounded-lg border border-brass-ink/30 bg-brass/5 p-2.5 text-[11px] leading-snug text-muted-foreground" data-testid="signin-notice">
       <p>{t("signInNotice.text")}</p>
       <HelpBubble helpKey="home.signInSave" actionable label={t("signInNotice.action")}>
         <Button size="xs" variant="outline" className="mt-2 w-full" onClick={() => void save()} disabled={busy}>

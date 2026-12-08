@@ -662,7 +662,7 @@ function renderFooter(
       .fontSize(8)
       .fillColor(MUTED)
       .text(
-        `AstroWeb - ${pageNumber}`,
+        `Natal Mystic - ${pageNumber}`,
         doc.page.margins.left,
         footerY,
         {
@@ -1839,7 +1839,7 @@ export async function generatePremiumPdf(
 
   return generateInterpretationPdf({
     language: "en",
-    title: "AstroWeb Premium Report",
+    title: "Natal Mystic Premium Report",
     subtitle: `Prepared for ${profileName}`,
     generatedAt: `Generated ${new Date().toLocaleDateString("en-US", {
       year: "numeric",
@@ -1877,7 +1877,7 @@ export async function generateInterpretationPdf(
         bufferPages: true,
         info: {
           Title: report.title,
-          Author: "AstroWeb",
+          Author: "Natal Mystic",
           Subject: "Premium astrological interpretation",
         },
       });
@@ -1945,8 +1945,8 @@ export async function generateInterpretationPdf(
         .fillColor("#D7A548")
         .text(
           language === "ru"
-            ? "Персональная натальная брошюра AstroWeb"
-            : "AstroWeb personal natal booklet",
+            ? "Персональная натальная брошюра Natal Mystic"
+            : "Natal Mystic personal natal booklet",
           doc.page.margins.left,
           642,
           { width: contentWidth, align: "center", characterSpacing: 1.2 },

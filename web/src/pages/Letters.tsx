@@ -12,7 +12,7 @@ export default function Letters() {
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
         <HelpBubble helpKey="letters.title">
-          <h1 className="font-serif text-2xl text-[#8fb6ff]">{t("letters.title", "Letters from your astrologer")}</h1>
+          <h1 className="font-serif text-2xl text-primary">{t("letters.title", "Letters from your astrologer")}</h1>
         </HelpBubble>
         <Button variant="outline" size="sm" asChild><Link to={`/profile/${id}`}>{t("profile.detail.back", "Back")}</Link></Button>
       </div>

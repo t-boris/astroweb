@@ -27,7 +27,7 @@ export function ElementModalityGrid({ chart }: { chart: ChartResult }) {
   return (
     <div className="space-y-3">
       <div>
-        <h3 className="font-serif text-lg text-[#8fb6ff]">{t("natalChart.summary.gridTitle")}</h3>
+        <h3 className="font-serif text-lg text-primary">{t("natalChart.summary.gridTitle")}</h3>
         <p className="mt-1 text-xs text-muted-foreground">
           {t("natalChart.summary.inclusionRule", { count: groups.total })}
         </p>
@@ -56,7 +56,7 @@ export function ElementModalityGrid({ chart }: { chart: ChartResult }) {
                   <th
                     scope="row"
                     className={`${CELL} text-left font-semibold`}
-                    style={{ color: ELEMENT_COLORS[element].text }}
+                    style={{ color: ELEMENT_COLORS[element].ink }}
                   >
                     {t(`interpretation.overview.elements.${element}`)}
                   </th>

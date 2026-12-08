@@ -50,12 +50,12 @@ export function TransitExplanation({ id, transit, range, onClose }: TransitExpla
       onKeyDown={onKeyDown}
       data-transit-explanation=""
       data-nature={text.nature}
-      className={cn("mt-1.5 space-y-3 rounded-xl border bg-[#0b1020]/70 p-4 text-left", tone.border)}
+      className={cn("mt-1.5 space-y-3 rounded-xl border bg-card/70 p-4 text-left", tone.border)}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1.5">
           <HelpBubble helpKey="journal.explanation">
-            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-[#8fb6ff]">{t("calendar.explain.heading")}</p>
+            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-primary">{t("calendar.explain.heading")}</p>
           </HelpBubble>
           <h5 id={headingId} className="font-serif text-lg leading-snug text-foreground">
             {text.title} <TransitGlyphs transit={transit} />

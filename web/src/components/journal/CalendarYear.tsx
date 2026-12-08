@@ -137,7 +137,7 @@ export function CalendarYear(props: CalendarYearProps) {
         {transits && (
           <section className="space-y-1.5 pt-2" data-year-themes="">
             <HelpBubble helpKey="journal.yearThemes">
-              <h4 className="text-xs font-medium uppercase tracking-[0.16em] text-[#8fb6ff]">{t("calendar.year.themes")}</h4>
+              <h4 className="text-xs font-medium uppercase tracking-[0.16em] text-primary">{t("calendar.year.themes")}</h4>
             </HelpBubble>
             {themes.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("calendar.year.noThemes")}</p>
@@ -177,7 +177,7 @@ function TrackBackdrop({ columns, year, today }: { columns: CSSProperties; year:
       </span>
       {today && (
         <span
-          className="pointer-events-none absolute inset-y-0 w-px bg-[#8fb6ff]/60"
+          className="pointer-events-none absolute inset-y-0 w-px bg-primary/60"
           style={{ left: percent(axisPoint(today, year)) }}
           aria-hidden="true"
           data-today-line=""

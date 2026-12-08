@@ -1,4 +1,4 @@
-/* AstroWeb service worker — web push for astrologer letters. */
+/* Natal Mystic service worker — web push for astrologer letters. */
 self.addEventListener("push", (event) => {
   let data = {};
   try {
@@ -6,7 +6,7 @@ self.addEventListener("push", (event) => {
   } catch (e) {
     data = { body: event.data ? event.data.text() : "" };
   }
-  const title = data.title || "AstroWeb";
+  const title = data.title || "Natal Mystic";
   const options = {
     body: data.body || "",
     icon: "/icon.svg",

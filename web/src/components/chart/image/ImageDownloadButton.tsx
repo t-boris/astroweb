@@ -5,7 +5,7 @@ import { IMAGE_FILE_NAMES, type ChartImage, type ImageKind } from "./imageCommon
 import { runImageDownload, type ImageDownloadState } from "./rasterize";
 
 const BUTTON =
-  "inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium text-white/80 transition-all duration-200 hover:border-white/40 aria-disabled:cursor-default aria-disabled:opacity-60 aria-disabled:hover:border-white/15";
+  "inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-all duration-200 hover:border-primary aria-disabled:cursor-default aria-disabled:opacity-60 aria-disabled:hover:border-border";
 
 /**
  * Downloads the chart image the page is showing. `build` runs on click, so the image reflects the filters
@@ -35,7 +35,7 @@ export function ImageDownloadButton({ kind, build }: { kind: ImageKind; build: (
         <span>{busy ? t("chartImage.download.busy") : t(`chartImage.download.${kind}`)}</span>
       </button>
       {state === "error" && (
-        <p role="alert" data-image-download-error className="text-xs text-red-300">
+        <p role="alert" data-image-download-error className="text-xs text-destructive">
           {t("chartImage.download.error")}
         </p>
       )}

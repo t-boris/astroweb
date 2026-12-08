@@ -1,4 +1,4 @@
-# astroweb
+# Natal Mystic
 
 Monorepo for a Firebase-backed astrology web app:
 

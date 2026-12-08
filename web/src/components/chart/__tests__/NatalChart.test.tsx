@@ -500,7 +500,7 @@ describe("NatalChart: aspect lines", () => {
     const html = renderToStaticMarkup(<AspectLines segments={segments} focusId="Sun" showSymbols={false} revealed />);
     const groups = [...html.matchAll(/<g class="transition-opacity duration-200" style="opacity:([\d.]+)">/g)].map((m) => Number(m[1]));
     expect(groups).toHaveLength(segments.length);
-    segments.forEach((s, i) => expect(groups[i]).toBe(s.a === "Sun" || s.b === "Sun" ? 1 : 0.05));
+    segments.forEach((s, i) => expect(groups[i]).toBe(s.a === "Sun" || s.b === "Sun" ? 1 : 0.3));
   });
 });
 

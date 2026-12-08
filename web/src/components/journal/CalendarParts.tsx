@@ -20,7 +20,7 @@ export function SectionHeading({ helpKey, title, hint }: { helpKey: string; titl
   return (
     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
       <HelpBubble helpKey={helpKey}>
-        <h4 className="text-xs font-medium uppercase tracking-[0.16em] text-[#8fb6ff]">{title}</h4>
+        <h4 className="text-xs font-medium uppercase tracking-[0.16em] text-primary">{title}</h4>
       </HelpBubble>
       {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
     </div>

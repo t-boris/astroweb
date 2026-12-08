@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Compass, Maximize2 } from "lucide-react";
+import { AtlasIcon } from "@/components/ui/atlas-icon";
 import { cn } from "@/lib/utils";
 import {
   CHART_LAYOUT,
@@ -43,6 +44,9 @@ import type { ChartResult } from "@/types";
 
 interface NatalChartProps {
   chart: ChartResult;
+  readingPoint?: string;
+  onPickPoint?: (id: string) => void;
+  pointPicker?: React.ReactNode;
   /** Offers the download of the wheel image (the profile page); other places show the wheel only. */
   allowImageDownload?: boolean;
   /**
@@ -56,7 +60,7 @@ interface NatalChartProps {
 const ANGLE_IDS = new Set(["ASC", "DSC", "MC", "IC"]);
 const TOOLTIP_HOVER_LEAVE_DELAY_MS = 120;
 
-export default function NatalChart({ chart, allowImageDownload = false, birthSky }: NatalChartProps) {
+export default function NatalChart({ chart, allowImageDownload = false, birthSky, readingPoint, onPickPoint, pointPicker }: NatalChartProps) {
   const { t, i18n } = useTranslation();
   const { cx, cy, planetRadius, houseInner } = CHART_LAYOUT;
 
@@ -67,7 +71,8 @@ export default function NatalChart({ chart, allowImageDownload = false, birthSky
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Hover wins while pointing; otherwise the tapped (selected) point stays
   // focused — so the wheel is actionable on touch devices, not just on hover.
-  const focusId = hoveredId ?? selectedId;
+  const tooltipId = hoveredId ?? selectedId;
+  const focusId = tooltipId ?? readingPoint ?? null;
   const { activeFilters, onToggle, onShowAll, onReset } = useAspectFilters();
   const [showSymbols, setShowSymbols] = useState(true);
   const [revealed, setRevealed] = useState(false);
@@ -327,8 +332,8 @@ export default function NatalChart({ chart, allowImageDownload = false, birthSky
   }, [playback.status, playback.currentTimeSec, musicScore, soloPlanetId]);
 
   const focus = useMemo<WheelFocus | null>(() => {
-    if (focusId === null) return null;
-    const point = placed.find((p) => p.id === focusId);
+    if (tooltipId === null) return null;
+    const point = placed.find((p) => p.id === tooltipId);
     if (point) {
       const target: TooltipTarget = {
         id: point.id,
@@ -344,16 +349,17 @@ export default function NatalChart({ chart, allowImageDownload = false, birthSky
       );
       return { target, anchor };
     }
-    const angle = angles ? angleEntries(angles).find((a) => a.id === focusId) : undefined;
+    const angle = angles ? angleEntries(angles).find((a) => a.id === tooltipId) : undefined;
     if (angle) {
       const target: TooltipTarget = { id: angle.id, lon: angle.lon, house: null, retrograde: false };
       const anchor = polarToCartesian(cx, cy, houseInner + 100, eclipticToSvgAngle(angle.lon, rotation));
       return { target, anchor };
     }
     return null;
-  }, [focusId, placed, angles, rotation, cx, cy, planetRadius, houseInner]);
+  }, [tooltipId, placed, angles, rotation, cx, cy, planetRadius, houseInner]);
 
   function toggleSelected(id: string) {
+    onPickPoint?.(id);
     setSelectedId((prev) => (prev === id ? null : id));
   }
 
@@ -382,7 +388,7 @@ export default function NatalChart({ chart, allowImageDownload = false, birthSky
       : null;
 
   return (
-    <div className="relative w-full">
+    <div className="atlas-instrument atlas-wheel relative w-full">
       {/* Birth sky launch button: top-left corner of the chart area, hidden when birth time is unknown */}
       {birthSkyAvailable && !showBirthSky && (
         <button
@@ -486,7 +492,10 @@ export default function NatalChart({ chart, allowImageDownload = false, birthSky
             )}
 
             {/* Single-chart musical playback, scale & planet solo toolbar */}
-            <ChartMusicBar
+            {pointPicker}
+            <details className="atlas-instrument-tools">
+              <summary><AtlasIcon name="sound" />{t("atlas.music")}{playback.status === "playing" && <span aria-hidden="true"> ♪</span>}</summary>
+              <ChartMusicBar
               status={playback.status}
               currentTimeSec={cyclePositionSec(musicScore, playback.currentTimeSec)}
               durationSec={musicScore.fullCycleDurationSec}
@@ -504,11 +513,14 @@ export default function NatalChart({ chart, allowImageDownload = false, birthSky
               onToggleLoop={() => updateMusicPrefs({ loop: !loop })}
               buildDownloadScore={buildDownloadScore}
             />
+            </details>
           </>
         )}
 
         {/* Aspect type filter toggles */}
-        <AspectFilters
+        <details className="atlas-instrument-tools">
+          <summary><AtlasIcon name="aspect" />{t("atlas.options")}</summary>
+          <AspectFilters
           activeFilters={activeFilters}
           onToggle={onToggle}
           onShowAll={onShowAll}
@@ -542,6 +554,7 @@ export default function NatalChart({ chart, allowImageDownload = false, birthSky
             />
           )}
         </div>
+        </details>
       </div>
     </div>
   );

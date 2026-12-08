@@ -78,7 +78,7 @@ function slugifyFileName(input: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
 
-  return slug || "astroweb-report";
+  return slug || "natal-mystic-report";
 }
 
 function optionalCoordinate(value: unknown): number | undefined {
@@ -167,7 +167,7 @@ export const downloadPremiumPdf = onCall({
     const pdfBuffer = await generateInterpretationPdf(report);
 
     return {
-      fileName: `${slugifyFileName(profile.name)}-astroweb-premium.pdf`,
+      fileName: `${slugifyFileName(profile.name)}-natal-mystic-premium.pdf`,
       contentType: "application/pdf",
       base64: pdfBuffer.toString("base64"),
       byteLength: pdfBuffer.byteLength,

@@ -305,7 +305,7 @@ describe("profile page wiring (DEC-012)", () => {
     // The page resolves the param through the alias and writes the tab it switches to into the URL.
     expect(source).toContain("useState(resolveTabParam(tabParam, validTabs) ?? \"chart\")");
     expect(source).toContain("<Tabs value={activeTab} onValueChange={selectTab}");
-    expect(source).toMatch(/function selectTab\(tab: string\) \{\s*setActiveTab\(tab\);\s*const next = new URLSearchParams\(searchParams\);\s*next\.set\("tab", tab\);\s*setSearchParams\(next, \{ replace: true \}\);/);
+    expect(source).toMatch(/function selectTab\(tab: string\) \{\s*setActiveTab\(tab\);\s*const next = new URLSearchParams\(searchParams\);\s*next\.set\("tab", tab\);\s*setSearchParams\(next\);/);
     expect(source).toMatch(/if \(tab !== tabParam\) \{\s*const next = new URLSearchParams\(searchParams\);\s*next\.set\("tab", tab\);/);
   });
 

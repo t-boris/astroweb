@@ -289,7 +289,7 @@ export function JournalView({ profileId, ownerDeviceId }: JournalViewProps) {
 
   const header = (
     <section className="ds-card space-y-2 p-5">
-      <div className="flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-[#e8c969]">
+      <div className="flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-brass-ink">
         <CalendarDays className="size-3.5" aria-hidden="true" />
         <span>{t("journal.eyebrow")}</span>
       </div>
@@ -298,11 +298,11 @@ export function JournalView({ profileId, ownerDeviceId }: JournalViewProps) {
       {data && (
         <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
-            <Lock className="size-3.5 text-[#8fb6ff]" aria-hidden="true" />
+            <Lock className="size-3.5 text-primary" aria-hidden="true" />
             {t("journal.private")}
           </span>
           <span className="inline-flex items-center gap-1.5" data-journal-zone={data.journal.timeZone}>
-            <Globe2 className="size-3.5 text-[#8fb6ff]" aria-hidden="true" />
+            <Globe2 className="size-3.5 text-primary" aria-hidden="true" />
             {t("journal.timeZone", { zone: data.journal.timeZone })}
           </span>
         </div>
@@ -323,7 +323,7 @@ export function JournalView({ profileId, ownerDeviceId }: JournalViewProps) {
     return (
       <div className="space-y-5">
         {header}
-        <section className="ds-card flex flex-col items-start gap-3 border-[#e8c969]/35 p-5 sm:flex-row sm:items-center sm:justify-between" data-journal-signed-out="">
+        <section className="ds-card flex flex-col items-start gap-3 border-brass-ink/35 p-5 sm:flex-row sm:items-center sm:justify-between" data-journal-signed-out="">
           <div className="space-y-1">
             <h3 className="font-serif text-lg text-foreground">{t("journal.signedOut.title")}</h3>
             <p className="text-sm text-muted-foreground">{t("journal.signedOut.text")}</p>
@@ -332,7 +332,7 @@ export function JournalView({ profileId, ownerDeviceId }: JournalViewProps) {
             type="button"
             onClick={() => void signIn()}
             disabled={signingIn}
-            className="shrink-0 bg-[#e8c969] text-[#1a1606] hover:bg-[#f2dd9a]"
+            className="shrink-0 bg-brass text-[#1a1606] hover:bg-brass/80"
           >
             <LogIn aria-hidden="true" />
             {t("journal.signedOut.action")}
@@ -413,7 +413,7 @@ export function JournalView({ profileId, ownerDeviceId }: JournalViewProps) {
 function JournalLoading({ text }: { text: string }) {
   return (
     <div className="ds-card flex items-center justify-center gap-2.5 p-8 text-sm text-muted-foreground" role="status" aria-live="polite">
-      <Loader2 className="size-4 animate-spin text-[#8fb6ff]" aria-hidden="true" />
+      <Loader2 className="size-4 animate-spin text-primary" aria-hidden="true" />
       <span>{text}</span>
     </div>
   );

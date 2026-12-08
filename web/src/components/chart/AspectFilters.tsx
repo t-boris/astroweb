@@ -21,7 +21,7 @@ interface AspectFiltersProps {
 }
 
 const ACTION_BUTTON =
-  "rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium text-white/80 transition-all duration-200 hover:border-white/40 disabled:cursor-default disabled:opacity-40 disabled:hover:border-white/15";
+  "rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-all duration-200 hover:border-primary disabled:cursor-default disabled:opacity-40 disabled:hover:border-border";
 
 /**
  * One toggle per aspect type of the shared set, in two groups (major and minor), with "show all"
@@ -69,10 +69,10 @@ export default function AspectFilters({
                     "flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-200",
                     activeFilters.has(type)
                       ? "border-current opacity-100"
-                      : "border-white/10 opacity-40",
+                      : "border-border text-muted-foreground",
                   )}
                   style={{
-                    color: ASPECT_COLORS[type],
+                    color: activeFilters.has(type) ? `color-mix(in srgb, ${ASPECT_COLORS[type]} 45%, var(--foreground))` : undefined,
                   }}
                 >
                   <span>{ASPECT_GLYPHS[type]}</span>

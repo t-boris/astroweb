@@ -2,7 +2,8 @@ import { useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { ImageUp, RotateCcw, Sparkles, UserPlus } from "lucide-react";
+import { AtlasIcon } from "@/components/ui/atlas-icon";
+import { RotateCcw, Sparkles, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { HelpBubble } from "@/components/HelpBubble";
@@ -80,9 +81,9 @@ export function PicturePicker({
           className="mx-auto mb-4 max-h-[420px] w-auto rounded-md border border-border/40"
         />
       ) : (
-        <ImageUp className="mx-auto mb-3 h-10 w-10 text-primary/70" aria-hidden />
+        <AtlasIcon name="frame" className="mx-auto mb-3 h-10 w-10 text-primary" />
       )}
-      <Button type="button" variant={picture ? "outline" : "default"} disabled={disabled || preparing} onClick={() => input.current?.click()}>
+      <Button type="button" variant={picture ? "outline" : "dial"} disabled={disabled || preparing} onClick={() => input.current?.click()}>
         {preparing ? t("explainChart.pick.preparing") : picture ? t("explainChart.pick.change") : t("explainChart.pick.choose")}
       </Button>
       <p className="mt-3 text-sm text-muted-foreground">{t("explainChart.pick.dropHint")}</p>
@@ -115,7 +116,7 @@ export function ReadAction({
     return (
       <div className="space-y-2" data-read-action="short">
         {firstProfileId ? (
-          <Button asChild className="bg-[#e8c969] text-[#1a1606] hover:bg-[#f2dd9a]">
+          <Button asChild className="bg-brass text-[#1a1606] hover:bg-brass/80">
             <Link to={`/profile/${firstProfileId}?tab=premium`}>
               <Sparkles className="mr-1.5 h-4 w-4" />
               {t("premium.needStars", { count: cost })}
@@ -176,7 +177,7 @@ export function RecoveredBirthCard({
         <HelpBubble helpKey="explainChart.accuracy" side="top">
           <h2 className="font-serif text-2xl text-foreground">{t("explainChart.result.bornTitle")}</h2>
         </HelpBubble>
-        <p className="font-serif text-3xl text-[#e8c969]">{formatBirthDay(birth.birthDate, language)}</p>
+        <p className="font-serif text-3xl text-brass-ink">{formatBirthDay(birth.birthDate, language)}</p>
         <p className="text-foreground">
           {t("explainChart.result.time", { time: birth.birthTime, minutes: roundAccuracy(birth.timeAccuracyMinutes) })}
         </p>

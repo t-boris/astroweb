@@ -35,7 +35,7 @@ export default function ProfileSwitcher({ profiles }: { profiles: Profile[] }) {
         onClick={() => setOpen((o) => !o)}
         className="flex max-w-[40vw] items-center gap-1.5 rounded-full border border-primary/30 bg-background/60 px-3 py-1.5 text-sm text-foreground transition-colors hover:border-primary/60"
       >
-        <span className="truncate font-serif text-[#8fb6ff]">
+        <span className="truncate font-serif text-primary">
           {current ? current.name : t("nav.profiles", "Profiles")}
         </span>
         <ChevronDown className={`h-3.5 w-3.5 flex-none text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
@@ -51,10 +51,10 @@ export default function ProfileSwitcher({ profiles }: { profiles: Profile[] }) {
                 type="button"
                 onClick={() => go(p.id)}
                 className={`flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm transition-colors hover:bg-primary/10 ${
-                  p.id === currentId ? "text-[#8fb6ff]" : "text-foreground"
+                  p.id === currentId ? "text-primary" : "text-foreground"
                 }`}
               >
-                <Check className={`h-3.5 w-3.5 flex-none ${p.id === currentId ? "opacity-100 text-[#8fb6ff]" : "opacity-0"}`} />
+                <Check className={`h-3.5 w-3.5 flex-none ${p.id === currentId ? "opacity-100 text-primary" : "opacity-0"}`} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5">
                     <span className="min-w-0 truncate font-serif">{p.name}</span>

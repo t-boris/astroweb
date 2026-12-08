@@ -57,7 +57,7 @@ export function TailorConsentDialog({ open, noteText, dailyLimit, onConfirm, onD
         // The panel fills the dialog box, so only a click on the backdrop targets the dialog itself.
         if (event.target === event.currentTarget) onDecline();
       }}
-      className="m-auto max-h-[90dvh] w-[min(92vw,32rem)] overflow-hidden rounded-2xl border border-[#8fb6ff]/35 bg-[#0c1124] p-0 text-foreground shadow-[0_24px_80px_rgba(0,0,0,0.75)] backdrop:bg-[#05070f]/80 backdrop:backdrop-blur-sm"
+      className="m-auto max-h-[90dvh] w-[min(92vw,32rem)] overflow-hidden rounded-2xl border border-primary/35 bg-card p-0 text-foreground shadow-[0_24px_80px_rgba(0,0,0,0.75)] backdrop:bg-[#05070f]/80 backdrop:backdrop-blur-sm"
     >
       {open && (
         <div className="max-h-[90dvh] space-y-4 overflow-y-auto p-5 sm:p-6">

@@ -154,7 +154,7 @@ export default function BusinessTab() {
                   {stats.starsByFeature.map((f) => (
                     <tr key={f.feature} className="border-b border-border/50">
                       <td className="py-1.5 pr-3 text-foreground">{f.feature}</td>
-                      <td className="py-1.5 pr-3 text-[#e8c969]">✦{f.stars}</td>
+                      <td className="py-1.5 pr-3 text-brass-ink">✦{f.stars}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Repeat } from "lucide-react";
 import { MUSIC_BACKGROUND_IDS, type MusicBackgroundId } from "@astroweb/chart-core";
 import { HelpBubble } from "@/components/HelpBubble";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/utils";
 import type { BackgroundSuggestion } from "./chartMusicModel";
 

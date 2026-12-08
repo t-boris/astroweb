@@ -124,7 +124,7 @@ export default function AstrologerNotes() {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
         <HelpBubble helpKey="notes.title">
-          <h1 className="font-serif text-2xl text-[#8fb6ff]">{t("notes.title", "What your astrologer knows")}</h1>
+          <h1 className="font-serif text-2xl text-primary">{t("notes.title", "What your astrologer knows")}</h1>
         </HelpBubble>
         <Button variant="outline" size="sm" asChild>
           <Link to={`/profile/${id}`}>{t("profile.detail.back", "Back")}</Link>
@@ -146,7 +146,7 @@ export default function AstrologerNotes() {
         </HelpBubble>
         <div className="flex flex-wrap gap-2">
           {interestTags.map((tag) => (
-            <span key={tag} className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-sm text-[#8fb6ff]">
+            <span key={tag} className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-sm text-primary">
               {tag}
               <HelpBubble helpKey="notes.removeTag" actionable label={t("a11y.notesRemoveTag", { tag })}>
                 <button type="button" onClick={() => removeTag(tag)} aria-label={t("a11y.notesRemoveTag", { tag })}><X className="h-3 w-3" /></button>
@@ -185,7 +185,7 @@ export default function AstrologerNotes() {
                 <span className="text-muted-foreground">{f.key}:</span> {f.value}
                 {f.sensitive && !f.confirmed && (
                   <HelpBubble enabled={f.id === firstPendingId} helpKey="notes.pending">
-                    <span className="ml-2 rounded bg-[#e8c969]/15 px-1.5 py-0.5 text-[11px] text-[#e8c969]">{t("notes.pending", "needs your OK")}</span>
+                    <span className="ml-2 rounded bg-brass/15 px-1.5 py-0.5 text-[11px] text-brass-ink">{t("notes.pending", "needs your OK")}</span>
                   </HelpBubble>
                 )}
               </p>

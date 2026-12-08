@@ -248,15 +248,15 @@ export function ForecastView({
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-green-500/40 bg-green-500/15 px-2.5 py-0.5 text-[11px] font-medium text-green-300">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-green-500/40 bg-green-500/15 px-2.5 py-0.5 text-[11px] font-medium text-green-800">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 {t("horoscopes.savedBadge", "Сохранён — повторное открытие бесплатно")}
               </div>
-              <h3 className="mt-2 font-serif text-xl text-[#8fb6ff]">
+              <h3 className="mt-2 font-serif text-xl text-primary">
                 {title} · {periodName}
               </h3>
               <p className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Calendar className="h-3.5 w-3.5 text-[#8fb6ff]" />
+                <Calendar className="h-3.5 w-3.5 text-primary" />
                 {t("directCheckout.coveredDates", "Охватываемые даты")}: {dateRange}
               </p>
             </div>
@@ -276,14 +276,14 @@ export function ForecastView({
     if (recoverable) {
       return (
         <div
-          className="ds-card space-y-3 border-[#e8c969]/40 p-5 sm:p-6"
+          className="ds-card space-y-3 border-brass-ink/40 p-5 sm:p-6"
           data-testid={`horoscope-recovery-${periodType}`}
         >
-          <h3 className="font-serif text-xl text-[#e8c969]">
+          <h3 className="font-serif text-xl text-brass-ink">
             {title} · {periodName}
           </h3>
           <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Calendar className="h-3.5 w-3.5 text-[#8fb6ff]" />
+            <Calendar className="h-3.5 w-3.5 text-primary" />
             {t("directCheckout.coveredDates", "Охватываемые даты")}: {dateRange}
           </p>
           <p className="text-sm text-foreground">
@@ -298,7 +298,7 @@ export function ForecastView({
             type="button"
             disabled={fulfillingOrderId === recoverable.orderId}
             onClick={() => void runFulfill(recoverable.orderId)}
-            className="bg-[#e8c969] text-[#1a1606] hover:bg-[#f2dd9a]"
+            className="bg-brass text-[#1a1606] hover:bg-brass/80"
             data-testid={`horoscope-retry-${periodType}`}
           >
             <RefreshCw className={`mr-1.5 h-4 w-4 ${fulfillingOrderId === recoverable.orderId ? "animate-spin" : ""}`} />
@@ -313,19 +313,19 @@ export function ForecastView({
     // 3. Not purchased yet: show dates, base price, automatic star preview, and direct-checkout CTA.
     return (
       <div
-        className="ds-card space-y-4 border-[#e8c969]/30 p-5 sm:p-6"
+        className="ds-card space-y-4 border-brass-ink/30 p-5 sm:p-6"
         data-testid={`horoscope-offer-${periodType}`}
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5 min-w-0 flex-1">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#e8c969]/40 bg-[#e8c969]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#e8c969]">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-brass-ink/40 bg-brass/10 px-2.5 py-0.5 text-[11px] font-medium text-brass-ink">
               <Sparkles className="h-3 w-3" />
               {t("horoscopes.oneTimeNoSub", "Разовая покупка · подписка не нужна")}
             </div>
             <h3 className="font-serif text-2xl text-foreground">
               {title} · {periodName}
             </h3>
-            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8fb6ff]">
+            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
               <Calendar className="h-3.5 w-3.5" />
               {t("directCheckout.coveredDates", "Охватываемые даты")}: {dateRange}
             </p>
@@ -342,7 +342,7 @@ export function ForecastView({
             <div className="font-serif text-2xl font-bold text-foreground">
               {formatUsdCents(quote.basePriceCents)}
             </div>
-            <div className="text-xs text-[#e8c969]">
+            <div className="text-xs text-brass-ink">
               {t("horoscopes.orStars", {
                 count: quote.fullStarCost,
                 defaultValue: `или ✦${quote.fullStarCost}`,
@@ -353,7 +353,7 @@ export function ForecastView({
 
         {/* Automatic star preview */}
         {tokens > 0 && (
-          <div className="rounded-xl border border-[#e8c969]/30 bg-[#e8c969]/[0.07] px-3.5 py-2.5 text-xs text-foreground">
+          <div className="rounded-xl border border-brass-ink/30 bg-brass/[0.07] px-3.5 py-2.5 text-xs text-foreground">
             {quote.payableCents === 0
               ? t("horoscopes.starsCoverFull", {
                   applied: quote.appliedStars,
@@ -382,7 +382,7 @@ export function ForecastView({
             disabled={isGenerating || loadingPeriodData}
             onClick={() => void handleStartPurchase(service)}
             data-testid={`horoscope-buy-${periodType}`}
-            className="bg-[#e8c969] font-semibold text-[#1a1606] hover:bg-[#f2dd9a]"
+            className="bg-brass font-semibold text-[#1a1606] hover:bg-brass/80"
           >
             {quote.payableCents === 0 && user
               ? t("horoscopes.getWithStars", {
@@ -405,7 +405,7 @@ export function ForecastView({
   return (
     <div className="space-y-5">
       <div>
-        <div className="mb-1 text-xs uppercase tracking-[0.28em] text-[#8fb6ff]">
+        <div className="mb-1 text-xs uppercase tracking-[0.28em] text-primary">
           ✦ {t("forecast.eyebrow", "Гороскопы")}
         </div>
         <HelpBubble helpKey="transits.title">
@@ -438,7 +438,7 @@ export function ForecastView({
             <span className="font-serif text-base text-foreground">
               {t("horoscopes.dayTitle", "Гороскоп на день")}
             </span>
-            <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
+            <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
               {t("horoscopes.freeBadge", "Бесплатно")}
             </span>
           </div>
@@ -455,8 +455,8 @@ export function ForecastView({
           data-testid="period-card-month"
           className={`rounded-2xl border p-4 text-left transition-all ${
             selectedPeriod === "month"
-              ? "border-[#e8c969] bg-[#e8c969]/12 shadow-[0_0_24px_-10px_rgba(232,201,105,0.55)]"
-              : "border-border/60 bg-background/40 hover:border-[#e8c969]/60"
+              ? "border-brass-ink bg-brass/12 shadow-[0_0_24px_-10px_rgba(232,201,105,0.55)]"
+              : "border-border/60 bg-background/40 hover:border-brass-ink/60"
           }`}
         >
           <div className="flex items-center justify-between gap-2">
@@ -464,11 +464,11 @@ export function ForecastView({
               {t("horoscopes.monthTitle", "Гороскоп на месяц")}
             </span>
             {currentMonthItem?.status === "completed" ? (
-              <span className="rounded-full border border-green-500/40 bg-green-500/15 px-2 py-0.5 text-[11px] font-medium text-green-300">
+              <span className="rounded-full border border-green-500/40 bg-green-500/15 px-2 py-0.5 text-[11px] font-medium text-green-800">
                 {t("horoscopes.ownedShort", "Открыт")}
               </span>
             ) : (
-              <span className="text-xs font-semibold text-[#e8c969]">
+              <span className="text-xs font-semibold text-brass-ink">
                 {formatUsdCents(monthQuote.basePriceCents)} · ✦{monthQuote.fullStarCost}
               </span>
             )}
@@ -486,8 +486,8 @@ export function ForecastView({
           data-testid="period-card-year"
           className={`rounded-2xl border p-4 text-left transition-all ${
             selectedPeriod === "year"
-              ? "border-[#e8c969] bg-[#e8c969]/12 shadow-[0_0_24px_-10px_rgba(232,201,105,0.55)]"
-              : "border-border/60 bg-background/40 hover:border-[#e8c969]/60"
+              ? "border-brass-ink bg-brass/12 shadow-[0_0_24px_-10px_rgba(232,201,105,0.55)]"
+              : "border-border/60 bg-background/40 hover:border-brass-ink/60"
           }`}
         >
           <div className="flex items-center justify-between gap-2">
@@ -495,11 +495,11 @@ export function ForecastView({
               {t("horoscopes.yearTitle", "Гороскоп на год")}
             </span>
             {currentYearItem?.status === "completed" ? (
-              <span className="rounded-full border border-green-500/40 bg-green-500/15 px-2 py-0.5 text-[11px] font-medium text-green-300">
+              <span className="rounded-full border border-green-500/40 bg-green-500/15 px-2 py-0.5 text-[11px] font-medium text-green-800">
                 {t("horoscopes.ownedShort", "Открыт")}
               </span>
             ) : (
-              <span className="text-xs font-semibold text-[#e8c969]">
+              <span className="text-xs font-semibold text-brass-ink">
                 {formatUsdCents(yearQuote.basePriceCents)} · ✦{yearQuote.fullStarCost}
               </span>
             )}
@@ -523,7 +523,7 @@ export function ForecastView({
       )}
 
       {fulfillingOrderId && (
-        <div className="rounded-xl border border-primary/40 bg-primary/10 px-4 py-3 text-sm text-[#8fb6ff]">
+        <div className="rounded-xl border border-primary/40 bg-primary/10 px-4 py-3 text-sm text-primary">
           {t("horoscopes.generatingPaid", "Готовим ваш персональный гороскоп… это займёт меньше минуты.")}
         </div>
       )}
@@ -548,7 +548,7 @@ export function ForecastView({
                   <span className="text-3xl">🌙</span>
                   <div>
                     <HelpBubble helpKey="transits.today">
-                      <h3 className="font-serif text-xl text-[#8fb6ff]">
+                      <h3 className="font-serif text-xl text-primary">
                         {t("forecast.todayTitle", "Гороскоп на сегодня")}
                       </h3>
                     </HelpBubble>
@@ -559,7 +559,7 @@ export function ForecastView({
                     )}
                   </div>
                 </div>
-                <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-300">
+                <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-800">
                   {t("horoscopes.freeBadge", "Бесплатно")}
                 </span>
               </div>
@@ -568,7 +568,7 @@ export function ForecastView({
           )}
 
           {/* Clear distinction between free horoscope for today and recurring daily subscription (REQ-004 AC #1) */}
-          <div className="rounded-2xl border border-[#e8c969]/25 bg-gradient-to-r from-[#5b8def]/10 to-[#e8c969]/[0.07] p-4 sm:flex sm:items-center sm:justify-between sm:gap-4">
+          <div className="rounded-2xl border border-brass-ink/25 bg-gradient-to-r from-[#5b8def]/10 to-[#e8c969]/[0.07] p-4 sm:flex sm:items-center sm:justify-between sm:gap-4">
             <div className="space-y-1">
               <p className="text-sm font-medium text-foreground">
                 {t("horoscopes.dailySubBannerTitle", "Хотите подробные персональные письма каждый день?")}
@@ -586,7 +586,7 @@ export function ForecastView({
                 variant="outline"
                 size="sm"
                 onClick={onOpenDailySubscription}
-                className="mt-3 shrink-0 border-[#e8c969]/50 text-[#e8c969] hover:bg-[#e8c969]/15 sm:mt-0"
+                className="mt-3 shrink-0 border-brass-ink/50 text-brass-ink hover:bg-brass/15 sm:mt-0"
               >
                 {t("horoscopes.dailySubBannerCta", "Ежедневный гороскоп")}
                 <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
@@ -606,7 +606,7 @@ export function ForecastView({
       {pastHoroscopes.length > 0 && (
         <section className="space-y-3 border-t border-border/40 pt-5" data-testid="past-horoscopes-archive">
           <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">
-            <History className="h-3.5 w-3.5 text-[#8fb6ff]" />
+            <History className="h-3.5 w-3.5 text-primary" />
             {t("horoscopes.savedArchiveTitle", "Сохранённые гороскопы за прошлые периоды")}
           </div>
           <div className="space-y-3">

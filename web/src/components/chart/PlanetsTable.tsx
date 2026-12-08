@@ -33,7 +33,7 @@ function RetrogradeCell({ point }: { point: TablePoint }) {
         <abbr
           title={t("natalChart.positions.retrograde")}
           aria-label={t("natalChart.positions.retrograde")}
-          className="font-semibold text-[#f2a65a] no-underline"
+          className="font-semibold text-vermilion no-underline"
         >
           {t("natalChart.positions.retrogradeShort")}
         </abbr>
@@ -51,7 +51,7 @@ export function PlanetsTable({ chart }: PlanetsTableProps) {
   return (
     <div className="space-y-3">
       <div className="overflow-x-auto">
-        <table className="ds-table min-w-[480px]">
+        <table className="ds-table atlas-positions min-w-[480px]">
           <thead>
             <tr>
               <HelpBubble helpKey="terms.body"><th>{t("tables.planets.body")}</th></HelpBubble>

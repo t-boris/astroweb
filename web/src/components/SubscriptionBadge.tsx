@@ -9,7 +9,7 @@ export function SubscriptionSparkle({ subscription }: { subscription: ProfileSub
   const colour = SUBSCRIPTION_COLOURS[subscription.state];
   return (
     <span role="img" aria-label={text} title={text} className="inline-flex flex-none" data-subscription={subscription.state}>
-      <Sparkles className="h-3.5 w-3.5" style={{ color: colour, filter: `drop-shadow(0 0 4px ${colour})` }} aria-hidden="true" />
+      <Sparkles className="h-3.5 w-3.5" style={{ color: `color-mix(in srgb, ${colour} 40%, var(--foreground))` }} aria-hidden="true" />
     </span>
   );
 }
@@ -21,7 +21,7 @@ export function SubscriptionPill({ subscription }: { subscription: ProfileSubscr
   return (
     <p
       className="mt-1 truncate rounded-full border px-2 py-0.5 text-[10px] leading-4"
-      style={{ color: colour, borderColor: `${colour}59`, background: `${colour}14` }}
+      style={{ color: `color-mix(in srgb, ${colour} 40%, var(--foreground))`, borderColor: `${colour}59`, background: `${colour}14` }}
     >
       {text}
     </p>

@@ -157,10 +157,10 @@ export interface CalendarTone {
 
 /** DEC-025: green supportive, red challenging, gold intensifying. */
 export const NATURE_TONES: Readonly<Record<AspectNature, CalendarTone>> = {
-  harmonious: { solid: "bg-[#34d399]", border: "border-[#34d399]/40", soft: "bg-[#34d399]/[0.07]", text: "text-[#6ee7b7]" },
-  tense: { solid: "bg-[#fb7185]", border: "border-[#fb7185]/40", soft: "bg-[#fb7185]/[0.07]", text: "text-[#fda4af]" },
-  conjunction: { solid: "bg-[#e8c969]", border: "border-[#e8c969]/40", soft: "bg-[#e8c969]/[0.07]", text: "text-[#f2dd9a]" },
+  harmonious: { solid: "bg-[#34d399]", border: "border-[#34d399]/40", soft: "bg-[#34d399]/[0.07]", text: "text-emerald-800" },
+  tense: { solid: "bg-[#fb7185]", border: "border-[#fb7185]/40", soft: "bg-[#fb7185]/[0.07]", text: "text-rose-800" },
+  conjunction: { solid: "bg-[#e8c969]", border: "border-brass-ink/40", soft: "bg-brass/[0.07]", text: "text-brass-ink" },
 };
 
 /** The owner's events: sky blue, none of the three characters. */
-export const EVENT_TONE: CalendarTone = { solid: "bg-[#7dd3fc]", border: "border-[#7dd3fc]/45", soft: "bg-[#7dd3fc]/[0.08]", text: "text-[#bae6fd]" };
+export const EVENT_TONE: CalendarTone = { solid: "bg-[#7dd3fc]", border: "border-[#7dd3fc]/45", soft: "bg-[#7dd3fc]/[0.08]", text: "text-sky-800" };

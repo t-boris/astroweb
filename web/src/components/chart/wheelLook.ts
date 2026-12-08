@@ -23,22 +23,22 @@ export interface WheelLook {
 }
 
 export const PAGE_WHEEL_LOOK: WheelLook = {
-  discCenter: "#0f0f2e",
-  discEdge: "#070714",
+  discCenter: "#102e32",
+  discEdge: "#123235",
   sectorStrokeOpacity: 0.3,
   sectorStrokeWidth: 1,
-  outerRingStroke: "rgba(255,255,255,0.15)",
+  outerRingStroke: "rgba(192,214,194,0.5)",
   outerRingWidth: 1.5,
   houseRingFill: "rgba(255,255,255,0.03)",
   houseRingStroke: "rgba(255,255,255,0.14)",
-  cuspStroke: "rgba(255, 255, 255, 0.22)",
+  cuspStroke: "rgba(192,214,194,0.45)",
   cuspWidth: 1,
   innerCircleStroke: "rgba(255,255,255,0.3)",
 };
 
 export const IMAGE_WHEEL_LOOK: WheelLook = {
-  discCenter: "#323d72",
-  discEdge: "#252e5e",
+  discCenter: "#395c60",
+  discEdge: "#27484d",
   sectorStrokeOpacity: 0.85,
   sectorStrokeWidth: 1.5,
   outerRingStroke: "rgba(255,255,255,0.55)",

@@ -110,22 +110,22 @@ function goalAccentClasses(goal: DestinationGoal, active: boolean): string {
   }
   switch (goal) {
     case "public-role":
-      return "border-[#e8c969]/70 bg-[#e8c969]/12 text-foreground shadow-[0_0_24px_-12px_rgba(232,201,105,0.65)]";
+      return "border-brass-ink/70 bg-brass/12 text-foreground shadow-[0_0_24px_-12px_rgba(232,201,105,0.65)]";
     case "partnership":
       return "border-[#f48fb1]/70 bg-[#f48fb1]/12 text-foreground shadow-[0_0_24px_-12px_rgba(244,143,177,0.65)]";
     case "home-family":
-      return "border-[#8fb6ff]/70 bg-[#8fb6ff]/12 text-foreground shadow-[0_0_24px_-12px_rgba(143,182,255,0.65)]";
+      return "border-primary/70 bg-primary/12 text-foreground shadow-[0_0_24px_-12px_rgba(143,182,255,0.65)]";
   }
 }
 
 function goalRuleAccentText(goal: DestinationGoal): string {
   switch (goal) {
     case "public-role":
-      return "text-[#f2dd9a]";
+      return "text-brass-ink";
     case "partnership":
-      return "text-[#f8b4cb]";
+      return "text-rose-800";
     case "home-family":
-      return "text-[#8fb6ff]";
+      return "text-primary";
   }
 }
 
@@ -598,7 +598,7 @@ export function GlobalDestinationMapView({
       <section className="ds-card space-y-4 p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-[#8fb6ff]">
+            <div className="flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-primary">
               <Globe2 className="size-3.5" aria-hidden="true" />
               <span>{t("destinationMap.eyebrow")}</span>
             </div>
@@ -613,14 +613,14 @@ export function GlobalDestinationMapView({
           {/* Illustrative Demo toggle */}
           <div className="flex flex-wrap items-center gap-2">
             {isDemo ? (
-              <div className="flex flex-wrap items-center gap-2 rounded-full border border-[#e8c969]/50 bg-[#e8c969]/12 px-3 py-1.5 text-xs">
-                <span className="font-medium text-[#f5df96]">
+              <div className="flex flex-wrap items-center gap-2 rounded-full border border-brass-ink/50 bg-brass/12 px-3 py-1.5 text-xs">
+                <span className="font-medium text-brass-ink">
                   {t("destinationMap.demo.activeBadge")}
                 </span>
                 <button
                   type="button"
                   onClick={() => handleToggleDemo(false)}
-                  className="rounded-full border border-[#e8c969]/50 bg-background/60 px-2.5 py-0.5 font-medium text-foreground transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="rounded-full border border-brass-ink/50 bg-background/60 px-2.5 py-0.5 font-medium text-foreground transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   {t("destinationMap.demo.backToProfile", {
                     name: profile.name,
@@ -633,7 +633,7 @@ export function GlobalDestinationMapView({
                 variant="outline"
                 size="sm"
                 onClick={() => handleToggleDemo(true)}
-                className="rounded-full border-[#e8c969]/45 bg-[#e8c969]/8 text-xs text-[#f2dd9a] hover:border-[#e8c969] hover:bg-[#e8c969]/15"
+                className="rounded-full border-brass-ink/45 bg-brass/8 text-xs text-brass-ink hover:border-brass-ink hover:bg-brass/15"
               >
                 <Sparkles className="size-3.5" aria-hidden="true" />
                 <span>{t("destinationMap.demo.tryButton")}</span>
@@ -667,7 +667,7 @@ export function GlobalDestinationMapView({
                     className={cn(
                       "min-h-8 rounded-full px-3.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                       active
-                        ? "bg-primary/20 text-[#8fb6ff] ring-1 ring-primary/60"
+                        ? "bg-primary/20 text-primary ring-1 ring-primary/60"
                         : "text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -686,7 +686,7 @@ export function GlobalDestinationMapView({
                 htmlFor={yearSelectId}
                 className="flex items-center gap-1.5 text-xs text-muted-foreground"
               >
-                <Calendar className="size-3.5 text-[#8fb6ff]" aria-hidden="true" />
+                <Calendar className="size-3.5 text-primary" aria-hidden="true" />
                 <span>{t("destinationMap.birthdayYear.label")}</span>
               </Label>
               <div className="inline-flex items-center gap-1">
@@ -792,7 +792,7 @@ export function GlobalDestinationMapView({
           role="status"
           aria-live="polite"
         >
-          <Loader2 className="size-4 animate-spin text-[#8fb6ff]" aria-hidden="true" />
+          <Loader2 className="size-4 animate-spin text-primary" aria-hidden="true" />
           <span>{t("destinationMap.loading")}</span>
         </div>
       )}
@@ -820,7 +820,7 @@ export function GlobalDestinationMapView({
         <section className="ds-card space-y-4 border-amber-400/35 p-6">
           <div className="flex items-start gap-3">
             <Clock
-              className="mt-0.5 size-5 shrink-0 text-amber-300"
+              className="mt-0.5 size-5 shrink-0 text-amber-800"
               aria-hidden="true"
             />
             <div className="space-y-1.5">
@@ -878,7 +878,7 @@ export function GlobalDestinationMapView({
               variant="outline"
               size="sm"
               onClick={() => handleToggleDemo(true)}
-              className="h-9 border-[#e8c969]/45 text-[#f2dd9a] hover:bg-[#e8c969]/15"
+              className="h-9 border-brass-ink/45 text-brass-ink hover:bg-brass/15"
             >
               <Sparkles className="size-3.5" aria-hidden="true" />
               <span>{t("destinationMap.demo.tryButton")}</span>
@@ -901,7 +901,7 @@ export function GlobalDestinationMapView({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <HelpBubble helpKey="destinationMap.birthTimeUncertainty">
-                  <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#8fb6ff]">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
                     <Clock className="size-3.5" aria-hidden="true" />
                     <span>{t("destinationMap.uncertainty.heading")}</span>
                   </span>
@@ -910,7 +910,7 @@ export function GlobalDestinationMapView({
                 {!isDemo &&
                   data.profileEstimatedHalfMinutes !== null &&
                   data.profileEstimatedHalfMinutes > 0 && (
-                    <span className="rounded-full border border-amber-400/40 bg-amber-500/12 px-2.5 py-0.5 text-[11px] font-medium text-amber-200">
+                    <span className="rounded-full border border-amber-400/40 bg-amber-500/12 px-2.5 py-0.5 text-[11px] font-medium text-amber-800">
                       {t("destinationMap.uncertainty.recoveredBadge", {
                         minutes: data.profileEstimatedHalfMinutes,
                       })}
@@ -957,7 +957,7 @@ export function GlobalDestinationMapView({
                       className={cn(
                         "min-h-7 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                         activeHalfMinutes === null
-                          ? "border-primary bg-primary/20 text-[#8fb6ff]"
+                          ? "border-primary bg-primary/20 text-primary"
                           : "border-border/50 text-muted-foreground hover:border-primary/60 hover:text-foreground",
                       )}
                     >
@@ -972,7 +972,7 @@ export function GlobalDestinationMapView({
                         className={cn(
                           "min-h-7 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                           activeHalfMinutes === mins
-                            ? "border-primary bg-primary/20 text-[#8fb6ff]"
+                            ? "border-primary bg-primary/20 text-primary"
                             : "border-border/50 text-muted-foreground hover:border-primary/60 hover:text-foreground",
                         )}
                       >
@@ -1020,7 +1020,7 @@ export function GlobalDestinationMapView({
                 type="button"
                 aria-expanded={showCustomWindowRow || data.profileTimeUnknown}
                 onClick={() => setShowCustomWindowRow((v) => !v)}
-                className="ml-auto text-xs font-medium text-[#8fb6ff] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="ml-auto text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 {showCustomWindowRow
                   ? t("destinationMap.uncertainty.hideClockWindow")
@@ -1167,7 +1167,7 @@ export function GlobalDestinationMapView({
                               {formatCityLabel(city, lang)}
                             </span>
                             {city.iata && (
-                              <span className="ml-2 rounded border border-border/60 px-1 py-0.5 font-mono text-[10px] text-[#8fb6ff]">
+                              <span className="ml-2 rounded border border-border/60 px-1 py-0.5 font-mono text-[10px] text-primary">
                                 {city.iata}
                               </span>
                             )}
@@ -1181,11 +1181,11 @@ export function GlobalDestinationMapView({
                                 className={cn(
                                   "rounded-full border px-2 py-0.5 text-[10px] font-medium",
                                   result.band === "inner" &&
-                                    "border-[#e8c969]/50 bg-[#e8c969]/15 text-[#f5df96]",
+                                    "border-brass-ink/50 bg-brass/15 text-brass-ink",
                                   result.band === "outer" &&
-                                    "border-[#8fb6ff]/45 bg-[#8fb6ff]/15 text-[#bfd7ff]",
+                                    "border-primary/45 bg-primary/15 text-primary",
                                   result.band === "outside" &&
-                                    "border-rose-400/40 bg-rose-500/10 text-rose-200",
+                                    "border-rose-400/40 bg-rose-500/10 text-rose-800",
                                 )}
                               >
                                 {t(`destinationMap.bandsShort.${result.band}`)}
@@ -1236,7 +1236,7 @@ export function GlobalDestinationMapView({
               />
             ) : (
               <div className="ds-card flex flex-col items-center justify-center gap-2 p-8 text-center text-sm text-muted-foreground">
-                <Compass className="size-6 text-[#8fb6ff]" aria-hidden="true" />
+                <Compass className="size-6 text-primary" aria-hidden="true" />
                 <p>{t("destinationMap.card.emptySelection")}</p>
               </div>
             )}
@@ -1318,7 +1318,7 @@ export function GlobalDestinationMapView({
                 className={cn(
                   "min-h-7 rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                   selectedRegion === "all"
-                    ? "border-primary bg-primary/20 text-[#8fb6ff]"
+                    ? "border-primary bg-primary/20 text-primary"
                     : "border-border/50 text-muted-foreground hover:border-primary/60 hover:text-foreground",
                 )}
               >
@@ -1337,7 +1337,7 @@ export function GlobalDestinationMapView({
                     className={cn(
                       "min-h-7 rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                       active
-                        ? "border-primary bg-primary/20 text-[#8fb6ff]"
+                        ? "border-primary bg-primary/20 text-primary"
                         : "border-border/50 text-muted-foreground hover:border-primary/60 hover:text-foreground",
                       count === 0 && !active && "opacity-60",
                     )}
@@ -1412,7 +1412,7 @@ export function GlobalDestinationMapView({
                                 {country}
                               </span>
                               {city.iata && (
-                                <span className="rounded border border-border/50 px-1 py-0.5 font-mono text-[10px] text-[#8fb6ff]">
+                                <span className="rounded border border-border/50 px-1 py-0.5 font-mono text-[10px] text-primary">
                                   {city.iata}
                                 </span>
                               )}
@@ -1430,10 +1430,10 @@ export function GlobalDestinationMapView({
                               className={cn(
                                 "rounded-full border px-2 py-0.5 text-[10px] font-medium",
                                 city.band === "inner"
-                                  ? "border-[#e8c969]/50 bg-[#e8c969]/15 text-[#f5df96]"
+                                  ? "border-brass-ink/50 bg-brass/15 text-brass-ink"
                                   : city.band === "outer"
-                                    ? "border-[#8fb6ff]/45 bg-[#8fb6ff]/15 text-[#bfd7ff]"
-                                    : "border-amber-400/40 bg-amber-500/12 text-amber-200",
+                                    ? "border-primary/45 bg-primary/15 text-primary"
+                                    : "border-amber-400/40 bg-amber-500/12 text-amber-800",
                               )}
                             >
                               {t(`destinationMap.bandsShort.${city.band}`)}
@@ -1448,8 +1448,8 @@ export function GlobalDestinationMapView({
                               className={cn(
                                 "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium",
                                 city.matchingZoneStability === "all"
-                                  ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
-                                  : "border-amber-400/40 bg-amber-500/15 text-amber-200",
+                                  ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-800"
+                                  : "border-amber-400/40 bg-amber-500/15 text-amber-800",
                               )}
                             >
                               <ShieldCheck
@@ -1476,7 +1476,7 @@ export function GlobalDestinationMapView({
                             data.nominalCalculationUtc && (
                               <span className="inline-flex items-center gap-1">
                                 <Calendar
-                                  className="size-3 text-[#8fb6ff]"
+                                  className="size-3 text-primary"
                                   aria-hidden="true"
                                 />
                                 <span>

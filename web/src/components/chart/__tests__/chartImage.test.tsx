@@ -93,9 +93,9 @@ describe("footer of the images: a small caption and the link, nothing else", () 
     }
   });
 
-  it("says what each picture is and that it comes from NatalMystic", () => {
-    expect(IMAGE_CAPTIONS.wheel).toMatch(/^Natal chart wheel\b.*NatalMystic/);
-    expect(IMAGE_CAPTIONS.matrix).toMatch(/^Natal chart aspect matrix\b.*NatalMystic/);
+  it("says what each picture is and that it comes from Natal Mystic", () => {
+    expect(IMAGE_CAPTIONS.wheel).toMatch(/^Natal chart wheel\b.*Natal Mystic/);
+    expect(IMAGE_CAPTIONS.matrix).toMatch(/^Natal chart aspect matrix\b.*Natal Mystic/);
   });
 
   it("keeps the footer small next to the chart", () => {

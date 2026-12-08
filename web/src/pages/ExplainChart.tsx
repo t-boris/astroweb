@@ -205,7 +205,6 @@ export default function ExplainChart() {
   return (
     <div className="relative z-10 mx-auto max-w-3xl space-y-6">
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
-        <div className="mb-2 text-xs uppercase tracking-[0.28em] text-[#8fb6ff]">✦ {t("explainChart.title")}</div>
         <h1 className="mb-3 font-serif text-4xl text-foreground">{t("explainChart.title")}</h1>
         <p className="text-muted-foreground">{t("explainChart.intro")}</p>
       </motion.div>

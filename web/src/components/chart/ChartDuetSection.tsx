@@ -565,7 +565,7 @@ export function ChartDuetSection({
     <section
       data-duet-section
       aria-label={t("chartMusic.duet.title", "Duet of Two Charts")}
-      className="space-y-5 rounded-xl border border-border/60 bg-background/40 p-4 sm:p-5"
+      className="atlas-instrument space-y-5 p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-[min(100%,16rem)] flex-1 space-y-1">

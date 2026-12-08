@@ -138,7 +138,7 @@ describe("route helpers", () => {
 });
 
 describe("static shell generation (DEC-008)", () => {
-  const base = '<!doctype html><html lang="en" class="dark"><head><title>AstroWeb</title></head><body></body></html>';
+  const base = '<!doctype html><html lang="en" class="dark"><head><title>Natal Mystic</title></head><body></body></html>';
 
   it("replaces the title and html lang and injects the route tags", () => {
     const ru = PUBLIC_ROUTES.find((r) => r.path === "/ru/privacy")!;
@@ -146,7 +146,7 @@ describe("static shell generation (DEC-008)", () => {
     expect(html).toContain('<html lang="ru" class="dark">');
     expect(html).toContain(`<title>${ru.title}</title>`);
     expect(html).toContain('rel="canonical" href="https://natalmystic.com/ru/privacy"');
-    expect(html).not.toContain("<title>AstroWeb</title>");
+    expect(html).not.toContain("<title>Natal Mystic</title>");
   });
 
   it("adds the Search Console verification tag only when a token is given", () => {

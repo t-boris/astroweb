@@ -145,7 +145,9 @@ export default function ChartTooltip({
     const svg = svgRef.current;
     if (!svg) return;
 
-    const frameId = requestAnimationFrame(() => {
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
       const ctm = svg.getScreenCTM();
       if (!ctm) return;
 
@@ -175,7 +177,9 @@ export default function ChartTooltip({
       });
     });
 
-    return () => cancelAnimationFrame(frameId);
+    return () => {
+      cancelled = true;
+    };
   }, [anchor, svgRef]);
 
   if (!position) return null;

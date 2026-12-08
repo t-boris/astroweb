@@ -2,7 +2,7 @@
 type: feature
 id: birth-sky-to-natal-wheel
 title: Birth sky to natal wheel
-status: ready
+status: implementing
 owner: Boris Tsekinovsky
 created: 2026-12-07
 provenance: Created by an AI agent through MarkView from Выбрано владельцем в чате. Идея №1 «Небо в минуту, когда вы родились».
@@ -16,7 +16,7 @@ understanding:
   Notifications: n/a
   Security: known
   Analytics: n/a
-  Dependencies: partial
+  Dependencies: known
   Acceptance Criteria: known
 schema: 1
 related: natal-chart-parity-and-verification
@@ -33,6 +33,7 @@ understanding_notes:
   Dependencies: В проекте есть натальный круг и расчёт планет через Swiss Ephemeris. Вид местного неба в проверенном коде не найден. [ephemeris.ts](/Users/boris/github.com/astroweb/functions/src/astro/ephemeris.ts:26)
   Acceptance Criteria: REQ-001 покрывает начальный вид, переход, узнаваемость планеты, возврат по ASC и случай неизвестного времени. В Whole Sign действующий круг уже рисует ASC по его собственной долготе. [Инвентарь круга](/Users/boris/github.com/astroweb/docs/verification/natal-chart-wheel-inventory.md:27)
 questions_left: 0
+issues: [55]
 ---
 
 # Birth sky to natal wheel

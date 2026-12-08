@@ -1,5 +1,7 @@
 import { useEffect, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
+import { Compass } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { signLabel } from "@/lib/signs";
 import {
   CHART_LAYOUT,
@@ -22,20 +24,31 @@ export interface TooltipTarget {
   retrograde: boolean;
 }
 
-interface ChartTooltipProps {
+export interface ChartTooltipContentProps {
+  target: TooltipTarget;
+  aspects: SharedAspect[];
+  /** When provided and target is ASC, renders the "Show in sky" button (DEC-002, REQ-001). */
+  onShowInSky?: () => void;
+}
+
+export interface ChartTooltipProps {
   target: TooltipTarget;
   /** The aspects of the target that are drawn on the wheel (the filters apply). */
   aspects: SharedAspect[];
   /** Where the target is drawn, in SVG coordinates. */
   anchor: Point2D;
   svgRef: RefObject<SVGSVGElement | null>;
+  /** When provided and target is ASC, renders the "Show in sky" button (DEC-002, REQ-001). */
+  onShowInSky?: () => void;
+  onPointerEnter?: () => void;
+  onPointerLeave?: () => void;
 }
 
 /** The longest aspect list the tooltip shows; the rest is summarised. */
 const MAX_ASPECT_ROWS = 12;
 
 /** What the tooltip says about a point or angle: position, house, retrograde and its drawn aspects. */
-export function ChartTooltipContent({ target, aspects }: { target: TooltipTarget; aspects: SharedAspect[] }) {
+export function ChartTooltipContent({ target, aspects, onShowInSky }: ChartTooltipContentProps) {
   const { t } = useTranslation();
   const { sign } = splitLongitude(target.lon);
   const shown = [...aspects].sort((a, b) => a.orb - b.orb).slice(0, MAX_ASPECT_ROWS);
@@ -89,46 +102,94 @@ export function ChartTooltipContent({ target, aspects }: { target: TooltipTarget
           )}
         </div>
       )}
+
+      {/* Direct ASC -> Birth sky launch action (DEC-002, REQ-001) */}
+      {target.id === "ASC" && onShowInSky && (
+        <div className="mt-2.5 border-t border-white/10 pt-2">
+          <button
+            type="button"
+            data-show-in-sky="true"
+            onClick={(event) => {
+              event.stopPropagation();
+              onShowInSky();
+            }}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-amber-300/35 bg-amber-400/15 px-2.5 py-1.5 text-xs font-medium text-amber-100 transition-colors hover:border-amber-200/60 hover:bg-amber-400/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8fb6ff]"
+          >
+            <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{t("natalWheel.tooltip.showInSky")}</span>
+          </button>
+        </div>
+      )}
     </>
   );
 }
 
-export default function ChartTooltip({ target, aspects, anchor, svgRef }: ChartTooltipProps) {
+export default function ChartTooltip({
+  target,
+  aspects,
+  anchor,
+  svgRef,
+  onShowInSky,
+  onPointerEnter,
+  onPointerLeave,
+}: ChartTooltipProps) {
   const [position, setPosition] = useState<{
     left: number;
     top: number;
     alignRight: boolean;
   } | null>(null);
 
+  const interactive = target.id === "ASC" && Boolean(onShowInSky);
+
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
 
-    const ctm = svg.getScreenCTM();
-    if (!ctm) return;
+    const frameId = requestAnimationFrame(() => {
+      const ctm = svg.getScreenCTM();
+      if (!ctm) return;
 
-    // Convert SVG coordinates to screen coordinates
-    const pt = svg.createSVGPoint();
-    pt.x = anchor.x;
-    pt.y = anchor.y;
-    const screenPt = pt.matrixTransform(ctm);
+      // Convert SVG coordinates to screen coordinates
+      const pt = svg.createSVGPoint();
+      pt.x = anchor.x;
+      pt.y = anchor.y;
+      const screenPt = pt.matrixTransform(ctm);
 
-    // Get SVG bounding rect for relative positioning
-    const svgRect = svg.getBoundingClientRect();
+      // Get SVG bounding rect for relative positioning
+      const svgRect = svg.getBoundingClientRect();
 
-    setPosition({
-      left: screenPt.x - svgRect.left,
-      top: screenPt.y - svgRect.top,
-      // Right half of the chart: open the tooltip towards the left
-      alignRight: anchor.x > CHART_LAYOUT.cx,
+      const rawLeft = screenPt.x - svgRect.left;
+      const rawTop = screenPt.y - svgRect.top;
+      const left = svgRect.width > 0 ? Math.min(Math.max(rawLeft, 0), svgRect.width) : rawLeft;
+      const topMargin = Math.min(48, svgRect.height / 2);
+      const top =
+        svgRect.height > 0
+          ? Math.min(Math.max(rawTop, topMargin), Math.max(topMargin, svgRect.height - topMargin))
+          : rawTop;
+
+      setPosition({
+        left,
+        top,
+        // Right half of the chart: open the tooltip towards the left (left-side ASC opens to the right)
+        alignRight: anchor.x > CHART_LAYOUT.cx,
+      });
     });
+
+    return () => cancelAnimationFrame(frameId);
   }, [anchor, svgRef]);
 
   if (!position) return null;
 
   return (
     <div
-      className="pointer-events-none absolute z-10 max-w-[240px] rounded-lg border border-white/10 bg-black/80 p-3 text-sm text-white backdrop-blur-sm"
+      data-chart-tooltip="true"
+      data-tooltip-target={target.id}
+      onPointerEnter={interactive ? onPointerEnter : undefined}
+      onPointerLeave={interactive ? onPointerLeave : undefined}
+      className={cn(
+        "absolute z-10 max-w-[240px] rounded-lg border border-white/10 bg-black/80 p-3 text-sm text-white backdrop-blur-sm",
+        interactive ? "pointer-events-auto shadow-lg" : "pointer-events-none",
+      )}
       style={{
         left: position.left,
         top: position.top,
@@ -137,7 +198,11 @@ export default function ChartTooltip({ target, aspects, anchor, svgRef }: ChartT
           : "translate(12px, -50%)",
       }}
     >
-      <ChartTooltipContent target={target} aspects={aspects} />
+      <ChartTooltipContent
+        target={target}
+        aspects={aspects}
+        onShowInSky={interactive ? onShowInSky : undefined}
+      />
     </div>
   );
 }

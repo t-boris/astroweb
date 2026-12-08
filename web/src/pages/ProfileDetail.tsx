@@ -137,6 +137,11 @@ export default function ProfileDetail() {
   const [chartLoading, setChartLoading] = useState(true);
   const [chartError, setChartError] = useState<string | null>(null);
   const [chartRetryCount, setChartRetryCount] = useState(0);
+  const [birthChartData, setBirthChartData] = useState<ChartResult | null>(null);
+  const [birthChartLoading, setBirthChartLoading] = useState(false);
+  const [birthChartError, setBirthChartError] = useState<string | null>(null);
+  const [birthChartRetryCount, setBirthChartRetryCount] = useState(0);
+  const birthChartProfileIdRef = useRef<string | null>(null);
   const [houseSystem, setHouseSystem] = useState<HouseSystem>(DEFAULT_HOUSE_SYSTEM);
   const [relocationEnabled, setRelocationEnabled] = useState(false);
   const [relocationPlace, setRelocationPlace] = useState("");
@@ -326,6 +331,47 @@ export default function ProfileDetail() {
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile, id, deviceId, chartRetryCount, relocationEnabled, relocationLat, relocationLng, houseSystem]);
+
+  // Fetch the birthplace chart in relocation mode so the Birth Sky flow always renders the real
+  // sky at the birthplace without altering active relocation mode or coordinates (DEC-003).
+  const hasActiveRelocation =
+    relocationEnabled && relocationLat !== null && relocationLng !== null;
+  useEffect(() => {
+    if (!profile || !id || profile.timeUnknown || !hasActiveRelocation) {
+      birthChartProfileIdRef.current = null;
+      setBirthChartData(null);
+      setBirthChartLoading(false);
+      setBirthChartError(null);
+      return;
+    }
+
+    if (birthChartProfileIdRef.current !== id) {
+      birthChartProfileIdRef.current = id;
+      setBirthChartData(null);
+    }
+
+    let cancelled = false;
+
+    const fetchBirthChart = async () => {
+      setBirthChartLoading(true);
+      setBirthChartError(null);
+      try {
+        const { chart } = await getChart(id, deviceId, houseSystem, null);
+        if (!cancelled) setBirthChartData(chart);
+      } catch {
+        if (!cancelled) setBirthChartError(t("errors.chartLoadFailed"));
+      } finally {
+        if (!cancelled) setBirthChartLoading(false);
+      }
+    };
+
+    void fetchBirthChart();
+
+    return () => {
+      cancelled = true;
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile, id, deviceId, houseSystem, hasActiveRelocation, birthChartRetryCount]);
 
   useEffect(() => {
     if (!id || !profile) return;
@@ -632,7 +678,21 @@ export default function ProfileDetail() {
               <div className="grid items-start gap-5 lg:grid-cols-[1.25fr_0.85fr]">
                 <Card className="ds-card">
                   <CardContent className="pt-6">
-                    <NatalChart chart={chartData} allowImageDownload />
+                    <NatalChart
+                      chart={chartData}
+                      allowImageDownload
+                      birthSky={{
+                        available: !profile.timeUnknown,
+                        birthChart: chartRelocated ? birthChartData : chartData,
+                        loading: chartRelocated ? birthChartLoading : false,
+                        error: chartRelocated ? birthChartError : null,
+                        onRetry: chartRelocated ? () => setBirthChartRetryCount((c) => c + 1) : undefined,
+                        birthPlaceName: profile.birthPlace,
+                        birthDate: profile.birthDate,
+                        birthTime: profile.birthTime,
+                        relocatedFrom: chartRelocated ? (relocationPlace || t("profile.detail.relocationMode")) : null,
+                      }}
+                    />
                   </CardContent>
                 </Card>
                 <div className="space-y-5">

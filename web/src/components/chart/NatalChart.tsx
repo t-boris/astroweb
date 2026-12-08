@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Maximize2 } from "lucide-react";
+import { Compass, Maximize2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   CHART_LAYOUT,
@@ -9,6 +9,8 @@ import {
   buildSingleChartScore,
   eclipticToSvgAngle,
   getPlaybackVisualState,
+  isBirthSkyAvailable,
+  isTimeEstimated,
   polarToCartesian,
   angleEntries,
   connectedIds,
@@ -31,15 +33,26 @@ import ChartMusicBar from "./ChartMusicBar";
 import AspectFilters from "./AspectFilters";
 import { ImageDownloadButton } from "./image/ImageDownloadButton";
 import { buildWheelImage } from "./image/buildImages";
+import BirthSkyFlow from "./BirthSkyFlow";
+import type { BirthSkyInitialFocus, NatalChartBirthSkyConfig } from "./birthSkyTypes";
 import type { ChartResult } from "@/types";
 
 interface NatalChartProps {
   chart: ChartResult;
   /** Offers the download of the wheel image (the profile page); other places show the wheel only. */
   allowImageDownload?: boolean;
+  /**
+   * Birth-sky flow configuration from ProfileDetail (handling birthplace chart in relocation mode
+   * and hiding the feature when birth time is unknown). When omitted, standalone wheels enable
+   * birth sky automatically whenever `isBirthSkyAvailable(chart)` is true; pass `false` to disable.
+   */
+  birthSky?: NatalChartBirthSkyConfig | false;
 }
 
-export default function NatalChart({ chart, allowImageDownload = false }: NatalChartProps) {
+const ANGLE_IDS = new Set(["ASC", "DSC", "MC", "IC"]);
+const TOOLTIP_HOVER_LEAVE_DELAY_MS = 120;
+
+export default function NatalChart({ chart, allowImageDownload = false, birthSky }: NatalChartProps) {
   const { t, i18n } = useTranslation();
   const { cx, cy, planetRadius, houseInner } = CHART_LAYOUT;
 
@@ -54,6 +67,88 @@ export default function NatalChart({ chart, allowImageDownload = false }: NatalC
   const { activeFilters, onToggle, onShowAll, onReset } = useAspectFilters();
   const [showSymbols, setShowSymbols] = useState(true);
   const [revealed, setRevealed] = useState(false);
+
+  // Birth-sky availability and birthplace metadata (never mounted while closed so the wheel keeps one role="img").
+  const birthSkyConfig = birthSky && typeof birthSky === "object" ? birthSky : null;
+  const birthSkyAvailable =
+    birthSky === false
+      ? false
+      : birthSkyConfig
+        ? birthSkyConfig.available && !isTimeEstimated(chart)
+        : isBirthSkyAvailable(chart);
+  const effectiveBirthChart = birthSkyConfig ? birthSkyConfig.birthChart : chart;
+  const birthSkyLoading = birthSkyConfig ? Boolean(birthSkyConfig.loading) : false;
+  const birthSkyError = birthSkyConfig ? (birthSkyConfig.error ?? null) : null;
+  const birthSkyOnRetry = birthSkyConfig ? birthSkyConfig.onRetry : undefined;
+  const birthPlaceName = birthSkyConfig ? (birthSkyConfig.birthPlaceName ?? null) : null;
+  const birthDate = birthSkyConfig ? (birthSkyConfig.birthDate ?? null) : null;
+  const birthTime = birthSkyConfig ? (birthSkyConfig.birthTime ?? null) : null;
+  const relocatedFrom = birthSkyConfig ? (birthSkyConfig.relocatedFrom ?? null) : null;
+
+  const [birthSkyOpen, setBirthSkyOpen] = useState(false);
+  const [birthSkyFocus, setBirthSkyFocus] = useState<BirthSkyInitialFocus>("overview");
+  const [birthSkyFocusReq, setBirthSkyFocusReq] = useState(0);
+  const showBirthSky = birthSkyOpen && birthSkyAvailable;
+
+  // Smooth desktop hover transition across the 12px gap between ASC and its interactive tooltip.
+  const hoveredIdRef = useRef<string | null>(null);
+  const tooltipHoveredRef = useRef(false);
+  const hoverLeaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const updateHoveredId = useCallback((id: string | null) => {
+    hoveredIdRef.current = id;
+    setHoveredId(id);
+  }, []);
+
+  const clearHoverLeaveTimer = useCallback(() => {
+    if (hoverLeaveTimerRef.current !== null) {
+      clearTimeout(hoverLeaveTimerRef.current);
+      hoverLeaveTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      clearHoverLeaveTimer();
+    };
+  }, [clearHoverLeaveTimer]);
+
+  const handleWheelHover = useCallback(
+    (id: string | null) => {
+      clearHoverLeaveTimer();
+      if (id !== null) {
+        updateHoveredId(id);
+        return;
+      }
+      if (hoveredIdRef.current === "ASC" && birthSkyAvailable) {
+        hoverLeaveTimerRef.current = setTimeout(() => {
+          hoverLeaveTimerRef.current = null;
+          if (!tooltipHoveredRef.current) {
+            updateHoveredId(null);
+          }
+        }, TOOLTIP_HOVER_LEAVE_DELAY_MS);
+        return;
+      }
+      updateHoveredId(null);
+    },
+    [clearHoverLeaveTimer, birthSkyAvailable, updateHoveredId],
+  );
+
+  const handleTooltipPointerEnter = useCallback(() => {
+    tooltipHoveredRef.current = true;
+    clearHoverLeaveTimer();
+  }, [clearHoverLeaveTimer]);
+
+  const handleTooltipPointerLeave = useCallback(() => {
+    tooltipHoveredRef.current = false;
+    clearHoverLeaveTimer();
+    hoverLeaveTimerRef.current = setTimeout(() => {
+      hoverLeaveTimerRef.current = null;
+      if (!tooltipHoveredRef.current) {
+        updateHoveredId(null);
+      }
+    }, TOOLTIP_HOVER_LEAVE_DELAY_MS);
+  }, [clearHoverLeaveTimer, updateHoveredId]);
 
   // Musical playback state (controller is created lazily in browser interactions to stay SSR-safe).
   const [scale, setScale] = useState<MusicalScaleId>(DEFAULT_MUSIC_SETTINGS.scale);
@@ -155,6 +250,43 @@ export default function NatalChart({ chart, allowImageDownload = false }: NatalC
     controllerRef.current?.stop();
   }, []);
 
+  const handleOpenBirthSky = useCallback(() => {
+    clearHoverLeaveTimer();
+    tooltipHoveredRef.current = false;
+    setMaximized(false);
+    updateHoveredId(null);
+    setBirthSkyFocus("overview");
+    setBirthSkyOpen(true);
+    controllerRef.current?.stop();
+  }, [clearHoverLeaveTimer, updateHoveredId]);
+
+  const handleShowInSky = useCallback(() => {
+    clearHoverLeaveTimer();
+    tooltipHoveredRef.current = false;
+    setMaximized(false);
+    updateHoveredId(null);
+    setSelectedId(null);
+    setBirthSkyFocus("asc");
+    setBirthSkyFocusReq((n) => n + 1);
+    setBirthSkyOpen(true);
+    controllerRef.current?.stop();
+  }, [clearHoverLeaveTimer, updateHoveredId]);
+
+  const handleExitBirthSky = useCallback(
+    (lastSelectedId: string | null) => {
+      clearHoverLeaveTimer();
+      tooltipHoveredRef.current = false;
+      setBirthSkyOpen(false);
+      updateHoveredId(null);
+      if (!relocatedFrom && lastSelectedId) {
+        setSelectedId(lastSelectedId);
+      } else {
+        setSelectedId(null);
+      }
+    },
+    [clearHoverLeaveTimer, relocatedFrom, updateHoveredId],
+  );
+
   const musicOverlay = useMemo<WheelMusicOverlayData | null>(() => {
     if (playback.status !== "playing" && playback.status !== "paused") return null;
     const visual = getPlaybackVisualState(musicScore, playback.currentTimeSec, "A");
@@ -199,7 +331,7 @@ export default function NatalChart({ chart, allowImageDownload = false }: NatalC
 
   // A pinned point stays until it is let go: a click anywhere else, or Escape. (A click on a point or axis keeps
   // its own rule: it pins that one, and a second click on the same one unpins it.)
-  const pinned = selectedId !== null;
+  const pinned = selectedId !== null && !showBirthSky;
   useEffect(() => {
     if (!pinned) return;
     const onClick = (event: MouseEvent) => {
@@ -216,84 +348,134 @@ export default function NatalChart({ chart, allowImageDownload = false }: NatalC
     };
   }, [pinned]);
 
+  const initialTrackedPlanetId =
+    !relocatedFrom && birthSkyFocus === "overview" && selectedId && !ANGLE_IDS.has(selectedId)
+      ? selectedId
+      : null;
+
   return (
     <div className="relative w-full">
-      {/* The wheel over the whole window: in the top right corner of the chart area, not of the centred wheel */}
-      <button
-        type="button"
-        onClick={() => setMaximized(true)}
-        aria-label={t("natalWheel.maximize")}
-        title={t("natalWheel.maximize")}
-        data-wheel-maximize
-        className="absolute right-0 top-0 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white/80 backdrop-blur-sm transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8fb6ff]"
-      >
-        <Maximize2 className="h-4 w-4" aria-hidden="true" />
-      </button>
-      <div className="relative mx-auto w-full max-w-[600px]">
-        <WheelStage
-          model={model}
-          showSymbols={showSymbols}
-          ariaLabel={t("natalWheel.ariaLabel")}
-          revealed={revealed}
-          focusId={focusId}
-          linked={linked}
-          onHover={setHoveredId}
-          onSelect={toggleSelected}
-          focus={focus}
-          aspects={visibleAspects}
-          svgRef={svgRef}
-          musicOverlay={musicOverlay}
-        />
-
-        <MaximizedWheel
-          open={maximized}
-          onClose={() => {
-            setMaximized(false);
-            // The wheel in the dialog is removed under the pointer, so its own "pointer left" never arrives.
-            setHoveredId(null);
-          }}
-          label={t("natalWheel.maximizedLabel")}
-          closeLabel={t("natalWheel.closeMaximized")}
+      {/* Birth sky launch button: top-left corner of the chart area, hidden when birth time is unknown */}
+      {birthSkyAvailable && !showBirthSky && (
+        <button
+          type="button"
+          onClick={handleOpenBirthSky}
+          aria-label={t("natalWheel.birthSky")}
+          title={t("natalWheel.birthSky")}
+          data-open-birth-sky="true"
+          className="absolute left-0 top-0 z-20 inline-flex items-center gap-1.5 rounded-full border border-amber-300/35 bg-black/45 px-3 py-1.5 text-xs font-medium text-amber-100 backdrop-blur-sm transition-colors hover:border-amber-200/60 hover:bg-amber-400/15 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8fb6ff]"
         >
-          <WheelStage
-            model={model}
+          <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{t("natalWheel.birthSky")}</span>
+        </button>
+      )}
+      {/* The wheel over the whole window: in the top right corner of the chart area, not of the centred wheel */}
+      {!showBirthSky && (
+        <button
+          type="button"
+          onClick={() => setMaximized(true)}
+          aria-label={t("natalWheel.maximize")}
+          title={t("natalWheel.maximize")}
+          data-wheel-maximize
+          className="absolute right-0 top-0 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white/80 backdrop-blur-sm transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8fb6ff]"
+        >
+          <Maximize2 className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
+      <div className="relative mx-auto w-full max-w-[600px]">
+        {showBirthSky ? (
+          <BirthSkyFlow
+            birthChart={effectiveBirthChart}
+            loading={birthSkyLoading}
+            error={birthSkyError}
+            onRetry={birthSkyOnRetry}
+            birthPlaceName={birthPlaceName}
+            birthDate={birthDate}
+            birthTime={birthTime}
+            relocatedFrom={relocatedFrom}
+            initialFocus={birthSkyFocus}
+            focusRequestId={birthSkyFocusReq}
+            initialTrackedPlanetId={initialTrackedPlanetId}
+            activeFilters={activeFilters}
             showSymbols={showSymbols}
-            ariaLabel={t("natalWheel.ariaLabel")}
-            focusId={focusId}
-            linked={linked}
-            onHover={setHoveredId}
-            onSelect={toggleSelected}
-            focus={focus}
-            aspects={visibleAspects}
-            svgRef={maximizedSvgRef}
-            style={{ width: MAXIMIZED_WHEEL_SIZE }}
-            musicOverlay={musicOverlay}
+            onExit={handleExitBirthSky}
           />
-        </MaximizedWheel>
+        ) : (
+          <>
+            <WheelStage
+              model={model}
+              showSymbols={showSymbols}
+              ariaLabel={t("natalWheel.ariaLabel")}
+              revealed={revealed}
+              focusId={focusId}
+              linked={linked}
+              onHover={handleWheelHover}
+              onSelect={toggleSelected}
+              focus={focus}
+              aspects={visibleAspects}
+              svgRef={svgRef}
+              musicOverlay={musicOverlay}
+              onShowInSky={birthSkyAvailable ? handleShowInSky : undefined}
+              onTooltipPointerEnter={handleTooltipPointerEnter}
+              onTooltipPointerLeave={handleTooltipPointerLeave}
+            />
 
-        {estimated && (
-          <p role="note" data-wheel-note="time-estimated" className="mt-3 text-center text-xs text-amber-200/80">
-            {t("natalWheel.timeEstimatedNote")}
-          </p>
+            <MaximizedWheel
+              open={maximized}
+              onClose={() => {
+                setMaximized(false);
+                // The wheel in the dialog is removed under the pointer, so its own "pointer left" never arrives.
+                clearHoverLeaveTimer();
+                tooltipHoveredRef.current = false;
+                updateHoveredId(null);
+              }}
+              label={t("natalWheel.maximizedLabel")}
+              closeLabel={t("natalWheel.closeMaximized")}
+            >
+              <WheelStage
+                model={model}
+                showSymbols={showSymbols}
+                ariaLabel={t("natalWheel.ariaLabel")}
+                focusId={focusId}
+                linked={linked}
+                onHover={handleWheelHover}
+                onSelect={toggleSelected}
+                focus={focus}
+                aspects={visibleAspects}
+                svgRef={maximizedSvgRef}
+                style={{ width: MAXIMIZED_WHEEL_SIZE }}
+                musicOverlay={musicOverlay}
+                onShowInSky={birthSkyAvailable ? handleShowInSky : undefined}
+                onTooltipPointerEnter={handleTooltipPointerEnter}
+                onTooltipPointerLeave={handleTooltipPointerLeave}
+              />
+            </MaximizedWheel>
+
+            {estimated && (
+              <p role="note" data-wheel-note="time-estimated" className="mt-3 text-center text-xs text-amber-200/80">
+                {t("natalWheel.timeEstimatedNote")}
+              </p>
+            )}
+
+            {/* Single-chart musical playback, scale & planet solo toolbar */}
+            <ChartMusicBar
+              status={playback.status}
+              currentTimeSec={playback.currentTimeSec}
+              durationSec={
+                playback.status === "idle"
+                  ? musicScore.durationSec
+                  : playback.durationSec || musicScore.durationSec
+              }
+              errorMessage={playback.errorMessage}
+              scale={scale}
+              soloPlanetId={soloPlanetId}
+              onPlayPause={handlePlayPause}
+              onStop={handleStop}
+              onSelectScale={setScale}
+              onSelectSolo={setSoloPlanetId}
+            />
+          </>
         )}
-
-        {/* Single-chart musical playback, scale & planet solo toolbar */}
-        <ChartMusicBar
-          status={playback.status}
-          currentTimeSec={playback.currentTimeSec}
-          durationSec={
-            playback.status === "idle"
-              ? musicScore.durationSec
-              : playback.durationSec || musicScore.durationSec
-          }
-          errorMessage={playback.errorMessage}
-          scale={scale}
-          soloPlanetId={soloPlanetId}
-          onPlayPause={handlePlayPause}
-          onStop={handleStop}
-          onSelectScale={setScale}
-          onSelectSolo={setSoloPlanetId}
-        />
 
         {/* Aspect type filter toggles */}
         <AspectFilters
@@ -319,7 +501,14 @@ export default function NatalChart({ chart, allowImageDownload = false }: NatalC
           {allowImageDownload && (
             <ImageDownloadButton
               kind="wheel"
-              build={() => buildWheelImage({ chart, activeFilters, showSymbols, i18n })}
+              build={() =>
+                buildWheelImage({
+                  chart: showBirthSky && effectiveBirthChart ? effectiveBirthChart : chart,
+                  activeFilters,
+                  showSymbols,
+                  i18n,
+                })
+              }
             />
           )}
         </div>

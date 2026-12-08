@@ -1,15 +1,31 @@
 /**
- * Pure musical scheduling engine for Play Your Natal Chart (REQ-001, REQ-002, DEC-001..DEC-009).
+ * Pure musical scheduling engine for Play Your Natal Chart (REQ-001, REQ-002, DEC-001..DEC-009) and its
+ * backgrounds, endless play and long version (chart music backgrounds REQ-003..REQ-005, DEC-001..DEC-006).
  *
  * Maps natal charts, sweep geometry, planet timbres, natal aspects, and cross-chart duet aspects
  * into deterministic musical scores. Zero runtime/browser dependencies so it runs identically in
  * web, Cloud Functions, and Node tests.
  */
 import type { ChartPosition, ChartResult, SharedAspect, SharedAspectType } from "./types";
-import { SHARED_ASPECT_DEFINITIONS } from "./constants";
+import { SHARED_ASPECT_DEFINITIONS, SIGN_ELEMENTS, ZODIAC_SIGNS } from "./constants";
 import { normalizeDegrees, signedAngleDelta } from "./chartMath";
 import { filterAspects } from "./aspectFilters";
-import { getPositions, getSharedAspects, wheelRotation } from "./positions";
+import { getAngles, getPositions, getSharedAspects, isTimeEstimated, wheelRotation } from "./positions";
+import { ELEMENTS, type Element } from "./viewModel";
+import {
+  BACKGROUND_ELEMENTS,
+  BARS_PER_CYCLE,
+  BEATS_PER_BAR,
+  buildBackgroundSpan,
+  isMusicBackgroundId,
+  resolveSectionStartBars,
+  type BackgroundNoteEvent,
+  type BackgroundVariant,
+  type ChordAngleId,
+  type ChordSection,
+  type MusicBackgroundId,
+  type MusicBackgroundStyleId,
+} from "./chartMusicBackground";
 
 /** Default duration of one complete 360-degree sweep around a chart wheel, in seconds (15 deg/s = 2 s per sign). */
 export const FULL_CYCLE_DURATION_SEC = 24;
@@ -297,12 +313,33 @@ export const PLANET_TIMBRES: Record<PlanetMusicId, PlanetTimbreSpec> = {
 export interface ChartMusicSettings {
   readonly cycleDurationSec: number;
   readonly scale: MusicalScaleId;
+  /** Generated background under the planets (DEC-002); "none" by default. */
+  readonly background: MusicBackgroundId;
 }
 
 export const DEFAULT_MUSIC_SETTINGS: ChartMusicSettings = {
   cycleDurationSec: FULL_CYCLE_DURATION_SEC,
   scale: "lydian",
+  background: "none",
 };
+
+/**
+ * Shape of a rendered score:
+ * - "once": one sweep cycle that ends with a short fade (the background fades over the last beat);
+ * - "loop": seamless endless play: the buffer is rendered circularly (tails wrap to the start, no end fade) and
+ *   holds one cycle, or two (background variant A then B) when a background is on (DEC-004);
+ * - "long": the long version for download: `LONG_VERSION_CYCLES` cycles with alternating background variants,
+ *   a soft background entry, a ring-out tail and a fade-out at the end (DEC-005).
+ */
+export type ScoreForm = "once" | "loop" | "long";
+
+export const SCORE_FORMS: readonly ScoreForm[] = ["once", "loop", "long"] as const;
+
+/** Number of sweep cycles in the long version (DEC-005). */
+export const LONG_VERSION_CYCLES = 5;
+
+/** Ring-out after the last cycle of the long version, in seconds: the last notes and the background decay. */
+export const LONG_VERSION_TAIL_SEC = 3;
 
 export type ChartSlot = "A" | "B";
 export type AccentScope = "natal" | "natal-A" | "natal-B" | "cross-chart";
@@ -370,11 +407,21 @@ export interface CrossChartAspect {
 
 export interface BaseMusicalScore {
   readonly settings: ChartMusicSettings;
+  readonly form: ScoreForm;
+  /** True for the "loop" form: render circularly (tails wrap to the start) with no end fade. */
+  readonly loop: boolean;
+  /** Length of the rendered buffer: one cycle ("once"), one or two cycles ("loop"), or the long version. */
   readonly durationSec: number;
+  /** One sweep cycle, whatever the form: the beam and the time display use the position within it. */
   readonly fullCycleDurationSec: number;
+  /** One cycle of planet entries (the wheel's sweep). */
   readonly planets: readonly PlanetMusicEntry[];
+  /** Planet notes of every cycle in the buffer; cycles after the first carry an `@<cycle>` id suffix. */
   readonly events: readonly ScheduledNoteEvent[];
+  /** One cycle of aspect accents, timed within the cycle. */
   readonly accents: readonly ScheduledAspectAccent[];
+  /** Background notes for the background voices; empty without a background (wheel highlights ignore them). */
+  readonly backgroundEvents: readonly BackgroundNoteEvent[];
 }
 
 export interface SingleChartMusicalScore extends BaseMusicalScore {
@@ -393,10 +440,14 @@ export interface DuetMusicalScore extends BaseMusicalScore {
 export interface SingleChartScoreOptions {
   readonly settings?: Partial<ChartMusicSettings>;
   readonly soloPlanetId?: PlanetMusicId | null;
+  /** Shape of the rendered score; "once" by default. */
+  readonly form?: ScoreForm;
 }
 
 export interface DuetScoreOptions {
   readonly settings?: Partial<ChartMusicSettings>;
+  /** Shape of the rendered score; "once" by default. */
+  readonly form?: ScoreForm;
 }
 
 /**
@@ -469,7 +520,14 @@ function resolveSettings(partial?: Partial<ChartMusicSettings>): ChartMusicSetti
     partial?.scale && MUSICAL_SCALE_IDS.includes(partial.scale)
       ? partial.scale
       : DEFAULT_MUSIC_SETTINGS.scale;
-  return { cycleDurationSec, scale };
+  const background = isMusicBackgroundId(partial?.background)
+    ? partial.background
+    : DEFAULT_MUSIC_SETTINGS.background;
+  return { cycleDurationSec, scale, background };
+}
+
+function resolveForm(form: ScoreForm | undefined): ScoreForm {
+  return form !== undefined && SCORE_FORMS.includes(form) ? form : "once";
 }
 
 function getPlanetPositions(chart: ChartResult): ChartPosition[] {
@@ -705,42 +763,45 @@ export function buildSingleChartScore(
   options: SingleChartScoreOptions = {},
 ): SingleChartMusicalScore {
   const settings = resolveSettings(options.settings);
+  const form = resolveForm(options.form);
   const soloPlanetId = options.soloPlanetId ?? null;
   const rotationDeg = wheelRotation(chart);
   const planets = buildPlanetEntries(chart, "A", 0, settings);
   const byPlanet = new Map<PlanetMusicId, PlanetMusicEntry>(planets.map((p) => [p.planetId, p]));
 
+  let cycleEvents: ScheduledNoteEvent[];
+  let accents: ScheduledAspectAccent[];
   if (soloPlanetId !== null) {
+    // Solo isolates one planet voice; the background still plays under it (DEC-001).
     const soloEntry = byPlanet.get(soloPlanetId);
-    const soloEvents = soloEntry ? [mainEventFor(soloEntry)] : [];
-    return {
-      mode: "single",
-      settings,
-      durationSec: settings.cycleDurationSec,
-      fullCycleDurationSec: settings.cycleDurationSec,
-      rotationDeg,
-      soloPlanetId,
-      planets,
-      events: soloEvents,
-      accents: [],
-    };
+    cycleEvents = soloEntry ? [mainEventFor(soloEntry)] : [];
+    accents = [];
+  } else {
+    const mainEvents = planets.map(mainEventFor);
+    const natal = collectNatalAccents(chart, byPlanet, activeAspectTypes, "natal");
+    cycleEvents = [...mainEvents, ...natal.events].sort(compareEvents);
+    accents = [...natal.accents].sort(compareAccents);
   }
 
-  const mainEvents = planets.map(mainEventFor);
-  const natal = collectNatalAccents(chart, byPlanet, activeAspectTypes, "natal");
-  const events = [...mainEvents, ...natal.events].sort(compareEvents);
-  const accents = [...natal.accents].sort(compareAccents);
+  const cycles = formCycleCount(form, settings.background);
+  const plan = settings.background === "none" ? [] : buildChordPlan(chart, settings.scale, settings.cycleDurationSec);
 
   return {
     mode: "single",
     settings,
-    durationSec: settings.cycleDurationSec,
+    form,
+    loop: form === "loop",
+    durationSec: formDurationSec(form, cycles, settings.cycleDurationSec),
     fullCycleDurationSec: settings.cycleDurationSec,
     rotationDeg,
-    soloPlanetId: null,
+    soloPlanetId,
     planets,
-    events,
+    events: repeatEventsPerCycle(cycleEvents, cycles, settings.cycleDurationSec),
     accents,
+    backgroundEvents: buildBackgroundEvents(
+      settings,
+      Array.from({ length: cycles }, () => plan),
+    ),
   };
 }
 
@@ -762,6 +823,7 @@ export function buildDuetScore(
   options: DuetScoreOptions = {},
 ): DuetMusicalScore {
   const settings = resolveSettings(options.settings);
+  const form = resolveForm(options.form);
   const rotationADeg = wheelRotation(chartA);
   const rotationBDeg = wheelRotation(chartB);
 
@@ -788,21 +850,225 @@ export function buildDuetScore(
     if (scheduled.event) crossEvents.push(scheduled.event);
   }
 
-  const events = [...mainEvents, ...natalA.events, ...natalB.events, ...crossEvents].sort(compareEvents);
+  const cycleEvents = [...mainEvents, ...natalA.events, ...natalB.events, ...crossEvents].sort(compareEvents);
   const accents = [...natalA.accents, ...natalB.accents, ...crossAccents].sort(compareAccents);
+
+  // The background follows chart A in variant A (even cycles) and chart B in variant B (odd cycles, DEC-006).
+  const cycles = formCycleCount(form, settings.background);
+  const planA = settings.background === "none" ? [] : buildChordPlan(chartA, settings.scale, settings.cycleDurationSec);
+  const planB = settings.background === "none" ? [] : buildChordPlan(chartB, settings.scale, settings.cycleDurationSec);
 
   return {
     mode: "duet",
     settings,
-    durationSec: settings.cycleDurationSec,
+    form,
+    loop: form === "loop",
+    durationSec: formDurationSec(form, cycles, settings.cycleDurationSec),
     fullCycleDurationSec: settings.cycleDurationSec,
     rotationADeg,
     rotationBDeg,
     planets: [...planetsA, ...planetsB],
-    events,
+    events: repeatEventsPerCycle(cycleEvents, cycles, settings.cycleDurationSec),
     accents,
+    backgroundEvents: buildBackgroundEvents(
+      settings,
+      Array.from({ length: cycles }, (_, k) => (k % 2 === 0 ? planA : planB)),
+    ),
     crossChartAspects: enabledCrossChart,
   };
+}
+
+/** Cycles in the buffer of `form`: two only for a loop with a background (variant A then B). */
+function formCycleCount(form: ScoreForm, background: MusicBackgroundId): number {
+  if (form === "long") return LONG_VERSION_CYCLES;
+  if (form === "loop" && background !== "none") return 2;
+  return 1;
+}
+
+function formDurationSec(form: ScoreForm, cycles: number, cycleDurationSec: number): number {
+  return form === "long" ? cycles * cycleDurationSec + LONG_VERSION_TAIL_SEC : cycles * cycleDurationSec;
+}
+
+/** Repeat one cycle of planet notes for every cycle of the buffer; ids of later cycles end in `@<cycle>`. */
+function repeatEventsPerCycle(
+  cycleEvents: readonly ScheduledNoteEvent[],
+  cycles: number,
+  cycleDurationSec: number,
+): ScheduledNoteEvent[] {
+  const events = [...cycleEvents];
+  for (let cycle = 1; cycle < cycles; cycle += 1) {
+    for (const event of cycleEvents) {
+      events.push({ ...event, id: `${event.id}@${cycle}`, timeSec: roundTime(event.timeSec + cycle * cycleDurationSec) });
+    }
+  }
+  return events;
+}
+
+/** Variant of the background in cycle `cycleIndex` of a buffer: A in even cycles, B in odd cycles (DEC-004). */
+export function backgroundVariantForCycle(cycleIndex: number): BackgroundVariant {
+  return cycleIndex % 2 === 0 ? "A" : "B";
+}
+
+function compareBackgroundEvents(a: BackgroundNoteEvent, b: BackgroundNoteEvent): number {
+  return a.timeSec - b.timeSec || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+}
+
+/**
+ * Background notes for every cycle of a buffer: cycle k plays its variant over `plansByCycle[k]`, and its final
+ * beat leads into the first chord of the following cycle (the first cycle follows the last one, so a loop and
+ * the end of the long version lead back to the start).
+ */
+function buildBackgroundEvents(
+  settings: ChartMusicSettings,
+  plansByCycle: readonly (readonly ChordSection[])[],
+): BackgroundNoteEvent[] {
+  const background = settings.background;
+  if (background === "none" || plansByCycle.length === 0) return [];
+  const intervals = SCALE_INTERVALS[settings.scale];
+  const barSec = settings.cycleDurationSec / BARS_PER_CYCLE;
+  const events: BackgroundNoteEvent[] = [];
+  plansByCycle.forEach((sections, cycle) => {
+    const next = plansByCycle[(cycle + 1) % plansByCycle.length];
+    events.push(
+      ...buildBackgroundSpan({
+        background,
+        variant: backgroundVariantForCycle(cycle),
+        sections,
+        intervals,
+        barSec,
+        totalBars: BARS_PER_CYCLE,
+        nextFirstDegree: next[0].degree,
+        offsetSec: cycle * settings.cycleDurationSec,
+        idPrefix: `bg:${cycle}`,
+      }),
+    );
+  });
+  return events.sort(compareBackgroundEvents);
+}
+
+/** Bars where the four sections start when the birth time is unknown: four equal sections (DEC-001). */
+const UNKNOWN_TIME_SECTION_BARS = [0, 2, 4, 6] as const;
+
+const CROSSED_ANGLES: readonly Exclude<ChordAngleId, "ASC">[] = ["IC", "DSC", "MC"];
+
+/** Notes per octave of `scale` (7 for Lydian and Dorian, 5 for the pentatonic scale). */
+export function musicalScaleLength(scale: MusicalScaleId): number {
+  return SCALE_INTERVALS[scale].length;
+}
+
+/** Semitones above C of the notes of `scale` (pitch classes of the scale, mod 12). */
+export function musicalScaleIntervals(scale: MusicalScaleId): readonly number[] {
+  return SCALE_INTERVALS[scale];
+}
+
+function signIndexOf(lon: number): number {
+  return Math.floor(normalizeDegrees(lon) / 30) % 12;
+}
+
+/**
+ * The chord plan of one sweep cycle (DEC-001): four sections, one per chart angle.
+ *
+ * - The first section starts at bar 0, where the beam starts (the ASC side of the wheel).
+ * - IC, DSC and MC start a section on the bar nearest to the moment the beam crosses them
+ *   (`sweepOnsetTime` from the wheel's left edge); clashes are resolved by `resolveSectionStartBars` so start
+ *   bars increase strictly and each section lasts at least one bar.
+ * - Without a known birth time the sections start at bars 0, 2, 4 and 6, at the signs under those sweep points.
+ * - Each chord is the diatonic triad on scale degree (sign index mod the scale's length) of the sign on the angle.
+ */
+export function buildChordPlan(
+  chart: ChartResult,
+  scale: MusicalScaleId = DEFAULT_MUSIC_SETTINGS.scale,
+  cycleDurationSec: number = FULL_CYCLE_DURATION_SEC,
+): ChordSection[] {
+  const scaleLength = SCALE_INTERVALS[scale].length;
+  const startLon = wheelRotation(chart);
+  const barSec = cycleDurationSec / BARS_PER_CYCLE;
+  const angles = isTimeEstimated(chart) ? null : getAngles(chart);
+
+  const anchors: { angle: ChordAngleId | null; lon: number; desiredBar: number }[] = angles
+    ? [
+        { angle: "ASC", lon: angles.asc, desiredBar: 0 },
+        ...CROSSED_ANGLES.map((angle) => {
+          const lon = angle === "IC" ? angles.ic : angle === "DSC" ? angles.dsc : angles.mc;
+          return { angle, lon, desiredBar: Math.round(sweepOnsetTime(lon, startLon, cycleDurationSec) / barSec) };
+        }),
+      ]
+    : UNKNOWN_TIME_SECTION_BARS.map((bar) => ({
+        angle: null,
+        lon: startLon + (bar / BARS_PER_CYCLE) * 360,
+        desiredBar: bar,
+      }));
+
+  const startBars = resolveSectionStartBars(anchors.map((anchor) => anchor.desiredBar));
+  return anchors.map((anchor, i) => {
+    const signIndex = signIndexOf(anchor.lon);
+    return {
+      startBar: startBars[i],
+      endBar: i + 1 < anchors.length ? startBars[i + 1] : BARS_PER_CYCLE,
+      angle: anchor.angle,
+      signIndex,
+      degree: signIndex % scaleLength,
+    };
+  });
+}
+
+export interface MusicBackgroundSuggestion {
+  readonly background: MusicBackgroundStyleId;
+  /** The element with the most of the ten music planets across the given charts. */
+  readonly element: Element;
+}
+
+function elementOfPosition(pos: ChartPosition): Element | null {
+  return SIGN_ELEMENTS[pos.sign] ?? SIGN_ELEMENTS[ZODIAC_SIGNS[signIndexOf(pos.lon)]] ?? null;
+}
+
+/**
+ * The background that suits the given charts (DEC-002): the element holding the most of the ten music planets
+ * of all the charts together (both charts of a duet) chooses its background. Null when two or more elements
+ * share first place or there are no planets. A hint only: it is never applied automatically.
+ */
+export function suggestedBackground(charts: readonly ChartResult[]): MusicBackgroundSuggestion | null {
+  const totals: Record<Element, number> = { fire: 0, earth: 0, air: 0, water: 0 };
+  for (const chart of charts) {
+    for (const pos of getPlanetPositions(chart)) {
+      const element = elementOfPosition(pos);
+      if (element !== null) totals[element] += 1;
+    }
+  }
+  let best: Element | null = null;
+  let bestCount = 0;
+  let tied = false;
+  for (const element of ELEMENTS) {
+    const count = totals[element];
+    if (count > bestCount) {
+      best = element;
+      bestCount = count;
+      tied = false;
+    } else if (count === bestCount && count > 0) {
+      tied = true;
+    }
+  }
+  if (best === null || tied) return null;
+  const element = best;
+  const background = (Object.keys(BACKGROUND_ELEMENTS) as MusicBackgroundStyleId[]).find(
+    (id) => BACKGROUND_ELEMENTS[id] === element,
+  );
+  return background ? { background, element } : null;
+}
+
+/**
+ * Time within the current sweep cycle for display and the beam (DEC-004): the position modulo the cycle for a
+ * loop and the long version (whose ring-out tail stays at the end of the cycle), the time itself for one cycle.
+ */
+export function cyclePositionSec(score: BaseMusicalScore, timeSec: number): number {
+  const cycle = score.fullCycleDurationSec;
+  if (!(cycle > 0) || !Number.isFinite(timeSec)) return 0;
+  const clamped = Math.max(0, timeSec);
+  if (score.form === "loop") return clamped % cycle;
+  if (score.form === "long") {
+    return clamped >= cycle * LONG_VERSION_CYCLES ? cycle : clamped % cycle;
+  }
+  return Math.min(clamped, cycle);
 }
 
 export interface PlaybackVisualState {
@@ -830,7 +1096,7 @@ export function buildPlanetSampleScore(
   const timbre = PLANET_TIMBRES[planetId];
   const sampleLon = 120;
   const frequencyHz = planetFrequencyHz(planetId, sampleLon, scale);
-  const settings: ChartMusicSettings = { cycleDurationSec: FULL_CYCLE_DURATION_SEC, scale };
+  const settings: ChartMusicSettings = { cycleDurationSec: FULL_CYCLE_DURATION_SEC, scale, background: "none" };
   const entry: PlanetMusicEntry = {
     chartSlot: "A",
     planetId,
@@ -855,27 +1121,92 @@ export function buildPlanetSampleScore(
   };
   return {
     settings,
+    form: "once",
+    loop: false,
     durationSec: PLANET_SAMPLE_DURATION_SEC,
     fullCycleDurationSec: PLANET_SAMPLE_DURATION_SEC,
     planets: [entry],
     events: [event],
     accents: [],
+    backgroundEvents: [],
   };
 }
 
-/** Compute synchronized visual highlights for a wheel at `currentTimeSec`. */
+/** Bars of the sound guide's background sample: two bars, two chords. */
+export const BACKGROUND_SAMPLE_BARS = 2;
+
+/**
+ * Build a short standalone score of a background alone for the sound guide's preview: two bars of the default
+ * cycle (about 6 seconds) over two chords of `scale` (degrees 0 and 4), variant A, plus one beat to ring out.
+ * The same background voices and scale mapping as chart playback; "none" gives a silent sample.
+ */
+export function buildBackgroundSampleScore(
+  background: MusicBackgroundId,
+  scale: MusicalScaleId = DEFAULT_MUSIC_SETTINGS.scale,
+): BaseMusicalScore {
+  const settings = resolveSettings({ scale, background });
+  const intervals = SCALE_INTERVALS[settings.scale];
+  const barSec = settings.cycleDurationSec / BARS_PER_CYCLE;
+  const secondDegree = 4 % intervals.length;
+  const sections: ChordSection[] = [
+    { startBar: 0, endBar: 1, angle: null, signIndex: 0, degree: 0 },
+    { startBar: 1, endBar: BACKGROUND_SAMPLE_BARS, angle: null, signIndex: secondDegree, degree: secondDegree },
+  ];
+  const durationSec = roundTime(BACKGROUND_SAMPLE_BARS * barSec + barSec / BEATS_PER_BAR);
+  const backgroundEvents =
+    settings.background === "none"
+      ? []
+      : buildBackgroundSpan({
+          background: settings.background,
+          variant: "A",
+          sections,
+          intervals,
+          barSec,
+          totalBars: BACKGROUND_SAMPLE_BARS,
+          nextFirstDegree: null,
+          offsetSec: 0,
+          idPrefix: "sample",
+        }).sort(compareBackgroundEvents);
+  return {
+    settings,
+    form: "once",
+    loop: false,
+    durationSec,
+    fullCycleDurationSec: durationSec,
+    planets: [],
+    events: [],
+    accents: [],
+    backgroundEvents,
+  };
+}
+
+/** Elapsed time since `eventSec`; in a buffer that wraps, an event near its end also lights up after the wrap. */
+function elapsedSince(timeSec: number, eventSec: number, wrapSec: number | null): number {
+  const elapsed = timeSec - eventSec;
+  return wrapSec !== null && elapsed < -0.02 ? elapsed + wrapSec : elapsed;
+}
+
+/**
+ * Compute synchronized visual highlights for a wheel at `currentTimeSec` (a time in the score's buffer).
+ * The beam follows the position within the cycle (`cyclePositionSec`); highlights come from planet events
+ * and aspect accents only, never from the background.
+ */
 export function getPlaybackVisualState(
   score: BaseMusicalScore,
   currentTimeSec: number,
   chartSlot: ChartSlot = "A",
   highlightWindowSec = 0.65,
 ): PlaybackVisualState {
-  const beamOffsetDeg = beamSweepOffsetAtTime(currentTimeSec, score.fullCycleDurationSec);
+  const cycleSec = score.fullCycleDurationSec;
+  const position = cyclePositionSec(score, currentTimeSec);
+  const beamOffsetDeg = beamSweepOffsetAtTime(position, cycleSec);
   const activePlanetIds = new Set<PlanetMusicId>();
+  const eventWrapSec = score.loop ? score.durationSec : null;
+  const accentWrapSec = score.loop || (score.form === "long" && currentTimeSec >= cycleSec) ? cycleSec : null;
 
   for (const event of score.events) {
     if (event.chartSlot !== chartSlot) continue;
-    const elapsed = currentTimeSec - event.timeSec;
+    const elapsed = elapsedSince(currentTimeSec, event.timeSec, eventWrapSec);
     if (elapsed >= -0.02 && elapsed <= Math.min(highlightWindowSec, event.durationSec)) {
       activePlanetIds.add(event.planetId);
     }
@@ -885,7 +1216,7 @@ export function getPlaybackVisualState(
   const activeCrossChartAccents: ScheduledAspectAccent[] = [];
 
   for (const accent of score.accents) {
-    const elapsed = currentTimeSec - accent.accentTimeSec;
+    const elapsed = elapsedSince(position, accent.accentTimeSec, accentWrapSec);
     if (elapsed < -0.02 || elapsed > highlightWindowSec) continue;
     if (accent.scope === "cross-chart") {
       activeCrossChartAccents.push(accent);

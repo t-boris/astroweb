@@ -2,7 +2,7 @@
 type: feature
 id: chart-music-backgrounds-endless-play-and-mp3-download
 title: "Chart music: backgrounds, endless play and MP3 download"
-status: implementing
+status: verified
 owner: Boris Tsekinovsky
 created: 2026-12-08
 provenance: Created by an AI agent through MarkView from Owner's request 2026-12-08

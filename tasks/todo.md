@@ -20,8 +20,30 @@ attachment MP3), DEC-006 (duet same controls, prefs in localStorage, free). Requ
       backgrounds with previews, 38 EN/RU keys, help texts; scale chips wrap and the duet title has a minimum width
       (both overflowed at 380 px in RU). Integration: background descriptions reworded without "pad"/«пэд» and
       «на каждом углу». Full suite: chart-core 179, functions 692, web 643, build:web, eslint clean.
-- [ ] Integration, full CI sequence, render/encode timing, version 2.41.0, PR, CI, merge, deploy, live read-only
-      check (play, repeat, backgrounds, download), criteria ticked, verified.
+- [x] Version 2.41.0, PR #72 (CI green first time), merged as `b63b740`, Deploy run `48075202319`, live 2.41.0
+      (`index-BMNl7dly.js`, encoder chunk `lamejs-BXjdIOCo.js`), live walkthrough, all criteria ticked, verified,
+      issue #71 closed by the merge.
+
+### Review
+
+- Live (RU, owner's demo profile, read-only):
+  - The default is «Без фона».
+  - Космос with «Без остановки» crosses the cycle boundary (0:23 -> 0:00, ∞, still playing).
+  - Switching to Пульс keeps the position.
+  - The duet mirrors the remembered choice and marks «Звёздная арфа ✦» (Air leads both charts).
+  - The single chart shows no marker (Fire 4 / Air 4 tie).
+  - MP3 one cycle: 576 783 bytes, 192 kbps, 44.1 kHz stereo. Long: 2 952 881 bytes, ~123 s, 5.7 s in a throttled
+    tab. Both were checked by intercepting the download link.
+  - Console clean; prefs key removed afterwards.
+- Play-time render in WebKit: 113-198 ms with a background (loop), 257 ms for the duet loop, against 259 ms for the
+  first play without a background. Timer throttling in the background MarkView tab makes `setTimeout` waits last
+  about 1 s, so time a click synchronously.
+- Open for the owner:
+  - DEC-005 and DEC-006 are AI proposals: the LGPL-3.0 encoder, the two lengths, the duet MP3, the same duet
+    controls, prefs in the browser.
+  - A Web Worker render if phones feel the pause.
+  - iOS may refuse the share sheet after a long encode; it falls back to a download.
+  - Unknown-time charts share one chord progression per scale.
 
 ### Contract (agents E and U)
 

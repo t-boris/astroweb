@@ -110,6 +110,7 @@ export default function Layout() {
       <header className="atlas-header">
         <div className="atlas-header-inner">
           <Link to={home} className="atlas-brand"><AtlasIcon name="chart" />{t("app.title")}</Link>
+          <span className="hidden font-mono text-xs text-muted-foreground sm:inline">v{__APP_VERSION__}</span>
           {!isHome && <div className="atlas-header-profile"><ProfileSwitcher profiles={profiles} /></div>}
           <div className="atlas-header-end">
             <Link to={home} className="hidden text-sm md:inline">{t("nav.charts")}</Link>

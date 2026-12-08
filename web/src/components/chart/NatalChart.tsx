@@ -7,6 +7,7 @@ import {
   DEFAULT_MUSIC_SETTINGS,
   FULL_CYCLE_DURATION_SEC,
   buildSingleChartScore,
+  cyclePositionSec,
   eclipticToSvgAngle,
   getPlaybackVisualState,
   isBirthSkyAvailable,
@@ -14,10 +15,12 @@ import {
   polarToCartesian,
   angleEntries,
   connectedIds,
+  suggestedBackground,
   type MusicalScaleId,
   type PlanetMusicId,
 } from "@astroweb/chart-core";
 import { createChartAudioController } from "@/lib/chartAudioPlayer";
+import { useChartMusicPrefs } from "@/lib/chartMusicPrefs";
 import type {
   ChartAudioController,
   PlaybackSnapshot,
@@ -30,6 +33,7 @@ import MaximizedWheel, { MAXIMIZED_WHEEL_SIZE } from "./MaximizedWheel";
 import type { TooltipTarget } from "./ChartTooltip";
 import { clickReleasesPinned, keyReleasesPinned } from "./wheelSelection";
 import ChartMusicBar from "./ChartMusicBar";
+import type { MusicDownloadForm } from "./chartMusicModel";
 import AspectFilters from "./AspectFilters";
 import { ImageDownloadButton } from "./image/ImageDownloadButton";
 import { buildWheelImage } from "./image/buildImages";
@@ -153,6 +157,8 @@ export default function NatalChart({ chart, allowImageDownload = false, birthSky
   // Musical playback state (controller is created lazily in browser interactions to stay SSR-safe).
   const [scale, setScale] = useState<MusicalScaleId>(DEFAULT_MUSIC_SETTINGS.scale);
   const [soloPlanetId, setSoloPlanetId] = useState<PlanetMusicId | null>(null);
+  // Background and endless play are remembered in this browser and shared with the duet (chart music DEC-006).
+  const [{ background, loop }, updateMusicPrefs] = useChartMusicPrefs();
   const [playback, setPlayback] = useState<PlaybackSnapshot>(() => ({
     status: "idle",
     currentTimeSec: 0,
@@ -203,17 +209,29 @@ export default function NatalChart({ chart, allowImageDownload = false, birthSky
   const { estimated, rotation, angles, placed, visibleAspects } = model;
   const linked = useMemo(() => connectedIds(focusId, visibleAspects), [focusId, visibleAspects]);
 
-  // Deterministic musical score synchronized with the exact same activeFilters set (DEC-007).
+  // Deterministic musical score synchronized with the exact same activeFilters set (DEC-007); endless play loops it.
   const musicScore = useMemo(
     () =>
       buildSingleChartScore(chart, activeFilters, {
-        settings: { scale },
+        settings: { scale, background },
         soloPlanetId,
+        form: loop ? "loop" : "once",
       }),
-    [chart, activeFilters, scale, soloPlanetId],
+    [chart, activeFilters, scale, background, soloPlanetId, loop],
   );
 
-  // Stop playback when switching charts/house systems; hot-swap score when filters, solo, or scale change while playing.
+  // The download is a score of its own length with the same settings, built when a length is chosen.
+  const buildDownloadScore = useCallback(
+    (form: MusicDownloadForm) =>
+      buildSingleChartScore(chart, activeFilters, { settings: { scale, background }, soloPlanetId, form }),
+    [chart, activeFilters, scale, background, soloPlanetId],
+  );
+
+  // The background whose element leads the chart's planets: a hint on its chip, never switched on by itself.
+  const backgroundSuggestion = useMemo(() => suggestedBackground([chart]), [chart]);
+
+  // Stop playback when switching charts/house systems; hot-swap the score when filters, solo, scale, background or
+  // endless play change while playing or paused, keeping the position.
   const prevChartRef = useRef(chart);
   useEffect(() => {
     const controller = controllerRef.current;
@@ -222,7 +240,8 @@ export default function NatalChart({ chart, allowImageDownload = false, birthSky
       controller?.stop();
       return;
     }
-    if (controller && controller.getSnapshot().status === "playing") {
+    const status = controller?.getSnapshot().status;
+    if (controller && (status === "playing" || status === "paused")) {
       void controller.updateScore(musicScore).catch((err: unknown) => {
         setPlayback((prev) => ({
           ...prev,
@@ -469,19 +488,21 @@ export default function NatalChart({ chart, allowImageDownload = false, birthSky
             {/* Single-chart musical playback, scale & planet solo toolbar */}
             <ChartMusicBar
               status={playback.status}
-              currentTimeSec={playback.currentTimeSec}
-              durationSec={
-                playback.status === "idle"
-                  ? musicScore.durationSec
-                  : playback.durationSec || musicScore.durationSec
-              }
+              currentTimeSec={cyclePositionSec(musicScore, playback.currentTimeSec)}
+              durationSec={musicScore.fullCycleDurationSec}
               errorMessage={playback.errorMessage}
               scale={scale}
               soloPlanetId={soloPlanetId}
+              background={background}
+              backgroundSuggestion={backgroundSuggestion}
+              loop={loop}
               onPlayPause={handlePlayPause}
               onStop={handleStop}
               onSelectScale={setScale}
               onSelectSolo={setSoloPlanetId}
+              onSelectBackground={(next) => updateMusicPrefs({ background: next })}
+              onToggleLoop={() => updateMusicPrefs({ loop: !loop })}
+              buildDownloadScore={buildDownloadScore}
             />
           </>
         )}

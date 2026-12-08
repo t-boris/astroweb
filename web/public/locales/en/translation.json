@@ -1391,7 +1391,11 @@
     },
     "chartMusic": {
       "single": "As the beam sweeps counter-clockwise from the left edge, each planet plays in its own timbre when crossed. Enabled aspects briefly sound both linked planets together at the later entry, and you can tap any planet to hear it solo.",
-      "duet": "Both beams start together at each ring’s left edge at the same speed, with Chart A slightly left and Chart B slightly right in stereo. You hear natal accents from each chart plus cross-chart accents linking planets between them."
+      "duet": "Both beams start together at each ring’s left edge at the same speed, with Chart A slightly left and Chart B slightly right in stereo. You hear natal accents from each chart plus cross-chart accents linking planets between them.",
+      "background": "A background is a soft layer of music under the planets, made from your chart: its chords change as the beam passes your chart’s angles and stay in the scale you chose. It always plays quieter than the planets, under a soloed planet too. ✦ marks the background whose element leads your chart; nothing is switched on for you.",
+      "repeat": "Plays the music again and again until you press Stop or Pause, with no gap or click between cycles. With a background on, the music flows on without restarting and the background changes slightly every other cycle, so it sounds like one continuous piece.",
+      "download": "Saves the music as an MP3 file that plays on any device. Choose one cycle or a long version of five cycles that fades out at the end. The file holds exactly what you hear: the scale, solo or full ensemble, the aspect filters and the background.",
+      "share": "Sends the duet as an MP3 file that plays on any device, or saves it where your device cannot share files. Choose one cycle or a long version of five cycles that fades out at the end. The file holds exactly what you hear: the scale, the aspect filters and the background."
     },
     "destinationMap": {
       "modes": "Relocation keeps your exact birth moment and moves only the geographic location to compare places to live. Birthday mode calculates your annual solar return for the chosen year so you can compare where to meet your birthday.",
@@ -1417,6 +1421,8 @@
     "pause": "Pause",
     "resume": "Resume",
     "stop": "Stop",
+    "repeat": "Play without stopping",
+    "endless": "repeats without stopping",
     "ensemble": "Full ensemble",
     "returnToEnsemble": "Return to ensemble",
     "soloActive": "Solo: {{planet}} ({{timbre}})",
@@ -1428,6 +1434,39 @@
       "lydian": "Celestial",
       "pentatonic": "Warm",
       "nocturne": "Nocturne"
+    },
+    "background": {
+      "label": "Background",
+      "suits": "Suits your chart",
+      "suitsDuet": "Suits these two charts",
+      "reason": {
+        "fire": "Most of your planets are in Fire signs",
+        "earth": "Most of your planets are in Earth signs",
+        "air": "Most of your planets are in Air signs",
+        "water": "Most of your planets are in Water signs"
+      },
+      "reasonDuet": {
+        "fire": "Most planets of the two charts are in Fire signs",
+        "earth": "Most planets of the two charts are in Earth signs",
+        "air": "Most planets of the two charts are in Air signs",
+        "water": "Most planets of the two charts are in Water signs"
+      }
+    },
+    "backgrounds": {
+      "none": "No background",
+      "cosmos": "Cosmos",
+      "pulse": "Pulse",
+      "harp": "Star harp",
+      "tide": "Tide"
+    },
+    "download": {
+      "button": "Download MP3",
+      "choicesLabel": "Length of the MP3",
+      "once": "One cycle · {{duration}}",
+      "long": "Long version · ~{{duration}}",
+      "preparing": "Preparing MP3… {{percent}}%",
+      "done": "Saved {{fileName}}",
+      "error": "Could not prepare the MP3. Please try again."
     },
     "timbres": {
       "Sun": "Golden Horn",
@@ -1446,7 +1485,7 @@
       "description": "Play two saved natal charts together as synchronized rings. Both beams start simultaneously from each ring’s left edge and sound natal and cross-chart aspect accents.",
       "scaleLabel": "Scale",
       "needSecondProfileTitle": "Add a second saved profile to play a duet",
-      "needSecondProfileDescription": "Duets pair two distinct saved profiles you can access. Create another profile to unlock synchronized two-chart playback and sharing the whole duet as a standalone audio file.",
+      "needSecondProfileDescription": "Duets pair two distinct saved profiles you can access. Create another profile to unlock synchronized two-chart playback and sharing the duet as an MP3 file.",
       "profilesLoading": "Checking saved profiles…",
       "profilesLoadError": "Could not load your saved profiles.",
       "retry": "Retry",
@@ -1455,14 +1494,13 @@
       "profileBLabel": "Chart B (Blue ring)",
       "swapProfiles": "Swap charts",
       "play": "Play duet",
-      "shareAudio": "Share duet audio",
-      "sharingAudio": "Preparing duet audio…",
+      "shareAudio": "Share duet MP3",
       "progressLabel": "Duet sweep progress",
       "shareTitle": "Natal Duet: {{a}} & {{b}}",
       "shareText": "The whole natal chart duet for {{a}} and {{b}}.",
-      "shareSuccessShared": "Shared the duet audio ({{fileName}}) — plays anywhere without an account or link.",
-      "shareSuccessDownloaded": "Downloaded the duet audio ({{fileName}}) — ready to send as a standalone audio attachment with no account or link needed.",
-      "shareError": "Could not create the duet audio file. Please try again.",
+      "shareSuccessShared": "Shared the duet MP3 ({{fileName}}) — plays anywhere without an account or link.",
+      "shareSuccessDownloaded": "Downloaded the duet MP3 ({{fileName}}) — ready to send as a standalone attachment with no account or link needed.",
+      "shareError": "Could not create the duet MP3. Please try again.",
       "natalAAccents": "{{a}} natal accents: {{count}}",
       "natalBAccents": "{{b}} natal accents: {{count}}",
       "crossChartAccents": "Cross-chart accents: {{count}}",
@@ -1477,7 +1515,7 @@
       "openButton": "What do the sounds mean?",
       "openButtonShort": "Sounds",
       "title": "What each sound means",
-      "subtitle": "Every sound on the chart follows clear astrological rules. Tap any planet below to hear its voice.",
+      "subtitle": "Every sound on the chart follows clear astrological rules. Tap ▶ to hear any planet or background.",
       "close": "Close sound guide",
       "gotIt": "Got it",
       "rulesHeading": "How the chart becomes music",
@@ -1511,7 +1549,18 @@
         "Uranus": "Crystalline high chime — bright, sparkling electric overtone.",
         "Neptune": "Dreamy glass pad — airy, floating shimmer.",
         "Pluto": "Deep resonant gong — dark, mystical sub-bass undertone."
-      }
+      },
+      "backgroundsHeading": "Backgrounds",
+      "backgroundsNote": "A background is an optional layer of music under the planets. It follows your chart’s angles: its chord changes as the beam passes the Ascendant, IC, Descendant and MC (four equal parts of the circle when the birth time is unknown). It plays in the chosen scale and always stays quieter than the planets.",
+      "backgrounds": {
+        "cosmos": "Slow, warm, long-held chords — calm and spacious. Suits charts strong in Earth.",
+        "pulse": "A soft low pulse on every beat with the bass of the chord — a steady drive. Suits charts strong in Fire.",
+        "harp": "A quiet harp arpeggio over the notes of each chord — light and airy. Suits charts strong in Air.",
+        "tide": "Soft waves over a low hum that swells at each angle of the chart — deep and flowing. Suits charts strong in Water."
+      },
+      "playBackgroundAria": "Play sample of the {{name}} background",
+      "endless": "Play without stopping repeats the music with no gap until you press Stop or Pause. With a background on, the background flows on and changes slightly every other cycle, so it sounds like one continuous piece.",
+      "download": "Download MP3 saves exactly what you hear — the scale, solo or full ensemble, the aspect filters and the background — as one cycle or a long version of five cycles that fades out at the end."
     }
   },
   "destinationMap": {

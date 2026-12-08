@@ -1,11 +1,15 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Compass, HelpCircle, Layers, Music, Play, Sparkles, Square, Users, X } from "lucide-react";
+import { Compass, Download, HelpCircle, Layers, Music, Play, Repeat, Sparkles, Square, Users, X } from "lucide-react";
 import {
+  MUSIC_BACKGROUND_IDS,
   PLANET_GLYPHS,
   PLANET_MUSIC_IDS,
   PLANET_TIMBRES,
+  buildBackgroundSampleScore,
   buildPlanetSampleScore,
+  type BaseMusicalScore,
+  type MusicBackgroundId,
   type MusicalScaleId,
   type PlanetMusicId,
 } from "@astroweb/chart-core";
@@ -16,7 +20,7 @@ import { cn } from "@/lib/utils";
 export interface ChartSoundGuideProps {
   /** Whether the button sits on the single-chart bar or the two-chart duet section. */
   context: "single" | "duet";
-  /** Current musical scale so each planet preview matches the chart's active scale. */
+  /** Current musical scale so each planet and background preview matches the chart's active scale. */
   scale: MusicalScaleId;
   /** Optional initial open state (primarily for SSR tests). */
   initialOpen?: boolean;
@@ -66,10 +70,28 @@ const DEFAULT_TIMBRE_DESCRIPTIONS: Record<PlanetMusicId, string> = {
 const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8fb6ff]";
 
+/** The backgrounds that make a sound ("No background" has nothing to hear). */
+const GUIDE_BACKGROUNDS = MUSIC_BACKGROUND_IDS.filter(
+  (id): id is Exclude<MusicBackgroundId, "none"> => id !== "none",
+);
+
+/** What is sounding in the guide: one planet's voice or one background. */
+type GuideSample = { readonly kind: "planet"; readonly id: PlanetMusicId } | { readonly kind: "background"; readonly id: MusicBackgroundId };
+
+function sameSample(a: GuideSample | null, b: GuideSample): boolean {
+  return a !== null && a.kind === b.kind && a.id === b.id;
+}
+
+function sampleScore(sample: GuideSample, scale: MusicalScaleId): BaseMusicalScore {
+  return sample.kind === "planet"
+    ? buildPlanetSampleScore(sample.id, scale)
+    : buildBackgroundSampleScore(sample.id, scale);
+}
+
 /**
  * Visible "?" sound-guide button and accessible modal popup explaining the rules of every sound
- * (sweeping beam timing, pitch, aspect accents, duet stereo/cross-chart accents, and all 10 planet
- * timbres with instant click-to-audition samples).
+ * (sweeping beam timing, pitch, aspect accents, duet stereo/cross-chart accents, all 10 planet
+ * timbres and the four backgrounds with instant click-to-audition samples, endless play and the MP3 download).
  */
 export default function ChartSoundGuide({
   context,
@@ -83,7 +105,7 @@ export default function ChartSoundGuide({
   const pressedOutsideRef = useRef(false);
 
   const [open, setOpen] = useState(initialOpen);
-  const [playingPlanet, setPlayingPlanet] = useState<PlanetMusicId | null>(null);
+  const [playingSample, setPlayingSample] = useState<GuideSample | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -113,30 +135,29 @@ export default function ChartSoundGuide({
     const controller = createChartAudioController();
     controller.subscribe((snapshot) => {
       if (snapshot.status !== "playing") {
-        setPlayingPlanet(null);
+        setPlayingSample(null);
       }
     });
     controllerRef.current = controller;
     return controller;
   }
 
-  function handleAuditionPlanet(planetId: PlanetMusicId) {
+  function handleAudition(sample: GuideSample) {
     const controller = ensureSampleController();
-    if (playingPlanet === planetId && controller.getSnapshot().status === "playing") {
+    if (sameSample(playingSample, sample) && controller.getSnapshot().status === "playing") {
       controller.stop();
-      setPlayingPlanet(null);
+      setPlayingSample(null);
       return;
     }
-    setPlayingPlanet(planetId);
-    const sample = buildPlanetSampleScore(planetId, scale);
-    void controller.play(sample, 0).catch(() => {
-      setPlayingPlanet(null);
+    setPlayingSample(sample);
+    void controller.play(sampleScore(sample, scale), 0).catch(() => {
+      setPlayingSample(null);
     });
   }
 
   function handleClose() {
     controllerRef.current?.stop();
-    setPlayingPlanet(null);
+    setPlayingSample(null);
     setOpen(false);
   }
 
@@ -328,7 +349,7 @@ export default function ChartSoundGuide({
                       `chartMusic.guide.registers.${register}`,
                       DEFAULT_REGISTER_LABELS[register],
                     );
-                    const isSamplePlaying = playingPlanet === planetId;
+                    const isSamplePlaying = sameSample(playingSample, { kind: "planet", id: planetId });
                     const sampleAria = t("chartMusic.guide.playSampleAria", {
                       planet: planetName,
                       timbre: timbreName,
@@ -371,7 +392,7 @@ export default function ChartSoundGuide({
                           data-sound-sample={planetId}
                           aria-label={sampleAria}
                           title={sampleAria}
-                          onClick={() => handleAuditionPlanet(planetId)}
+                          onClick={() => handleAudition({ kind: "planet", id: planetId })}
                           className={cn(
                             "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors",
                             FOCUS_RING,
@@ -390,6 +411,74 @@ export default function ChartSoundGuide({
                     );
                   })}
                 </ul>
+              </div>
+
+              {/* The four backgrounds, each with a sample */}
+              <div data-sound-guide-backgrounds="" className="space-y-2.5">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-[#8fb6ff]">
+                  {t("chartMusic.guide.backgroundsHeading")}
+                </h2>
+                <p className="text-xs leading-relaxed text-white/72">{t("chartMusic.guide.backgroundsNote")}</p>
+
+                <ul className="grid gap-2 sm:grid-cols-2" role="list">
+                  {GUIDE_BACKGROUNDS.map((backgroundId) => {
+                    const name = t(`chartMusic.backgrounds.${backgroundId}`);
+                    const isSamplePlaying = sameSample(playingSample, { kind: "background", id: backgroundId });
+                    const sampleAria = t("chartMusic.guide.playBackgroundAria", { name });
+                    return (
+                      <li
+                        key={backgroundId}
+                        data-sound-guide-background={backgroundId}
+                        className={cn(
+                          "flex items-start justify-between gap-2.5 rounded-xl border p-2.5 transition-colors",
+                          isSamplePlaying
+                            ? "border-[#e8c969]/65 bg-[#e8c969]/12"
+                            : "border-white/10 bg-white/[0.025]",
+                        )}
+                      >
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <span className="text-xs font-semibold text-white">{name}</span>
+                          <p className="text-[11px] leading-snug text-white/70">
+                            {t(`chartMusic.guide.backgrounds.${backgroundId}`)}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          data-sound-sample-background={backgroundId}
+                          aria-label={sampleAria}
+                          title={sampleAria}
+                          onClick={() => handleAudition({ kind: "background", id: backgroundId })}
+                          className={cn(
+                            "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors",
+                            FOCUS_RING,
+                            isSamplePlaying
+                              ? "border-[#e8c969] bg-[#e8c969]/25 text-[#fff4cc]"
+                              : "border-white/15 bg-white/[0.04] text-white/80 hover:border-[#e8c969]/70 hover:text-[#f4de95]",
+                          )}
+                        >
+                          {isSamplePlaying ? (
+                            <Square className="h-3 w-3" aria-hidden="true" />
+                          ) : (
+                            <Play className="h-3.5 w-3.5 translate-x-[0.5px]" aria-hidden="true" />
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+
+              {/* Endless play and the MP3 download */}
+              <div data-sound-guide-endless="" className="space-y-1.5 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                <p className="flex items-start gap-2 text-xs leading-relaxed text-white/72">
+                  <Repeat className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#e8c969]" aria-hidden="true" />
+                  <span>{t("chartMusic.guide.endless")}</span>
+                </p>
+                <p className="flex items-start gap-2 text-xs leading-relaxed text-white/72">
+                  <Download className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8fb6ff]" aria-hidden="true" />
+                  <span>{t("chartMusic.guide.download")}</span>
+                </p>
               </div>
 
               {/* Solo tip */}

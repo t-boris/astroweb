@@ -7,12 +7,17 @@ import {
   PLANET_GLYPHS,
   PLANET_MUSIC_IDS,
   PLANET_TIMBRES,
+  type BaseMusicalScore,
+  type MusicBackgroundId,
   type MusicalScaleId,
   type PlanetMusicId,
 } from "@astroweb/chart-core";
 import type { AudioPlaybackStatus } from "@/lib/chartAudioTypes";
 import { HelpBubble } from "@/components/HelpBubble";
 import ChartSoundGuide from "./ChartSoundGuide";
+import ChartMusicDownload from "./ChartMusicDownload";
+import { BAR_CHIP_CLASS, MusicBackgroundPicker, MusicRepeatToggle } from "./ChartMusicOptions";
+import { formatMusicTime, type BackgroundSuggestion, type MusicDownloadForm } from "./chartMusicModel";
 
 const DEFAULT_SCALE_LABELS: Record<MusicalScaleId, string> = {
   lydian: "Celestial",
@@ -33,31 +38,36 @@ const DEFAULT_TIMBRE_LABELS: Record<PlanetMusicId, string> = {
   Pluto: "Deep Gong",
 };
 
-function formatMusicTime(seconds: number): string {
-  const safe = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
-  const mins = Math.floor(safe / 60);
-  const secs = safe % 60;
-  return `${mins}:${String(secs).padStart(2, "0")}`;
-}
-
 export interface ChartMusicBarProps {
   status: AudioPlaybackStatus;
+  /** Position within the current cycle, in seconds (endless play keeps counting from 0:00 in every cycle). */
   currentTimeSec: number;
+  /** Length of one cycle, in seconds. */
   durationSec: number;
   errorMessage?: string | null;
   scale: MusicalScaleId;
   soloPlanetId: PlanetMusicId | null;
+  background: MusicBackgroundId;
+  /** The background that suits the chart, or null when no element leads. */
+  backgroundSuggestion: BackgroundSuggestion | null;
+  /** Endless play is on. */
+  loop: boolean;
   onPlayPause: () => void;
   onStop: () => void;
   onSelectScale: (scale: MusicalScaleId) => void;
   onSelectSolo: (planetId: PlanetMusicId | null) => void;
+  onSelectBackground: (background: MusicBackgroundId) => void;
+  onToggleLoop: () => void;
+  /** Builds the score of a download length with the current settings. */
+  buildDownloadScore: (form: MusicDownloadForm) => BaseMusicalScore;
 }
 
 const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8fb6ff]";
 
 /**
- * Interactive cosmic playback, scale, and planet solo/ensemble toolbar for a single natal chart.
+ * Interactive cosmic playback, scale, background, endless play, MP3 download and planet solo/ensemble toolbar for a
+ * single natal chart.
  */
 export default function ChartMusicBar({
   status,
@@ -66,10 +76,16 @@ export default function ChartMusicBar({
   errorMessage = null,
   scale,
   soloPlanetId,
+  background,
+  backgroundSuggestion,
+  loop,
   onPlayPause,
   onStop,
   onSelectScale,
   onSelectSolo,
+  onSelectBackground,
+  onToggleLoop,
+  buildDownloadScore,
 }: ChartMusicBarProps) {
   const { t } = useTranslation();
 
@@ -122,7 +138,7 @@ export default function ChartMusicBar({
           role="group"
           aria-label={scaleLabel}
           data-music-scale=""
-          className="inline-flex items-center gap-1"
+          className="inline-flex flex-wrap items-center gap-1"
         >
           <span className="mr-1 text-[11px] uppercase tracking-wider text-white/50">
             {scaleLabel}
@@ -136,12 +152,7 @@ export default function ChartMusicBar({
                 data-music-scale-option={scaleId}
                 aria-pressed={active}
                 onClick={() => onSelectScale(scaleId)}
-                className={cn(
-                  "min-h-[28px] rounded-full border px-2.5 py-0.5 text-[11px] font-medium motion-safe:transition-colors",
-                  FOCUS_RING,
-                  "border-white/12 bg-white/[0.03] text-white/65 hover:border-white/30 hover:text-white/90",
-                  "aria-[pressed=true]:border-[#8fb6ff]/60 aria-[pressed=true]:bg-[#5b8def]/20 aria-[pressed=true]:text-[#eaf0ff]",
-                )}
+                className={BAR_CHIP_CLASS}
               >
                 {t(`chartMusic.scales.${scaleId}`, DEFAULT_SCALE_LABELS[scaleId])}
               </button>
@@ -150,7 +161,18 @@ export default function ChartMusicBar({
         </div>
       </div>
 
-      {/* Transport + progress bar */}
+      {/* Background under the planets (off by default; the chip that suits the chart is marked) */}
+      <div className="mt-3">
+        <MusicBackgroundPicker
+          value={background}
+          suggestion={backgroundSuggestion}
+          onSelect={onSelectBackground}
+          scope="single"
+          tone="bar"
+        />
+      </div>
+
+      {/* Transport + endless play + progress bar */}
       <div className="mt-3 flex flex-wrap items-center gap-2.5">
         <button
           type="button"
@@ -187,6 +209,8 @@ export default function ChartMusicBar({
           <span>{stopLabel}</span>
         </button>
 
+        <MusicRepeatToggle loop={loop} onToggle={onToggleLoop} tone="bar" />
+
         <div data-music-progress="" className="flex min-w-[140px] flex-1 items-center gap-2.5">
           <div
             role="progressbar"
@@ -201,10 +225,21 @@ export default function ChartMusicBar({
               style={{ width: `${progressPct}%` }}
             />
           </div>
-          <span className="shrink-0 font-mono text-xs tabular-nums text-white/75">
+          <span data-music-time="" className="shrink-0 font-mono text-xs tabular-nums text-white/75">
             {formatMusicTime(safeCurrent)} / {formatMusicTime(safeDuration)}
+            {loop && (
+              <span data-music-endless="" className="ml-1 text-[#e8c969]">
+                <span aria-hidden="true">∞</span>
+                <span className="sr-only">{t("chartMusic.endless")}</span>
+              </span>
+            )}
           </span>
         </div>
+      </div>
+
+      {/* MP3 of exactly what plays: one cycle or the long version */}
+      <div className="mt-2.5">
+        <ChartMusicDownload kind="chart" cycleSec={safeDuration} buildScore={buildDownloadScore} />
       </div>
 
       {/* Solo / ensemble selector */}

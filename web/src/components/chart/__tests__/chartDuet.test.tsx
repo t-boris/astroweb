@@ -6,9 +6,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import {
   DEFAULT_ASPECT_TYPES,
+  MUSIC_BACKGROUND_IDS,
   ZODIAC_GLYPHS,
   buildDuetScore,
   splitLongitude,
+  suggestedBackground,
   wheelRotation,
 } from "@astroweb/chart-core";
 import {
@@ -36,6 +38,13 @@ vi.mock("firebase/auth", () => ({
   onAuthStateChanged: () => () => {},
 }));
 
+// Static renders never encode: the MP3 work is replaced, the file names stay the engine's own.
+vi.mock("@/lib/chartAudioMp3", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/chartAudioMp3")>()),
+  downloadChartMusic: vi.fn(),
+  shareOrDownloadChartMusic: vi.fn(),
+}));
+
 // Pigeon Maps in PlaceSearch requires browser APIs; mock PlaceSearch cleanly for SSR markup checks.
 vi.mock("@/components/PlaceSearch", () => ({
   default: ({ initialValue }: { initialValue?: string }) => (
@@ -47,6 +56,9 @@ const DUET_RAW_KEY = /\b(chartMusic|ai\.chooseSavedProfile|signs)\.[A-Za-z0-9_.-
 
 /** Any wording of the former 15-second preview or opening excerpt (DEC-005, superseded by DEC-009). */
 const FIFTEEN_SECOND_TEXT = /\b15\s?s\b|15[-\s]sec|0:15|excerpt|preview/i;
+
+/** The duet's attachment is an MP3 now (chart music DEC-005): no WAV wording may remain. */
+const WAV_TEXT = /\bwav\b|\.wav|audio\/wav|DUET_AUDIO_FILENAME|shareOrDownloadDuetAudio/i;
 
 function makeProfile(id: string, overrides: Partial<Profile> = {}): Profile {
   return {
@@ -260,7 +272,7 @@ describe("ChartDuetSection SSR markup (REQ-002, DEC-002..DEC-005, DEC-008)", () 
     expect(html).not.toContain('type="date"');
     expect(html).not.toContain('type="time"');
 
-    // Play duet, Stop, and Share duet audio are all disabled until 2 distinct saved profiles exist.
+    // Play duet, Stop, and Share duet MP3 are all disabled until 2 distinct saved profiles exist.
     for (const attr of ["data-duet-play", "data-duet-stop", "data-duet-share"]) {
       const btn = tagForAttr(html, "button", attr);
       expect(btn, attr).not.toBeNull();
@@ -318,7 +330,7 @@ describe("ChartDuetSection SSR markup (REQ-002, DEC-002..DEC-005, DEC-008)", () 
     const filterButtons = tagsWith(html, "button", "data-aspect-filter");
     expect(filterButtons.length).toBeGreaterThanOrEqual(DEFAULT_ASPECT_TYPES.length);
 
-    // Transport controls: Play duet and Share duet audio are enabled; Stop starts disabled while idle.
+    // Transport controls: Play duet and Share duet MP3 are enabled; Stop starts disabled while idle.
     for (const attr of ["data-duet-play", "data-duet-share"]) {
       const btn = tagForAttr(html, "button", attr);
       expect(btn, attr).not.toBeNull();
@@ -328,7 +340,7 @@ describe("ChartDuetSection SSR markup (REQ-002, DEC-002..DEC-005, DEC-008)", () 
     expect(stopBtn).not.toBeNull();
     expect(isDisabledTag(stopBtn!)).toBe(true);
     expect(text).toContain("Play duet");
-    expect(text).toContain("Share duet audio");
+    expect(text).toContain("Share duet MP3");
 
     // No separate 15-second preview and no excerpt mark: playback and sharing both cover the whole
     // 0:00–0:24 cycle, which the clock and the progress bar show; no start-time control (DEC-009).
@@ -365,8 +377,59 @@ describe("ChartDuetSection SSR markup (REQ-002, DEC-002..DEC-005, DEC-008)", () 
     // so they are checked in the source: none of them mentions 15 seconds or an excerpt.
     expect(source).not.toMatch(FIFTEEN_SECOND_TEXT);
     expect(source).not.toMatch(/sliceScoreToExcerpt|DUET_EXCERPT|playbackMode/);
-    expect(source).toContain("shareOrDownloadDuetAudio(duetScore,");
-    expect(source).toContain("fileName: DUET_AUDIO_FILENAME");
+  });
+
+  it("shares the duet as an MP3 of one cycle or the long version, built from the duet's own settings (chart music DEC-005)", () => {
+    const sources = ["ChartDuetSection.tsx", "ChartMusicDownload.tsx", "chartMusicModel.ts"].map((file) =>
+      readFileSync(join(__dirname, "..", file), "utf-8"),
+    );
+    const [duet, download, model] = sources;
+    for (const source of sources) expect(source).not.toMatch(WAV_TEXT);
+    expect(duet).toContain('kind="duet"');
+    expect(duet).toContain("buildDuetScore(chartA, chartB, activeFilters, { settings: { scale, background }, form })");
+    expect(download).toContain('helpKey="chartMusic.share"');
+    expect(model).toContain("chartMusicFileName(kind, form)");
+    expect(model).toContain("shareOrDownloadChartMusic(score, { ...request.share, fileName, onProgress, signal })");
+  });
+
+  it("gives the duet the same background chips, suggestion and repeat toggle as the single chart (chart music DEC-006)", () => {
+    const html = renderInRouter(
+      <ChartDuetSection
+        currentProfile={PROFILE_A}
+        currentChart={charts.A}
+        ownerDeviceId="dev-1"
+        houseSystem="koch"
+        initialProfiles={[PROFILE_A, PROFILE_B]}
+        initialSecondChart={charts.B}
+      />,
+    );
+    const chips = tagsWith(html, "button", "data-music-background-option");
+    expect(chips.map((c) => c["data-music-background-option"])).toEqual([...MUSIC_BACKGROUND_IDS]);
+    expect(chips.filter((c) => c["aria-pressed"] === "true").map((c) => c["data-music-background-option"])).toEqual(["none"]);
+    // The chips look like the duet's scale chips.
+    expect(chips[0].class).toBe(tagsWith(html, "button", "data-duet-scale")[0].class);
+
+    // The suggestion counts the planets of both charts: chart A ties fire and air, the pair leans to air.
+    expect(suggestedBackground([charts.A])).toBeNull();
+    expect(suggestedBackground([charts.A, charts.B])).toEqual({ background: "harp", element: "air" });
+    expect(chips.filter((c) => "data-music-background-suggested" in c).map((c) => c["data-music-background-option"])).toEqual([
+      "harp",
+    ]);
+    const suggestion = html.match(/<p\b[^>]*data-music-background-suggestion="harp"[^>]*>([\s\S]*?)<\/p>/);
+    expect(suggestion).not.toBeNull();
+    expect(textOf(suggestion![1])).toBe("✦ Suits these two charts · Most planets of the two charts are in Air signs");
+
+    const repeat = tagsWith(html, "button", "data-music-repeat");
+    expect(repeat).toHaveLength(1);
+    expect(repeat[0]["aria-pressed"]).toBe("false");
+    expect(html).not.toContain("data-music-endless");
+
+    // The share control names the MP3 and nothing mentions a WAV file.
+    const share = tagsWith(html, "button", "data-duet-share")[0];
+    expect(share["data-music-download"]).toBe("duet");
+    expect(share["aria-expanded"]).toBe("false");
+    expect(textOf(html)).not.toMatch(WAV_TEXT);
+    expect(html).not.toMatch(DUET_RAW_KEY);
   });
 });
 
@@ -492,7 +555,7 @@ describe("chartMusic translations (EN/RU parity) and ProfileDetail wiring", () =
         />,
       );
       expect(textOf(single)).toContain("Создайте второй профиль для дуэта");
-      expect(textOf(single)).toContain("отправку всего дуэта отдельным аудиофайлом");
+      expect(textOf(single)).toContain("отправку дуэта файлом MP3");
       expect(textOf(duet)).toContain("Дуэт двух карт");
       expect(textOf(duet)).toContain("Играть дуэт");
 
@@ -500,7 +563,7 @@ describe("chartMusic translations (EN/RU parity) and ProfileDetail wiring", () =
       for (const html of [single, duet]) {
         const shareButton = html.match(/<button\b[^>]*data-duet-share[^>]*>([\s\S]*?)<\/button>/);
         expect(shareButton).not.toBeNull();
-        expect(textOf(shareButton![1])).toBe("Поделиться аудио дуэта");
+        expect(textOf(shareButton![1])).toBe("Поделиться MP3 дуэта");
       }
 
       // No 15-second preview, excerpt mark, or 15-second wording in Russian either (DEC-009).
@@ -510,6 +573,11 @@ describe("chartMusic translations (EN/RU parity) and ProfileDetail wiring", () =
         expect(html).not.toContain("data-duet-excerpt-region");
         expect(textOf(html)).not.toMatch(/15 сек|15-секунд|предпрослуш|фрагмент/i);
       }
+      // The same background and endless play controls in Russian.
+      expect(textOf(duet)).toContain("Фон");
+      expect(textOf(duet)).toContain("Без фона");
+      expect(textOf(duet)).toContain("Без остановки");
+      expect(textOf(duet)).toContain("✦ Подходит этим двум картам · Больше всего планет обеих карт в знаках Воздуха");
       expect(single + duet).not.toMatch(DUET_RAW_KEY);
       expect(single + duet).not.toMatch(RAW_KEY);
     } finally {

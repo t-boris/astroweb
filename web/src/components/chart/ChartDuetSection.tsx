@@ -8,7 +8,6 @@ import {
   Pause,
   Play,
   RefreshCw,
-  Share2,
   Square,
   UserPlus,
 } from "lucide-react";
@@ -21,28 +20,29 @@ import {
   PLANET_GLYPHS,
   ZODIAC_GLYPHS,
   buildDuetScore,
+  cyclePositionSec,
   getPlaybackVisualState,
   splitLongitude,
+  suggestedBackground,
   type DuetMusicalScore,
   type HouseSystem,
   type MusicalScaleId,
 } from "@astroweb/chart-core";
 import { listProfiles } from "@/api/profiles";
 import { getChart } from "@/api/charts";
-import {
-  DUET_AUDIO_FILENAME,
-  createChartAudioController,
-  shareOrDownloadDuetAudio,
-} from "@/lib/chartAudioPlayer";
+import { createChartAudioController } from "@/lib/chartAudioPlayer";
+import { useChartMusicPrefs } from "@/lib/chartMusicPrefs";
 import type {
   ChartAudioController,
   PlaybackSnapshot,
   WheelMusicOverlayData,
 } from "@/lib/chartAudioTypes";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { HelpBubble } from "@/components/HelpBubble";
 import ChartSoundGuide from "./ChartSoundGuide";
+import ChartMusicDownload from "./ChartMusicDownload";
+import { DUET_CHIP_CLASS, MusicBackgroundPicker, MusicRepeatToggle } from "./ChartMusicOptions";
+import { formatMusicTime, type MusicDownloadForm } from "./chartMusicModel";
 import WheelSvg from "./WheelSvg";
 import { buildWheelModel } from "./wheelModel";
 import AspectFilters from "./AspectFilters";
@@ -88,14 +88,6 @@ const SCALE_DEFAULTS: Record<MusicalScaleId, string> = {
   nocturne: "Nocturne",
 };
 
-function formatClockTime(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
-  const whole = Math.floor(seconds + 1e-6);
-  const mins = Math.floor(whole / 60);
-  const secs = whole % 60;
-  return `${mins}:${String(secs).padStart(2, "0")}`;
-}
-
 function buildInitialFetchedCharts(
   currentProfile: Profile,
   houseSystem: HouseSystem,
@@ -116,12 +108,14 @@ function buildInitialFetchedCharts(
 }
 
 /**
- * Duet of Two Charts studio panel (REQ-002, DEC-002..DEC-004, DEC-008, DEC-009).
+ * Duet of Two Charts studio panel (REQ-002, DEC-002..DEC-004, DEC-008, DEC-009; chart music REQ-003..REQ-005,
+ * DEC-006).
  *
  * Pairs two distinct accessible saved profiles side by side, drives both chart wheels from one
  * synchronized playback clock starting at each ring's left edge, applies shared aspect filters to
- * both wheels and all natal + cross-chart accents, and shares the whole duet cycle as a standalone
- * audio attachment that holds exactly what duet playback plays.
+ * both wheels and all natal + cross-chart accents, offers the same background and endless play as the
+ * single chart, and shares the duet as a standalone MP3 attachment (one cycle or the long version) that
+ * holds exactly what duet playback plays.
  */
 export function ChartDuetSection({
   currentProfile,
@@ -172,11 +166,9 @@ export function ChartDuetSection({
 
   const { activeFilters, onToggle, onShowAll, onReset } = useAspectFilters();
   const [scale, setScale] = useState<MusicalScaleId>(DEFAULT_MUSIC_SETTINGS.scale);
+  // Background and endless play are remembered in this browser and shared with the single chart (chart music DEC-006).
+  const [{ background, loop }, updateMusicPrefs] = useChartMusicPrefs();
   const [snapshot, setSnapshot] = useState<PlaybackSnapshot>(INITIAL_SNAPSHOT);
-
-  const [shareBusy, setShareBusy] = useState(false);
-  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
-  const [shareError, setShareError] = useState<string | null>(null);
 
   const controllerRef = useRef<ChartAudioController | null>(null);
   const lastAppliedScoreRef = useRef<DuetMusicalScore | null>(null);
@@ -307,11 +299,26 @@ export function ChartDuetSection({
 
   const duetScore = useMemo<DuetMusicalScore | null>(() => {
     if (!hasEnoughProfiles || !chartA || !chartB) return null;
-    return buildDuetScore(chartA, chartB, activeFilters, { settings: { scale } });
-  }, [hasEnoughProfiles, chartA, chartB, activeFilters, scale]);
+    return buildDuetScore(chartA, chartB, activeFilters, {
+      settings: { scale, background },
+      form: loop ? "loop" : "once",
+    });
+  }, [hasEnoughProfiles, chartA, chartB, activeFilters, scale, background, loop]);
+
+  // The shared file is a score of its own length with the same settings, built when a length is chosen.
+  function buildShareScore(form: MusicDownloadForm): DuetMusicalScore {
+    if (!chartA || !chartB) throw new Error("Both charts of the duet are needed for its audio file.");
+    return buildDuetScore(chartA, chartB, activeFilters, { settings: { scale, background }, form });
+  }
+
+  // The background whose element leads the planets of both charts: a hint on its chip, never switched on by itself.
+  const backgroundSuggestion = useMemo(
+    () => (chartA && chartB ? suggestedBackground([chartA, chartB]) : null),
+    [chartA, chartB],
+  );
 
   // Stop playback when the selected profile pair or house system changes; hot-swap score when
-  // aspect filters or scale change during live playback (DEC-007, DEC-008).
+  // aspect filters, scale, background or endless play change during live playback (DEC-007, DEC-008).
   const pairKey = `${effectivePair.profileAId ?? ""}|${effectivePair.profileBId ?? ""}|${houseSystem}`;
   const prevPairKeyRef = useRef(pairKey);
 
@@ -396,33 +403,7 @@ export function ChartDuetSection({
   const canStop =
     canPlay && (snapshot.status === "playing" || snapshot.status === "paused" || snapshot.currentTimeSec > 0);
 
-  function handleScaleChange(nextScale: MusicalScaleId) {
-    setShareFeedback(null);
-    setShareError(null);
-    setScale(nextScale);
-  }
-
-  function handleToggleFilter(type: string) {
-    setShareFeedback(null);
-    setShareError(null);
-    onToggle(type);
-  }
-
-  function handleShowAllFilters() {
-    setShareFeedback(null);
-    setShareError(null);
-    onShowAll();
-  }
-
-  function handleResetFilters() {
-    setShareFeedback(null);
-    setShareError(null);
-    onReset();
-  }
-
   function handleProfileChange(slot: "A" | "B", nextId: string) {
-    setShareFeedback(null);
-    setShareError(null);
     setPair(
       resolveDistinctPartnerSelection(
         eligible,
@@ -469,50 +450,6 @@ export function ChartDuetSection({
     controllerRef.current?.stop();
   }
 
-  // Shares the whole duet cycle from 0:00, rendered from the same score that playback plays (DEC-009).
-  async function handleShareAudio() {
-    if (!duetScore || !profileA || !profileB || shareBusy) return;
-    setShareBusy(true);
-    setShareFeedback(null);
-    setShareError(null);
-    try {
-      const result = await shareOrDownloadDuetAudio(duetScore, {
-        title: t("chartMusic.duet.shareTitle", {
-          a: profileA.name,
-          b: profileB.name,
-          defaultValue: `Natal Duet: ${profileA.name} & ${profileB.name}`,
-        }),
-        text: t("chartMusic.duet.shareText", {
-          a: profileA.name,
-          b: profileB.name,
-          defaultValue: `The whole natal chart duet for ${profileA.name} and ${profileB.name}.`,
-        }),
-        fileName: DUET_AUDIO_FILENAME,
-      });
-      if (result.method === "share") {
-        setShareFeedback(
-          t("chartMusic.duet.shareSuccessShared", {
-            fileName: result.fileName,
-            defaultValue: `Shared the duet audio (${result.fileName}) — plays anywhere without an account or link.`,
-          }),
-        );
-      } else if (result.method === "download") {
-        setShareFeedback(
-          t("chartMusic.duet.shareSuccessDownloaded", {
-            fileName: result.fileName,
-            defaultValue: `Downloaded the duet audio (${result.fileName}) — ready to send as a standalone audio attachment with no account or link needed.`,
-          }),
-        );
-      }
-    } catch {
-      setShareError(
-        t("chartMusic.duet.shareError", "Could not create the duet audio file. Please try again."),
-      );
-    } finally {
-      setShareBusy(false);
-    }
-  }
-
   function formatLeftEdge(lon: number): string {
     const { sign, degree, minute } = splitLongitude(lon);
     const glyph = ZODIAC_GLYPHS[sign] ?? "";
@@ -520,11 +457,29 @@ export function ChartDuetSection({
     return `${glyph} ${degree}°${String(minute).padStart(2, "0")}′ ${signName}`.trim();
   }
 
+  // Endless play counts every cycle from 0:00: the clock and the bar show the position within the cycle.
   const fullCycleSec = duetScore?.fullCycleDurationSec ?? FULL_CYCLE_DURATION_SEC;
-  const progressPct = fullCycleSec > 0 ? Math.min(100, (snapshot.currentTimeSec / fullCycleSec) * 100) : 0;
+  const cyclePosSec = duetScore ? cyclePositionSec(duetScore, snapshot.currentTimeSec) : 0;
+  const progressPct = fullCycleSec > 0 ? Math.min(100, (cyclePosSec / fullCycleSec) * 100) : 0;
+  const shareTexts =
+    profileA && profileB
+      ? {
+          title: t("chartMusic.duet.shareTitle", { a: profileA.name, b: profileB.name }),
+          text: t("chartMusic.duet.shareText", { a: profileA.name, b: profileB.name }),
+        }
+      : undefined;
 
   const playbackControls = (
     <div className="space-y-3 rounded-xl border border-border/60 bg-background/50 p-3.5 sm:p-4">
+      {/* Background under both charts (off by default; the chip that suits the pair is marked) */}
+      <MusicBackgroundPicker
+        value={background}
+        suggestion={backgroundSuggestion}
+        onSelect={(next) => updateMusicPrefs({ background: next })}
+        scope="duet"
+        tone="duet"
+      />
+
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
@@ -552,31 +507,20 @@ export function ChartDuetSection({
           {t("chartMusic.stop", "Stop")}
         </Button>
 
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={!canPlay || shareBusy}
-          onClick={() => void handleShareAudio()}
-          data-duet-share
-          className="border-[#8fb6ff]/40 text-[#8fb6ff] hover:bg-[#8fb6ff]/10 hover:text-[#b4ceff]"
-        >
-          {shareBusy ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <Share2 className="h-4 w-4" aria-hidden="true" />
-          )}
-          {shareBusy
-            ? t("chartMusic.duet.sharingAudio", "Preparing duet audio…")
-            : t("chartMusic.duet.shareAudio", "Share duet audio")}
-        </Button>
+        <MusicRepeatToggle loop={loop} onToggle={() => updateMusicPrefs({ loop: !loop })} tone="duet" />
 
         <span data-duet-clock className="ml-auto text-xs tabular-nums text-muted-foreground">
-          {formatClockTime(snapshot.currentTimeSec)} / {formatClockTime(fullCycleSec)}
+          {formatMusicTime(cyclePosSec)} / {formatMusicTime(fullCycleSec)}
+          {loop && (
+            <span data-music-endless="" className="ml-1 text-[#e8c969]">
+              <span aria-hidden="true">∞</span>
+              <span className="sr-only">{t("chartMusic.endless")}</span>
+            </span>
+          )}
         </span>
       </div>
 
-      {/* Synchronized sweep progress bar over the whole cycle, which is exactly what is shared */}
+      {/* Synchronized sweep progress bar over the cycle; the shared file holds one cycle or the long version */}
       <div className="space-y-1">
         <div
           className="relative h-2.5 w-full overflow-hidden rounded-full bg-white/10"
@@ -584,7 +528,7 @@ export function ChartDuetSection({
           aria-label={t("chartMusic.duet.progressLabel", "Duet sweep progress")}
           aria-valuemin={0}
           aria-valuemax={fullCycleSec}
-          aria-valuenow={Math.round(snapshot.currentTimeSec * 10) / 10}
+          aria-valuenow={Math.round(cyclePosSec * 10) / 10}
         >
           <div
             className="relative h-full rounded-full bg-gradient-to-r from-[#e8c969] to-[#8fb6ff] transition-[width] duration-75"
@@ -593,20 +537,18 @@ export function ChartDuetSection({
         </div>
         <div className="flex items-center justify-between text-[11px] text-muted-foreground">
           <span>0:00</span>
-          <span>{formatClockTime(fullCycleSec)}</span>
+          <span>{formatMusicTime(fullCycleSec)}</span>
         </div>
       </div>
 
-      {shareFeedback && (
-        <p role="status" data-duet-share-status className="text-xs text-emerald-300">
-          {shareFeedback}
-        </p>
-      )}
-      {shareError && (
-        <p role="alert" data-duet-share-error className="text-xs text-destructive">
-          {shareError}
-        </p>
-      )}
+      {/* The duet as an MP3: shared where the device can share files, downloaded elsewhere */}
+      <ChartMusicDownload
+        kind="duet"
+        cycleSec={fullCycleSec}
+        buildScore={buildShareScore}
+        share={shareTexts}
+        disabled={!canPlay || !shareTexts}
+      />
       {snapshot.status === "error" && (
         <p role="alert" data-duet-audio-error className="text-xs text-destructive">
           {snapshot.errorMessage ||
@@ -626,7 +568,7 @@ export function ChartDuetSection({
       className="space-y-5 rounded-xl border border-border/60 bg-background/40 p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="min-w-[min(100%,16rem)] flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <HelpBubble helpKey="chartMusic.duet" label={t("chartMusic.duet.title", "Duet of Two Charts")}>
               <h3 className="flex items-center gap-2 font-serif text-xl text-[#e8c969]">
@@ -657,13 +599,8 @@ export function ChartDuetSection({
                 type="button"
                 aria-pressed={active}
                 data-duet-scale={scaleId}
-                onClick={() => handleScaleChange(scaleId)}
-                className={cn(
-                  "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-                  active
-                    ? "border-[#e8c969]/70 bg-[#e8c969]/15 text-[#e8c969]"
-                    : "border-border/50 text-muted-foreground hover:border-border hover:text-foreground",
-                )}
+                onClick={() => setScale(scaleId)}
+                className={DUET_CHIP_CLASS}
               >
                 {t(`chartMusic.scales.${scaleId}`, SCALE_DEFAULTS[scaleId])}
               </button>
@@ -982,9 +919,9 @@ export function ChartDuetSection({
           {/* Shared wheel aspect filters controlling both rings and all natal + cross-chart accents */}
           <AspectFilters
             activeFilters={activeFilters}
-            onToggle={handleToggleFilter}
-            onShowAll={handleShowAllFilters}
-            onReset={handleResetFilters}
+            onToggle={onToggle}
+            onShowAll={onShowAll}
+            onReset={onReset}
           />
         </div>
       )}

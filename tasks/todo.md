@@ -9,8 +9,17 @@ AI proposals: DEC-005 (`@breezystack/lamejs` LGPL-3.0 lazy chunk, 192 kbps, One 
 attachment MP3), DEC-006 (duet same controls, prefs in localStorage, free). Requirements REQ-003, REQ-004, REQ-005.
 
 - [x] Spec: feature, questions with the owner's answers, decisions, requirements, issue #71, status implementing.
-- [ ] Engine (agent E): chart-core background score + forms, synth voices + circular render, player loop, MP3 module.
-- [ ] UI (agent U): music bar + duet controls, download menu, sound-guide backgrounds, prefs, EN/RU texts and help.
+- [x] Engine (agent E): `chartMusicBackground.ts` (chord plan at the angles' bars, four backgrounds, variants A/B with
+      a lead-in to the next first chord, forms once/loop/long, `suggestedBackground`, sample score), background voices
+      and circular render in the synth, buffer loop in the player, `chartAudioMp3.ts` (lazy `@breezystack/lamejs`
+      chunk 58 kB gzip, 192 kbps); WAV path removed. chart-core 179/179, web lib 264/264. Node timings (M2 Ultra):
+      single loop with background 180-345 ms, duet loop 439-461 ms (over the 400 ms target), long render+encode
+      4.3-5.1 s, one cycle ~1 s.
+- [x] UI (agent U): `ChartMusicOptions` (background chips with the element hint, repeat toggle), `ChartMusicDownload`
+      (two lengths, progress, errors, duet share), `chartMusicModel.ts`, `chartMusicPrefs.ts`, sound-guide
+      backgrounds with previews, 38 EN/RU keys, help texts; scale chips wrap and the duet title has a minimum width
+      (both overflowed at 380 px in RU). Integration: background descriptions reworded without "pad"/«пэд» and
+      «на каждом углу». Full suite: chart-core 179, functions 692, web 643, build:web, eslint clean.
 - [ ] Integration, full CI sequence, render/encode timing, version 2.41.0, PR, CI, merge, deploy, live read-only
       check (play, repeat, backgrounds, download), criteria ticked, verified.
 

@@ -188,7 +188,7 @@ export function JournalView({ profileId, ownerDeviceId }: JournalViewProps) {
     setSelectedId((current) => (current === entryId ? null : current));
   }
 
-  /** Re-reads the journal (entries, provider, quota) without dropping the view state. */
+  /** Re-reads the journal (entries, quota) without dropping the view state. */
   async function refreshJournal(): Promise<void> {
     try {
       const fresh = await getJournal(profileId, browserTimeZone());
@@ -205,7 +205,6 @@ export function JournalView({ profileId, ownerDeviceId }: JournalViewProps) {
         profileId,
         entryId: entry.id,
         noteText: entry.note,
-        provider: data.tailoring.provider,
         confirmed: true,
         language,
       });
@@ -220,7 +219,7 @@ export function JournalView({ profileId, ownerDeviceId }: JournalViewProps) {
       return { kind: "outcome", outcome: res.outcome };
     } catch (error) {
       const kind = journalErrorOf(error);
-      if (kind === "note_changed" || kind === "provider_changed" || kind === "confirmation_required") {
+      if (kind === "note_changed" || kind === "confirmation_required") {
         await refreshJournal();
         return { kind: "ask_again" };
       }
@@ -340,7 +339,6 @@ export function JournalView({ profileId, ownerDeviceId }: JournalViewProps) {
             entries={entries}
             selectedEntry={selectedEntry}
             focusDate={focus}
-            tailoring={data.tailoring}
             quota={data.tailorQuota}
             coincidences={coincidences}
             onSelectEntry={selectEntry}

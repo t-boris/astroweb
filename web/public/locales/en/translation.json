@@ -1907,7 +1907,7 @@
       "tooLittleContext": "The note gives too little context for a question of its own, so here is a general one.",
       "providerFailed": "A tailored question is not available right now, so here is a general one.",
       "limitReached": "Today's {{limit}} tailored questions are used up. Here is a general one; you can tailor again tomorrow.",
-      "changed": "The note or the service has changed. Check the text and confirm again."
+      "changed": "The note has changed. Check the text and confirm again."
     },
     "general": {
       "q0": "What did this moment change in the way you see yourself?",
@@ -1917,8 +1917,7 @@
     },
     "consent": {
       "title": "Share this note to tailor the question?",
-      "intro": "To write a question about this event, the journal will send the text of this note to:",
-      "recipient": "{{provider}} — {{model}}",
+      "intro": "To write a question about this event, the journal will send the text of this note to an external AI service.",
       "textLabel": "Exactly this text will be sent:",
       "scope": "Only the text of this note is sent — no other notes, answers, profile or birth data. If you change the text later, the journal will ask you again.",
       "free": "It costs no stars. Up to {{limit}} tailored questions a day.",

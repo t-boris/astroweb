@@ -6,7 +6,6 @@ export type JournalErrorKind =
   | "denied"
   | "signed_out"
   | "note_changed"
-  | "provider_changed"
   | "confirmation_required"
   | "unavailable"
   | "full"
@@ -24,7 +23,6 @@ export function journalErrorOf(error: unknown): JournalErrorKind {
       return "signed_out";
     case "failed-precondition":
       if (message.includes("NOTE_CHANGED")) return "note_changed";
-      if (message.includes("PROVIDER_CHANGED")) return "provider_changed";
       if (message.includes("CONFIRMATION_REQUIRED")) return "confirmation_required";
       return "failed";
     case "unavailable":

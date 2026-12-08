@@ -1,14 +1,10 @@
 import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { ShieldCheck, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export interface TailorConsentDialogProps {
   open: boolean;
-  /** Company that would receive the note, e.g. "Anthropic" (from getJournal().tailoring). */
-  providerLabel: string;
-  /** Model that would write the question, e.g. "Claude Haiku 5.5". */
-  modelLabel: string;
   /** The exact saved note text that would be sent (DEC-012). */
   noteText: string;
   /** Tailored questions per account and UTC day (DEC-016). */
@@ -19,11 +15,12 @@ export interface TailorConsentDialogProps {
 }
 
 /**
- * Per-note consent before a note leaves the app (REQ-001, DEC-012, DEC-019): names the provider and the model, shows
- * the exact text that would be sent, and sends nothing unless "Send this note" is pressed. A native modal `dialog`
- * keeps the focus inside and closes on Escape; a click on the backdrop closes it too.
+ * Per-note consent before a note leaves the app (REQ-001, DEC-012, DEC-019): says that the note goes to an external AI
+ * service, shows the exact text that would be sent, and sends nothing unless "Send this note" is pressed. It names no
+ * provider or model: AI settings are for the admin only (DEC-020). A native modal `dialog` keeps the focus inside and
+ * closes on Escape; a click on the backdrop closes it too.
  */
-export function TailorConsentDialog({ open, providerLabel, modelLabel, noteText, dailyLimit, onConfirm, onDecline }: TailorConsentDialogProps) {
+export function TailorConsentDialog({ open, noteText, dailyLimit, onConfirm, onDecline }: TailorConsentDialogProps) {
   const { t } = useTranslation();
   const ref = useRef<HTMLDialogElement>(null);
   const declineRef = useRef<HTMLButtonElement>(null);
@@ -78,16 +75,9 @@ export function TailorConsentDialog({ open, providerLabel, modelLabel, noteText,
             </button>
           </div>
 
-          <div id={descriptionId} className="space-y-2 text-sm leading-relaxed text-muted-foreground">
-            <p>{t("journal.consent.intro")}</p>
-            <p
-              data-consent-recipient=""
-              className="inline-flex items-center gap-2 rounded-full border border-[#8fb6ff]/40 bg-[#8fb6ff]/10 px-3 py-1 text-sm font-medium text-[#c5d8ff]"
-            >
-              <ShieldCheck className="size-3.5" aria-hidden="true" />
-              {t("journal.consent.recipient", { provider: providerLabel, model: modelLabel })}
-            </p>
-          </div>
+          <p id={descriptionId} className="text-sm leading-relaxed text-muted-foreground">
+            {t("journal.consent.intro")}
+          </p>
 
           <div className="space-y-1.5">
             <label htmlFor={textId} className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">

@@ -438,3 +438,11 @@ HTML5 anchors `step` to `min`, so `min={1} step={10}` only validates `1, 11, 21,
 ## `requestAnimationFrame` stalls indefinitely in hidden/background WebKit tabs
 
 In MarkView's background WebKit tabs (`document.visibilityState === "hidden"`), `requestAnimationFrame` never fires until the tab is foregrounded. Do not gate DOM-measurement state updates (`ChartTooltip` positioning, `NatalChart` reveal) on `requestAnimationFrame` — use a microtask (`Promise.resolve().then(...)` with cancellation) so they resolve immediately and still pass `react-hooks/set-state-in-effect`. For optional visual animations (`BirthSkyStage.animateTo`), check `document.visibilityState === "hidden"` alongside `prefers-reduced-motion` and jump directly to the final interactive state when hidden.
+
+## AI settings are admin-only: never show the provider or model to users
+
+The journal's note-sharing dialog said "Anthropic — Claude Haiku 5.5" because DEC-012 asked to identify the provider, and
+the model came straight from the admin AI tab. In the live walkthrough the owner ruled that users never see AI settings
+(provider, model, prompts, limits) — only the admin does (DEC-020). User-facing text says "an external AI service", and
+callables return no provider or model id (keep them in Firestore for the admin's audit). When a spec asks to name a
+provider or a model to users, ask the owner before exposing an admin setting, and test that responses do not leak it.

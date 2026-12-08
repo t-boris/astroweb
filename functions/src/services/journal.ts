@@ -14,7 +14,7 @@ import type {
   JournalInfo,
   JournalProviderId,
   JournalTailoredQuestion,
-  JournalTailoring,
+  StoredTailoredQuestion,
 } from "../types/journal";
 
 /**
@@ -24,7 +24,8 @@ import type {
  * Every function here assumes the caller already passed `authorizeJournal` (DEC-005). Entries live in
  * `journalEntries/{profileId}/items/{autoId}`; the id never changes, so a date edit moves the same entry
  * (DEC-013). Tailoring a question sends only the note text the owner confirmed (DEC-012, DEC-019), costs no
- * stars, is stored with the entry and is capped per account and UTC day (DEC-016).
+ * stars, is stored with the entry and is capped per account and UTC day (DEC-016). Nothing returned to the client
+ * names the AI provider or model (DEC-020): they stay in Firestore for the admin only.
  */
 
 export const JOURNAL_LIMITS = {
@@ -48,12 +49,6 @@ export const JOURNAL_NO_CONTEXT = "NO_CONTEXT";
 export const JOURNAL_TAILOR_LIMITS = "journalTailorLimits";
 
 export type JournalTailorOutcome = "tailored" | "too_little_context" | "provider_failed" | "limit_reached";
-
-const PROVIDER_LABELS: Record<JournalProviderId, string> = {
-  anthropic: "Anthropic",
-  openai: "OpenAI",
-  gemini: "Google",
-};
 
 const db = () => getFirestore();
 const tailorLimitRef = (uid: string) => db().collection(JOURNAL_TAILOR_LIMITS).doc(uid);
@@ -102,7 +97,8 @@ export function parseEntryId(value: unknown): string {
 
 // ---- Entries ------------------------------------------------------------------------
 
-function parseTailored(value: unknown): JournalTailoredQuestion | null {
+/** The tailored question as stored on the entry, with the provider and model the admin audits. */
+function parseStoredTailored(value: unknown): StoredTailoredQuestion | null {
   if (!value || typeof value !== "object") return null;
   const t = value as Record<string, unknown>;
   if (typeof t.text !== "string" || typeof t.noteHash !== "string") return null;
@@ -116,7 +112,12 @@ function parseTailored(value: unknown): JournalTailoredQuestion | null {
   };
 }
 
-/** The public shape of a stored entry; tolerant of missing fields. */
+/** What the client may see of a tailored question: built field by field, so no provider or model can slip in. */
+function publicTailored(stored: StoredTailoredQuestion | null): JournalTailoredQuestion | null {
+  return stored ? { text: stored.text, noteHash: stored.noteHash, createdAt: stored.createdAt } : null;
+}
+
+/** The public shape of a stored entry (no AI settings, DEC-020); tolerant of missing fields. */
 export function toEntry(id: string, data: DocumentData | undefined): JournalEntry {
   const d = data ?? {};
   const createdAt = String(d.createdAt ?? "");
@@ -125,7 +126,7 @@ export function toEntry(id: string, data: DocumentData | undefined): JournalEntr
     date: String(d.date ?? ""),
     note: String(d.note ?? ""),
     answer: typeof d.answer === "string" ? d.answer : "",
-    tailored: parseTailored(d.tailored),
+    tailored: publicTailored(parseStoredTailored(d.tailored)),
     createdAt,
     updatedAt: String(d.updatedAt ?? createdAt),
   };
@@ -220,15 +221,11 @@ export async function readTailorQuota(uid: string): Promise<{ used: number; limi
   return { used: Math.min(used, JOURNAL_LIMITS.tailorPerDay), limit: JOURNAL_LIMITS.tailorPerDay };
 }
 
-/** Who would receive a note right now: the provider and model configured for the journalQuestion task. */
-export function tailoringOf(settings: EffectiveTaskSettings): JournalTailoring {
+/** Server only: the provider of the model the admin configured for the journalQuestion task (never sent to users). */
+function configuredProvider(settings: EffectiveTaskSettings): JournalProviderId {
   const model = findModel(settings.model) ?? findModel(taskSpec("journalQuestion").defaults.model);
   if (!model) throw new Error(`Unknown AI model: ${settings.model}`);
-  return { provider: model.provider, providerLabel: PROVIDER_LABELS[model.provider], modelLabel: model.label };
-}
-
-export async function currentTailoring(): Promise<JournalTailoring> {
-  return tailoringOf(await loadTaskSettings("journalQuestion"));
+  return model.provider;
 }
 
 /** Everything the Journal tab needs on open (contract item 1). Creates the journal on the first open (DEC-018). */
@@ -236,14 +233,10 @@ export async function readJournal(
   uid: string,
   profileId: string,
   timeZone: unknown,
-): Promise<{ journal: JournalInfo; entries: JournalEntry[]; tailoring: JournalTailoring; tailorQuota: { used: number; limit: number } }> {
+): Promise<{ journal: JournalInfo; entries: JournalEntry[]; tailorQuota: { used: number; limit: number } }> {
   const journal = await ensureJournal(profileId, timeZone);
-  const [entries, tailoring, tailorQuota] = await Promise.all([
-    listEntries(profileId),
-    currentTailoring(),
-    readTailorQuota(uid),
-  ]);
-  return { journal, entries, tailoring, tailorQuota };
+  const [entries, tailorQuota] = await Promise.all([listEntries(profileId), readTailorQuota(uid)]);
+  return { journal, entries, tailorQuota };
 }
 
 export interface TailorRequest {
@@ -252,8 +245,6 @@ export interface TailorRequest {
   entryId: string;
   /** The note text the owner saw in the confirmation dialog. */
   noteText: unknown;
-  /** The provider named in the confirmation dialog. */
-  provider: unknown;
   confirmed: unknown;
   language: SupportedLanguage;
 }
@@ -262,14 +253,14 @@ type Decision = { outcome: JournalTailorOutcome; entry: JournalEntry } | { call:
 
 /**
  * Tailor the reflection question of one entry (contract item 4). The refusals and every outcome that needs no
- * provider are decided before the provider is contacted, in this order: confirmation, unchanged note, unchanged
- * provider, enough words, a stored question for the same text and provider, the daily quota. The quota slot is
- * claimed in the same transaction that reads the entry and the counter.
+ * provider are decided before the provider is contacted, in this order: confirmation, unchanged note, enough words,
+ * a stored question for the same text from the provider configured now, the daily quota. The quota slot is claimed
+ * in the same transaction that reads the entry and the counter.
  */
 export async function tailorEntryQuestion(req: TailorRequest): Promise<{ outcome: JournalTailorOutcome; entry: JournalEntry }> {
   if (req.confirmed !== true) throw new HttpsError("failed-precondition", "CONFIRMATION_REQUIRED");
   const settings = await loadTaskSettings("journalQuestion");
-  const tailoring = tailoringOf(settings);
+  const provider = configuredProvider(settings);
   const entryRef = journalEntriesRef(req.profileId).doc(req.entryId);
   const limitRef = tailorLimitRef(req.uid);
 
@@ -277,12 +268,12 @@ export async function tailorEntryQuestion(req: TailorRequest): Promise<{ outcome
     const [entrySnap, limitSnap] = await Promise.all([tx.get(entryRef), tx.get(limitRef)]);
     if (!entrySnap.exists) throw new HttpsError("not-found", "Entry not found");
     const entry = toEntry(req.entryId, entrySnap.data());
-    // The owner confirmed exactly this text and this provider; anything else is refused unsent (DEC-019).
+    // The owner confirmed exactly this text of this entry; anything else is refused unsent (DEC-019).
     if (req.noteText !== entry.note) throw new HttpsError("failed-precondition", "NOTE_CHANGED");
-    if (req.provider !== tailoring.provider) throw new HttpsError("failed-precondition", "PROVIDER_CHANGED");
     if (countWords(entry.note) < JOURNAL_LIMITS.tailorMinWords) return { outcome: "too_little_context", entry };
-    const stored = entry.tailored;
-    if (stored && stored.noteHash === noteHash(entry.note) && stored.provider === tailoring.provider) {
+    // Reuse only a question for the same text from the provider configured now (DEC-016); the client never sees which.
+    const stored = parseStoredTailored(entrySnap.data()?.tailored);
+    if (stored && stored.noteHash === noteHash(entry.note) && stored.provider === provider) {
       return { outcome: "tailored", entry };
     }
     const today = utcDay();
@@ -306,7 +297,7 @@ export async function tailorEntryQuestion(req: TailorRequest): Promise<{ outcome
     logger.warn("Journal question tailoring failed", {
       profileId: req.profileId,
       entryId: req.entryId,
-      provider: tailoring.provider,
+      provider,
       model: settings.model,
       error: (error as Error).message,
     });
@@ -314,9 +305,10 @@ export async function tailorEntryQuestion(req: TailorRequest): Promise<{ outcome
   }
   if (!text || text.includes(JOURNAL_NO_CONTEXT)) return { outcome: "too_little_context", entry: decision.entry };
 
-  const tailored: JournalTailoredQuestion = {
+  // Stored with provider and model for the admin's audit; toEntry returns only text, note hash and time (DEC-020).
+  const tailored: StoredTailoredQuestion = {
     text,
-    provider: tailoring.provider,
+    provider,
     model,
     noteHash: noteHash(note),
     createdAt: new Date().toISOString(),

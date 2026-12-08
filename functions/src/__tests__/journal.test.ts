@@ -66,7 +66,6 @@ const tailor = (entryId: string, over: Record<string, unknown> = {}) =>
     profileId: "p1",
     entryId,
     noteText: NOTE,
-    provider: "anthropic",
     confirmed: true,
     language: "en",
     ...over,
@@ -112,7 +111,7 @@ describe("access: signed-in owner only (DEC-005)", () => {
       ["saveJournalEntry", saveJournalEntry, { profileId, date: "2026-01-02", note: "Moved to Lisbon", timeZone: "Europe/Berlin" }],
       ["saveJournalEntry (edit)", saveJournalEntry, { profileId, entryId: "e1", answer: "changed" }],
       ["deleteJournalEntry", deleteJournalEntry, { profileId, entryId: "e1" }],
-      ["tailorJournalQuestion", tailorJournalQuestion, { profileId, entryId: "e1", noteText: NOTE, provider: "anthropic", confirmed: true }],
+      ["tailorJournalQuestion", tailorJournalQuestion, { profileId, entryId: "e1", noteText: NOTE, confirmed: true }],
     ] as const;
 
   for (const [name, fn, data] of callables("p1")) {
@@ -166,7 +165,7 @@ describe("entries (REQ-001, DEC-013, DEC-018)", () => {
     expect(res.entries).toEqual([entry]);
     expect(res.journal).toEqual({ timeZone: "Europe/Berlin", createdAt: "2026-12-07T10:00:00.000Z" });
     expect(res.tailorQuota).toEqual({ used: 0, limit: 20 });
-    expect(res.tailoring).toEqual({ provider: "anthropic", providerLabel: "Anthropic", modelLabel: "Claude Haiku 5.5" });
+    expect(Object.keys(res).sort()).toEqual(["entries", "journal", "tailorQuota"]);
   });
 
   it("a new entry without an answer stores an empty answer", async () => {
@@ -342,10 +341,10 @@ describe("validation (contract item 2)", () => {
   });
 });
 
-describe("tailoring the reflection question (DEC-004, DEC-012, DEC-016, DEC-019)", () => {
+describe("tailoring the reflection question (DEC-004, DEC-012, DEC-016, DEC-019, DEC-020)", () => {
   const quota = async () => (await call(getJournal, "u1", { profileId: "p1", timeZone: "UTC" })).tailorQuota;
 
-  it("refuses a missing confirmation, changed text or another provider without contacting anyone", async () => {
+  it("refuses a missing confirmation or changed text without contacting anyone", async () => {
     const entry = await create();
     const before = store();
     for (const confirmed of [undefined, false, "true", 1]) {
@@ -354,31 +353,55 @@ describe("tailoring the reflection question (DEC-004, DEC-012, DEC-016, DEC-019)
     for (const noteText of [`${NOTE} `, NOTE.toUpperCase(), "Something else entirely", undefined]) {
       await expect(tailor(entry.id, { noteText })).rejects.toMatchObject({ code: "failed-precondition", message: "NOTE_CHANGED" });
     }
-    for (const provider of ["openai", "gemini", "Anthropic", undefined]) {
-      await expect(tailor(entry.id, { provider })).rejects.toMatchObject({ code: "failed-precondition", message: "PROVIDER_CHANGED" });
-    }
     expect(h.runTask).not.toHaveBeenCalled();
     expect(store()).toBe(before);
   });
 
-  it("refuses the provider named in the dialog when the admin switched the task to another provider meanwhile", async () => {
+  it("ignores a provider a client still sends", async () => {
     const entry = await create();
+    const res = await tailor(entry.id, { provider: "openai" });
+    expect(res.outcome).toBe("tailored");
+    const [settings] = h.runTask.mock.calls[0];
+    expect(settings).toMatchObject({ model: "claude-haiku-5-5" });
+    expect(entries().get(entry.id)?.tailored).toMatchObject({ provider: "anthropic" });
+  });
+
+  it("no journal response names the AI provider or model, while the stored entry keeps them for the admin", async () => {
+    const LEAK = /anthropic|openai|gemini|google|claude|haiku|sonnet|opus|gpt|"model"|"provider"/i;
+    const entry = await create();
+    const responses: unknown[] = [entry];
+    const tailored = await tailor(entry.id);
+    expect(tailored.outcome).toBe("tailored");
+    responses.push(tailored);
+    const cached = await tailor(entry.id);
+    expect(cached.outcome).toBe("tailored");
+    expect(h.runTask).toHaveBeenCalledTimes(1);
+    responses.push(cached);
+    responses.push(await call(saveJournalEntry, "u1", { profileId: "p1", entryId: entry.id, answer: "Kind colleagues" }));
     const opened = await call(getJournal, "u1", { profileId: "p1", timeZone: "UTC" });
-    expect(opened.tailoring.provider).toBe("anthropic");
+    expect(opened.entries[0].tailored).toEqual({ text: QUESTION, noteHash: sha256(NOTE), createdAt: expect.any(String) });
+    responses.push(opened);
+    const other = await create("Another event worth a question");
+    responses.push(await call(deleteJournalEntry, "u1", { profileId: "p1", entryId: other.id }));
+    for (const response of responses) expect(JSON.stringify(response)).not.toMatch(LEAK);
+    expect(entries().get(entry.id)?.tailored).toMatchObject({ provider: "anthropic", model: "claude-haiku-5-5-20261101" });
+  });
+
+  it("does not reuse a stored question once the admin switched the task to another provider", async () => {
+    const entry = await create();
+    await tailor(entry.id);
     h.fake.seed("aiSettings", "journalQuestion", { model: "gpt-6.2-sol" });
     clearTaskSettingsCache();
-    const before = store();
-    await expect(tailor(entry.id, { provider: "anthropic" })).rejects.toMatchObject({ message: "PROVIDER_CHANGED" });
-    expect(h.runTask).not.toHaveBeenCalled();
-    expect(store()).toBe(before);
-    const reopened = await call(getJournal, "u1", { profileId: "p1", timeZone: "UTC" });
-    expect(reopened.tailoring).toEqual({ provider: "openai", providerLabel: "OpenAI", modelLabel: "GPT-6.2 Sol" });
-  });
-
-  it("names Google for a Gemini model", async () => {
-    h.fake.seed("aiSettings", "journalQuestion", { model: "gemini-4-carbon" });
-    const res = await call(getJournal, "u1", { profileId: "p1", timeZone: "UTC" });
-    expect(res.tailoring).toEqual({ provider: "gemini", providerLabel: "Google", modelLabel: "Gemini 4 Carbon" });
+    h.runTask.mockResolvedValueOnce({ ...answering("What surprised you most in that first week?"), model: "gpt-6.2-sol-2026-11-01", provider: "openai" });
+    const res = await tailor(entry.id);
+    expect(res.entry.tailored).toEqual({ text: "What surprised you most in that first week?", noteHash: sha256(NOTE), createdAt: expect.any(String) });
+    expect(h.runTask).toHaveBeenCalledTimes(2);
+    expect(h.runTask.mock.calls[1][0]).toMatchObject({ model: "gpt-6.2-sol" });
+    expect(entries().get(entry.id)?.tailored).toMatchObject({ provider: "openai", model: "gpt-6.2-sol-2026-11-01" });
+    // Same text and the same provider again: answered from the entry.
+    await tailor(entry.id);
+    expect(h.runTask).toHaveBeenCalledTimes(2);
+    expect(await quota()).toEqual({ used: 2, limit: 20 });
   });
 
   it("a note of fewer than 3 words has too little context: no call and no quota", async () => {
@@ -400,13 +423,18 @@ describe("tailoring the reflection question (DEC-004, DEC-012, DEC-016, DEC-019)
     expect(countWords(" — ... ")).toBe(0);
   });
 
-  it("stores the tailored question with the note hash and the answering model; only the note reaches the model", async () => {
+  it("stores the question with the note hash (and, server-side only, the answering model); only the note reaches the model", async () => {
     vi.setSystemTime(new Date("2026-12-07T10:00:00.000Z"));
     const entry = await create(NOTE, { answer: "Kind colleagues" });
     const res = await tailor(entry.id);
-    const tailored = { text: QUESTION, provider: "anthropic", model: "claude-haiku-5-5-20261101", noteHash: sha256(NOTE), createdAt: "2026-12-07T10:00:00.000Z" };
+    const tailored = { text: QUESTION, noteHash: sha256(NOTE), createdAt: "2026-12-07T10:00:00.000Z" };
     expect(res).toEqual({ outcome: "tailored", entry: { ...entry, tailored } });
-    expect(entries().get(entry.id)).toMatchObject({ tailored, note: NOTE, answer: "Kind colleagues", date: "2025-09-01" });
+    expect(entries().get(entry.id)).toMatchObject({
+      tailored: { ...tailored, provider: "anthropic", model: "claude-haiku-5-5-20261101" },
+      note: NOTE,
+      answer: "Kind colleagues",
+      date: "2025-09-01",
+    });
     expect(h.runTask).toHaveBeenCalledTimes(1);
 
     const [settings, prompt] = h.runTask.mock.calls[0];
@@ -516,7 +544,6 @@ describe("tailoring the reflection question (DEC-004, DEC-012, DEC-016, DEC-019)
       profileId: "p5",
       entryId: theirs.entry.id,
       noteText: NOTE,
-      provider: "anthropic",
       confirmed: true,
     });
     expect(res.outcome).toBe("tailored");

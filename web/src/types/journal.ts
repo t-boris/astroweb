@@ -30,8 +30,6 @@ export const JOURNAL_ASPECTS = {
 } as const;
 export type JournalAspect = keyof typeof JOURNAL_ASPECTS;
 
-export type JournalProviderId = "anthropic" | "openai" | "gemini";
-
 /** The journal document: one per profile (DEC-002), created on the owner's first open (DEC-018). */
 export interface JournalInfo {
   /** IANA zone stored at creation (DEC-014); every view dates transits with it. */
@@ -39,11 +37,12 @@ export interface JournalInfo {
   createdAt: string;
 }
 
-/** A reflection question tailored by the provider after the owner's per-note confirmation (DEC-012, DEC-019). */
+/**
+ * A reflection question tailored by an external AI service after the owner's per-note confirmation (DEC-012, DEC-019).
+ * DEC-020: users never see which provider or model wrote it; the server keeps that for the admin only.
+ */
 export interface JournalTailoredQuestion {
   text: string;
-  provider: JournalProviderId;
-  model: string;
   /** SHA-256 (hex) of the exact note text that was confirmed and sent. */
   noteHash: string;
   createdAt: string;
@@ -59,15 +58,6 @@ export interface JournalEntry {
   tailored: JournalTailoredQuestion | null;
   createdAt: string;
   updatedAt: string;
-}
-
-/** Who would receive a note if the owner confirms sharing it (DEC-012). */
-export interface JournalTailoring {
-  provider: JournalProviderId;
-  /** Company name shown to the owner, e.g. "Anthropic". */
-  providerLabel: string;
-  /** Model name shown to the owner, e.g. "Claude Haiku 5.5". */
-  modelLabel: string;
 }
 
 /** One exact transit-to-natal aspect (DEC-003, DEC-011), dated in the journal's stored zone (DEC-014). */
@@ -94,11 +84,10 @@ export interface JournalTailorQuota {
   limit: number;
 }
 
-/** 1. getJournal */
+/** 1. getJournal (DEC-020: no AI settings) */
 export interface GetJournalResponse {
   journal: JournalInfo;
   entries: JournalEntry[];
-  tailoring: JournalTailoring;
   tailorQuota: JournalTailorQuota;
 }
 
@@ -129,8 +118,6 @@ export interface TailorJournalQuestionInput {
   entryId: string;
   /** The exact saved note shown in the consent dialog. */
   noteText: string;
-  /** The provider named in the consent dialog. */
-  provider: JournalProviderId;
   confirmed: true;
   language: "en" | "ru";
 }

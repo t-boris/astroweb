@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactElement } from "react";
 import { RAW_KEY, initI18n, textOf } from "@/components/chart/__tests__/tablesTestSupport";
 import { HELP_TABS } from "@/lib/helpKeys";
-import type { JournalEntry, JournalTailoring, TransitOccurrence } from "@/types/journal";
+import type { JournalEntry, TransitOccurrence } from "@/types/journal";
 
 /** The Journal tab (REQ-001, REQ-002): server-rendered markup with the real EN and RU texts. */
 
@@ -97,14 +97,14 @@ function timeline(extra: Partial<JournalTimelineProps> = {}): ReactElement {
   return <JournalTimeline {...props} />;
 }
 
-const TAILORING: JournalTailoring = { provider: "anthropic", providerLabel: "Anthropic", modelLabel: "Claude Haiku 5.5" };
+/** DEC-020: users never see AI settings, so no journal markup may name a provider or a model. */
+const AI_SETTINGS = /anthropic|openai|gemini|google|claude|haiku|sonnet|opus|gpt/i;
 
 function panel(extra: Partial<JournalEntryPanelProps> = {}): ReactElement {
   const props: JournalEntryPanelProps = {
     entries: ENTRIES,
     selectedEntry: ENTRIES[0],
     focusDate: "2026-03-05",
-    tailoring: TAILORING,
     quota: { used: 0, limit: 20 },
     coincidences: null,
     onSelectEntry: () => {},
@@ -294,12 +294,13 @@ describe("entry panel (REQ-001)", () => {
 
   it("shows a stored tailored question", () => {
     const tailored = entry("t1", "2026-03-05", "First day at the new job", {
-      tailored: { text: "Which small habit from that first week still helps you?", provider: "anthropic", model: "m", noteHash: "x", createdAt: "" },
+      tailored: { text: "Which small habit from that first week still helps you?", noteHash: "x", createdAt: "" },
     });
-    const markup = html(<ReflectionQuestion entry={tailored} tailoring={TAILORING} quota={{ used: 0, limit: 20 }} noteDirty={false} onTailor={async () => ({ kind: "ask_again" })} />);
+    const markup = html(<ReflectionQuestion entry={tailored} quota={{ used: 0, limit: 20 }} noteDirty={false} onTailor={async () => ({ kind: "ask_again" })} />);
     expect(markup).toContain('data-question="tailored"');
     expect(textOf(markup)).toContain("Which small habit from that first week still helps you?");
     expect(textOf(markup)).toContain("Question about your note");
+    expect(markup).not.toMatch(AI_SETTINGS);
   });
 
   it("does not offer tailoring once today's quota is used up", () => {
@@ -314,18 +315,19 @@ describe("entry panel (REQ-001)", () => {
   });
 });
 
-describe("consent dialog (REQ-001, DEC-012)", () => {
+describe("consent dialog (REQ-001 AC7, DEC-012, DEC-020)", () => {
   const note = "First day at the new job — nervous & excited\n<still> \"unsure\" what's next";
 
   function decode(s: string): string {
     return s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, "&");
   }
 
-  it("names the provider and the model and shows the exact note text", () => {
-    const markup = html(
-      <TailorConsentDialog open providerLabel="Anthropic" modelLabel="Claude Haiku 5.5" noteText={note} dailyLimit={20} onConfirm={() => {}} onDecline={() => {}} />,
+  it("says the note goes to an external AI service, shows the exact note text and names no provider or model", () => {
+    const markup = html(<TailorConsentDialog open noteText={note} dailyLimit={20} onConfirm={() => {}} onDecline={() => {}} />);
+    expect(textOf(markup)).toContain(
+      "To write a question about this event, the journal will send the text of this note to an external AI service.",
     );
-    expect(textOf(markup)).toContain("Anthropic — Claude Haiku 5.5");
+    expect(markup).not.toMatch(AI_SETTINGS);
     const box = markup.match(/<textarea[^>]*readOnly=""[^>]*>([\s\S]*?)<\/textarea>/i) ?? markup.match(/<textarea[^>]*readonly[^>]*>([\s\S]*?)<\/textarea>/i);
     expect(box).not.toBeNull();
     expect(decode(box![1]).replace(/^\n/, "")).toBe(note);
@@ -337,9 +339,7 @@ describe("consent dialog (REQ-001, DEC-012)", () => {
   });
 
   it("renders nothing inside while closed", () => {
-    const markup = html(
-      <TailorConsentDialog open={false} providerLabel="Anthropic" modelLabel="Claude Haiku 5.5" noteText={note} dailyLimit={20} onConfirm={() => {}} onDecline={() => {}} />,
-    );
+    const markup = html(<TailorConsentDialog open={false} noteText={note} dailyLimit={20} onConfirm={() => {}} onDecline={() => {}} />);
     expect(markup).not.toContain("Send this note");
     expect(markup).not.toContain("nervous");
   });
@@ -365,7 +365,7 @@ describe("texts in both languages", () => {
   it("names no provider or model in the static texts", () => {
     for (const lang of ["en", "ru"] as const) {
       const all = Object.values(leaves(locale(lang).journal as Tree)).join(" ");
-      expect(all).not.toMatch(/claude|anthropic|opus|sonnet|haiku|gpt|openai|gemini/i);
+      expect(all).not.toMatch(AI_SETTINGS);
     }
   });
 
@@ -381,12 +381,13 @@ describe("texts in both languages", () => {
         html(panel({ coincidences: OCCURRENCES.slice(0, 3) })),
         html(panel({ entries: [], selectedEntry: null })),
         html(panel({ quota: { used: 20, limit: 20 } })),
-        html(<TailorConsentDialog open providerLabel="Anthropic" modelLabel="Claude Haiku 5.5" noteText="A note" dailyLimit={20} onConfirm={() => {}} onDecline={() => {}} />),
+        html(<TailorConsentDialog open noteText="A note" dailyLimit={20} onConfirm={() => {}} onDecline={() => {}} />),
         html(<JournalView profileId="p1" ownerDeviceId="device" />),
       ];
       for (const markup of markups) {
         expect(markup).not.toMatch(RAW_KEY);
         expect(markup).not.toMatch(RAW_JOURNAL_KEY);
+        expect(markup).not.toMatch(AI_SETTINGS);
       }
       if (lang === "ru") {
         const year = html(timeline());
@@ -394,6 +395,7 @@ describe("texts in both languages", () => {
         expect(year).toContain('aria-label="6 марта 2026 г.: 1 точный транзит"');
         expect(html(timeline({ zoom: "week" }))).toContain('title="Луна квадратура Солнце (натал), 14:32"');
         expect(textOf(markups[8])).toContain("Войдите, чтобы вести личный дневник этого профиля");
+        expect(textOf(markups[7])).toContain("дневник отправит текст этой заметки внешнему сервису ИИ");
       }
       await initI18n("en");
     });

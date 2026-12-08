@@ -29,6 +29,7 @@ export const JOURNAL_ASPECTS = {
 } as const;
 export type JournalAspect = keyof typeof JOURNAL_ASPECTS;
 
+/** Server only (DEC-020): the provider a tailored question came from; never sent to the client. */
 export type JournalProviderId = "anthropic" | "openai" | "gemini";
 
 /** The journal document: one per profile (DEC-002), created on the owner's first open (DEC-018). */
@@ -38,14 +39,26 @@ export interface JournalInfo {
   createdAt: string;
 }
 
-/** A reflection question tailored by the provider after the owner's per-note confirmation (DEC-012, DEC-019). */
+/**
+ * A reflection question tailored after the owner's per-note confirmation (DEC-012, DEC-019), as the client sees it:
+ * it names no provider or model, because AI settings are for the admin only (DEC-020).
+ */
 export interface JournalTailoredQuestion {
   text: string;
-  provider: JournalProviderId;
-  model: string;
   /** SHA-256 (hex) of the exact note text that was confirmed and sent. */
   noteHash: string;
   createdAt: string;
+}
+
+/**
+ * Server only, not mirrored on the web: the tailored question as stored on the entry in Firestore. Provider and
+ * model are kept for the admin's audit and for reuse (same note hash and same configured provider), and are never
+ * returned by a journal callable (DEC-020).
+ */
+export interface StoredTailoredQuestion extends JournalTailoredQuestion {
+  provider: JournalProviderId;
+  /** The model that answered, as the provider reported it. */
+  model: string;
 }
 
 export interface JournalEntry {
@@ -58,15 +71,6 @@ export interface JournalEntry {
   tailored: JournalTailoredQuestion | null;
   createdAt: string;
   updatedAt: string;
-}
-
-/** Who would receive a note if the owner confirms sharing it (DEC-012). */
-export interface JournalTailoring {
-  provider: JournalProviderId;
-  /** Company name shown to the owner, e.g. "Anthropic". */
-  providerLabel: string;
-  /** Model name shown to the owner, e.g. "Claude Haiku 5.5". */
-  modelLabel: string;
 }
 
 /** One exact transit-to-natal aspect (DEC-003, DEC-011), dated in the journal's stored zone (DEC-014). */

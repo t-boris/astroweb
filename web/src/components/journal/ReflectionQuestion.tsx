@@ -4,13 +4,13 @@ import { Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { HelpBubble } from "@/components/HelpBubble";
 import { MIN_TAILOR_WORDS, generalQuestionIndex, sha256Hex, wordCount } from "@/lib/journalTimeline";
-import type { JournalEntry, JournalTailorOutcome, JournalTailorQuota, JournalTailoring } from "@/types/journal";
+import type { JournalEntry, JournalTailorOutcome, JournalTailorQuota } from "@/types/journal";
 import { TailorConsentDialog } from "./TailorConsentDialog";
 
 /** How a confirmed tailoring request ended, as the container reports it. */
 export type TailorAttempt =
   | { kind: "outcome"; outcome: JournalTailorOutcome }
-  /** NOTE_CHANGED / PROVIDER_CHANGED / CONFIRMATION_REQUIRED: the journal was reloaded, ask again. */
+  /** NOTE_CHANGED / CONFIRMATION_REQUIRED: the journal was reloaded, ask again. */
   | { kind: "ask_again" };
 
 type Notice = "declined" | "tooLittleContext" | "providerFailed" | "limitReached" | "changed";
@@ -26,7 +26,6 @@ const GENERAL_NOTICES: readonly Notice[] = ["declined", "tooLittleContext", "pro
 
 export interface ReflectionQuestionProps {
   entry: JournalEntry;
-  tailoring: JournalTailoring;
   quota: JournalTailorQuota;
   /** The note has edits that are not saved yet: tailoring works only on the saved text. */
   noteDirty: boolean;
@@ -39,7 +38,7 @@ export interface ReflectionQuestionProps {
  * one, otherwise the entry's general question. Tailoring is offered for a saved note of at least three words that has
  * no tailored question for its current text, and only after the owner confirms the exact text in the consent dialog.
  */
-export function ReflectionQuestion({ entry, tailoring, quota, noteDirty, onTailor }: ReflectionQuestionProps) {
+export function ReflectionQuestion({ entry, quota, noteDirty, onTailor }: ReflectionQuestionProps) {
   const { t } = useTranslation();
   const [notice, setNotice] = useState<Notice | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -83,7 +82,7 @@ export function ReflectionQuestion({ entry, tailoring, quota, noteDirty, onTailo
     const attempt = await onTailor(entry);
     setBusy(false);
     if (attempt.kind === "ask_again") {
-      // The journal was reloaded with the current note and provider; the dialog shows them for a new confirmation.
+      // The journal was reloaded with the current note; the dialog shows it for a new confirmation.
       setNotice("changed");
       setDialogOpen(true);
       return;
@@ -142,8 +141,6 @@ export function ReflectionQuestion({ entry, tailoring, quota, noteDirty, onTailo
 
       <TailorConsentDialog
         open={dialogOpen && canOffer && !noteDirty}
-        providerLabel={tailoring.providerLabel}
-        modelLabel={tailoring.modelLabel}
         noteText={entry.note}
         dailyLimit={quota.limit}
         onConfirm={() => void confirm()}

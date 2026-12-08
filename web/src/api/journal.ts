@@ -33,7 +33,7 @@ export async function deleteJournalEntry(profileId: string, entryId: string): Pr
   return (await fn({ profileId, entryId })).data.deleted;
 }
 
-/** Sends the confirmed note text to the named provider (DEC-012, DEC-019). */
+/** Sends the confirmed saved note text to the external AI service (DEC-012, DEC-019, DEC-020). */
 export async function tailorJournalQuestion(input: TailorJournalQuestionInput): Promise<TailorJournalQuestionResponse> {
   const fn = httpsCallable<TailorJournalQuestionInput, TailorJournalQuestionResponse>(functions, "tailorJournalQuestion");
   return (await fn(input)).data;

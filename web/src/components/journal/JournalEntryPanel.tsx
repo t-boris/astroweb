@@ -17,7 +17,7 @@ import {
   formatJournalDateLong,
   isJournalDate,
 } from "@/lib/journalTimeline";
-import type { JournalEntry, JournalTailorQuota, JournalTailoring, TransitOccurrence } from "@/types/journal";
+import type { JournalEntry, JournalTailorQuota, TransitOccurrence } from "@/types/journal";
 import { CoincidenceBlock } from "./CoincidenceBlock";
 import { ReflectionQuestion, type TailorAttempt } from "./ReflectionQuestion";
 import { DATE_INPUT_CLASS, TEXTAREA_CLASS } from "./journalUi";
@@ -34,7 +34,6 @@ export interface JournalEntryPanelProps {
   selectedEntry: JournalEntry | null;
   /** The new-entry form starts on this date until the owner picks another one. */
   focusDate: string;
-  tailoring: JournalTailoring;
   quota: JournalTailorQuota;
   /** Exact transits on the selected entry's date when the layer is on and they are known; null otherwise. */
   coincidences: TransitOccurrence[] | null;
@@ -159,7 +158,6 @@ function NewEntryForm({ focusDate, onCreate }: Pick<JournalEntryPanelProps, "foc
 function SelectedEntry({
   entry,
   entries,
-  tailoring,
   quota,
   coincidences,
   onSelectEntry,
@@ -378,7 +376,7 @@ function SelectedEntry({
         </p>
       )}
 
-      <ReflectionQuestion entry={entry} tailoring={tailoring} quota={quota} noteDirty={noteDirty} onTailor={onTailor} />
+      <ReflectionQuestion entry={entry} quota={quota} noteDirty={noteDirty} onTailor={onTailor} />
 
       <div className="space-y-2">
         <Label htmlFor={answerId} className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">

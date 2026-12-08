@@ -189,7 +189,8 @@ describe("callable errors", () => {
     expect(journalErrorOf(err("permission-denied"))).toBe("denied");
     expect(journalErrorOf(err("unauthenticated"))).toBe("signed_out");
     expect(journalErrorOf(err("failed-precondition", "NOTE_CHANGED"))).toBe("note_changed");
-    expect(journalErrorOf(err("failed-precondition", "PROVIDER_CHANGED"))).toBe("provider_changed");
+    // DEC-020 removed the PROVIDER_CHANGED refusal: any other precondition reason is a plain failure.
+    expect(journalErrorOf(err("failed-precondition", "PROVIDER_CHANGED"))).toBe("failed");
     expect(journalErrorOf(err("failed-precondition", "CONFIRMATION_REQUIRED"))).toBe("confirmation_required");
     expect(journalErrorOf(err("unavailable", "TRANSITS_UNAVAILABLE"))).toBe("unavailable");
     expect(journalErrorOf(err("resource-exhausted", "JOURNAL_FULL"))).toBe("full");

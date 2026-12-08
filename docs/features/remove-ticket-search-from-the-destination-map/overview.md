@@ -2,7 +2,7 @@
 type: feature
 id: remove-ticket-search-from-the-destination-map
 title: Remove ticket search from the destination map
-status: implementing
+status: verified
 owner: Boris Tsekinovsky
 created: 2026-12-08
 provenance: "Created by an AI agent through MarkView from Owner's instruction in the Claude Code session of 2026-12-08: «Лучше вообще удали поиск билетов»"

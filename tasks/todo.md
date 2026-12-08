@@ -15,8 +15,21 @@ the itinerary cutoff of DEC-007 are superseded.
       search and the city badges use them.
 - [x] Local CI sequence: chart-core 159/159, build:functions, functions 692/692, web 604/604, build:web, eslint on
       the map files clean; no `verifyDestinationTrips`/Amadeus/trip-filter references left outside docs and tests.
-- [ ] Full CI sequence, version 2.40.0, PR, CI, merge, deploy (the `--force` deploy deletes `verifyDestinationTrips`),
-      live read-only check of the map, criteria ticked, verified.
+- [x] Version 2.40.0, PR #69 (CI green; the push run's flaky functions timing test, 1585 ms vs 1500 ms, passed on
+      rerun), merged as `128521a`, Deploy run `48063726381` (log: `verifyDestinationTrips(us-central1)` Successful
+      delete operation), live 2.40.0 (`index-Dk6NCQ1T.js`), live walkthrough, all criteria ticked, feature verified,
+      issue #68 closed by the merge.
+
+### Review
+
+- Live (RU, owner's demo profile, read-only, Places tab): Birthday mode has no date or number inputs, only the year
+  select, no plane icon and no ticket, fare, budget, currency or «Не проверено» text. The city card shows the nominal
+  solar return in the city's time; with ±15 min it shows the possible window (12:37-13:07 GMT-8) and the switch
+  «Только устойчивые по всему интервалу». Console clean; the window and mode were set back (nothing is stored).
+- The live bundle has no `verifyDestinationTrips`; the live EN/RU locales have no trip keys.
+- Left for the owner: the `AMADEUS_CLIENT_ID` / `AMADEUS_CLIENT_SECRET` secrets in Secret Manager (no function uses
+  them now); airport codes stay in the city catalog for name search and badges.
+- Still open from earlier: the flaky functions timing threshold (rerun only, the owner's decision).
 
 ## Transit calendar: plain words, colours and explanations (feat/transit-calendar, v2.38.0 -> v2.39.0)
 

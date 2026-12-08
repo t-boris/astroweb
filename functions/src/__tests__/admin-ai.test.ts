@@ -104,6 +104,7 @@ describe("adminGetAiSettings (REQ-001)", () => {
       "factExtraction",
       "chartImageReading",
       "chartPortrait",
+      "journalQuestion",
     ]);
     const oracle = res.tasks[0];
     expect(oracle.effective).toMatchObject({ model: "claude-opus-4-8", maxOutputTokens: 2400, temperature: null, version: "" });
@@ -177,6 +178,24 @@ describe("Explain my natal chart tasks in the AI tab", () => {
     h.fake.seed("profiles", "p3", { ownerUid: "u1", name: "Lea", birthDate: "2002-03-30", birthTime: "03:30", timeUnknown: false, lat: -33.93, lng: 18.42, timezone: "Africa/Johannesburg", birthPlace: "Cape Town" });
     const res = await call(adminTestAiTask, admin, { taskId: "chartPortrait", profileId: "p3", language: "en", override: {}, inputs: {} });
     expect(res.prompt.user).toContain("born around 30 March 2002, at about 03:30 local time, near Cape Town.");
+  });
+
+  it("tests the journal question with the Question input as the note and nothing of the profile", async () => {
+    const res = await call(adminTestAiTask, admin, {
+      taskId: "journalQuestion",
+      profileId: "p1",
+      language: "en",
+      override: {},
+      inputs: { question: "Started my first job as a nurse in a small hospital." },
+    });
+    expect(res.prompt.user).toBe("Started my first job as a nurse in a small hospital.");
+    expect(res.prompt.system).toContain("reflection question in English");
+    expect(JSON.stringify(res.prompt)).not.toMatch(/Anna|1990-01-01/);
+    const [settings] = h.runTask.mock.calls[0];
+    expect(settings).toMatchObject({ taskId: "journalQuestion", model: "claude-haiku-5-5", temperature: null });
+    await expect(
+      call(adminTestAiTask, admin, { taskId: "journalQuestion", profileId: "p1", override: {}, inputs: {} }),
+    ).rejects.toMatchObject({ code: "invalid-argument" });
   });
 });
 

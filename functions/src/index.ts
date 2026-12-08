@@ -98,3 +98,8 @@ export { readChartImage, describeChartReading } from "./api/chartReading";
 
 // Global Destination Map (Relocation & Birthday modes + Amadeus trip verification)
 export { getDestinationMap, verifyDestinationTrips } from "./api/destinationMap";
+
+// Personal turning points and transit journal: owner-only entries, per-note-consent reflection questions and exact
+// transit-to-natal aspects (docs/features/personal-turning-points-and-transit-journal)
+export { getJournal, saveJournalEntry, deleteJournalEntry, tailorJournalQuestion } from "./api/journal";
+export { getJournalTransits } from "./api/journalTransits";

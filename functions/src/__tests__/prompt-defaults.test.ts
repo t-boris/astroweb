@@ -5,6 +5,7 @@ import {
   buildDeepInterpretationPrompt,
   buildFactExtractionPrompt,
   buildForecastPrompt,
+  buildJournalQuestionPrompt,
   buildLetterAnalysisPrompt,
   buildLetterGenerationPrompt,
   buildNewsDigestPrompt,
@@ -89,6 +90,7 @@ const TASK_OF_CASE: Record<string, AiTaskId> = {
   factExtraction: "factExtraction",
   chartImageReading: "chartImageReading",
   chartPortrait: "chartPortrait",
+  journalQuestion: "journalQuestion",
 };
 
 /** The prompt plus the request parameters the task sends with no admin override. */
@@ -266,6 +268,12 @@ for (const language of languages) {
   cases.push([
     `chartPortrait.${language}`,
     () => buildChartPortraitPrompt({ chart: chartA, birth: "around 30 March 2002, at about 03:30 local time (± 1 min), near Cape Town (within about 21 km)", language }),
+  ]);
+}
+for (const language of languages) {
+  cases.push([
+    `journalQuestion.${language}`,
+    () => buildJournalQuestionPrompt({ note: "Started a new job at a small design studio in Berlin after five years at home.", language }),
   ]);
 }
 

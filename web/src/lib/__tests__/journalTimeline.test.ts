@@ -3,10 +3,14 @@ import { describe, expect, it } from "vitest";
 import {
   addDays,
   clipInterval,
+  datesOf,
+  daysBetween,
   daysInMonth,
   formatDateList,
   formatDateSpan,
+  formatDayMonth,
   formatJournalDate,
+  formatMonthName,
   generalQuestionIndex,
   groupByDate,
   intervalBounds,
@@ -15,13 +19,11 @@ import {
   isIsoDate,
   isJournalDate,
   isSlowBody,
-  packIntervals,
   rangeKey,
   rangeOf,
   sha256Hex,
   shiftYear,
   transitsForRange,
-  weekDays,
   weekRange,
   weekStart,
   wordCount,
@@ -78,7 +80,7 @@ describe("calendar dates in UTC", () => {
   });
 
   it("gives the seven days of a week that crosses New Year", () => {
-    expect(weekDays("2027-01-01")).toEqual([
+    expect(datesOf(weekRange("2027-01-01"))).toEqual([
       "2026-12-28",
       "2026-12-29",
       "2026-12-30",
@@ -274,7 +276,7 @@ describe("callable errors", () => {
   });
 });
 
-describe("transit intervals (DEC-021, DEC-023, DEC-024)", () => {
+describe("transit intervals (DEC-021, DEC-023)", () => {
   const year = yearRange(2026);
 
   it("mirrors the orbs and the slow bodies of the contract", () => {
@@ -310,22 +312,6 @@ describe("transit intervals (DEC-021, DEC-023, DEC-024)", () => {
     expect(clipInterval(iv("Mars", "2027-01-03", "2027-01-06"), year)).toBeNull();
   });
 
-  it("packs by start into the fewest lanes, never two intervals on one date in a lane", () => {
-    const a = iv("Jupiter", "2025-12-01", "2026-03-10"); // before the year
-    const b = iv("Saturn", "2026-02-01", "2026-06-01");
-    const c = iv("Uranus", "2026-03-10", "2026-04-01"); // shares Mar 10 with a
-    const d = iv("Neptune", "2026-03-11", "2026-08-01"); // a is over by then
-    const e = iv("Pluto", "2026-06-02", "2026-12-31"); // b is over by then
-    const lanes = packIntervals([e, d, c, b, a], year);
-    expect(Object.fromEntries(lanes)).toEqual({ [a.id]: 0, [b.id]: 1, [c.id]: 2, [d.id]: 0, [e.id]: 1 });
-    // Every lane holds dates once only.
-    for (const lane of new Set(lanes.values())) {
-      const spans = [a, b, c, d, e].filter((i) => lanes.get(i.id) === lane).map((i) => clipInterval(i, year)!);
-      for (let x = 1; x < spans.length; x++) expect(spans[x].from > spans[x - 1].to).toBe(true);
-    }
-    expect(packIntervals([iv("Moon", "2027-01-01", "2027-01-01")], year).size).toBe(0);
-  });
-
   it("names a null boundary by the earliest or latest date the interval is known to be active", () => {
     const week = weekRange("2026-03-05");
     expect(intervalBounds(iv("Pluto", null, "2026-04-01"), week)).toEqual({ from: "2026-03-02", to: "2026-04-01", openStart: true, openEnd: false });
@@ -350,5 +336,16 @@ describe("transit intervals (DEC-021, DEC-023, DEC-024)", () => {
     expect(plain(formatDateSpan("2025-11-03", "2026-02-20", "en", "long"))).toBe("November 3, 2025 – February 20, 2026");
     expect(plain(formatDateList(["2026-04-10", "2026-08-02"], "en"))).toBe("Apr 10, 2026 and Aug 2, 2026");
     expect(plain(formatDateSpan("2026-03-03", "2026-05-20", "ru", "long"))).toMatch(/3 марта ?– ?20 мая 2026/);
+  });
+
+  it("counts days between dates and names days and months for the calendar", () => {
+    expect(daysBetween("2026-01-01", "2026-12-31")).toBe(364);
+    expect(daysBetween("2026-03-08", "2026-03-02")).toBe(-6);
+    expect(daysBetween("2028-02-28", "2028-03-01")).toBe(2);
+    expect(formatDayMonth("2026-03-05", "en")).toBe("Mar 5");
+    expect(formatDayMonth("2026-03-05", "ru")).toBe("5 мар.");
+    expect(formatMonthName(2026, 3, "en", "narrow")).toBe("M");
+    expect(formatMonthName(2026, 3, "ru", "narrow")).toBe("М");
+    expect(formatMonthName(2026, 3, "en", "long")).toBe("March");
   });
 });

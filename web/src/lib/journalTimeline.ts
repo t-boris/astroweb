@@ -67,16 +67,15 @@ export function addDays(iso: string, days: number): string {
   return fromUtcMs(toUtcMs(iso) + days * DAY_MS);
 }
 
+/** Whole days from `from` to `to` (negative when `to` comes first). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((toUtcMs(to) - toUtcMs(from)) / DAY_MS);
+}
+
 /** Monday of the week that contains `iso` (weeks run Monday to Sunday). */
 export function weekStart(iso: string): string {
   const weekday = new Date(toUtcMs(iso)).getUTCDay(); // 0 = Sunday
   return addDays(iso, -((weekday + 6) % 7));
-}
-
-/** The seven dates, Monday to Sunday, of the week that contains `iso`; the week may cross a year boundary. */
-export function weekDays(iso: string): string[] {
-  const monday = weekStart(iso);
-  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
 }
 
 export function daysInMonth(year: number, month: number): number {
@@ -155,7 +154,7 @@ export function groupByDate<T extends { date: string }>(items: readonly T[]): Ma
   return groups;
 }
 
-// ---- Transit intervals (DEC-021, DEC-023, DEC-024) ----
+// ---- Transit intervals (DEC-021, DEC-023; the calendar's tiers live in calendarModel.ts) ----
 
 /** Sorts before / after every calendar date: an open boundary lies beyond the server's search window. */
 const BEFORE_ALL = "0000-00-00";
@@ -166,7 +165,7 @@ export function intervalOverlaps(interval: TransitInterval, range: DateRange): b
   return (interval.start?.date ?? BEFORE_ALL) <= range.end && (interval.end?.date ?? AFTER_ALL) >= range.start;
 }
 
-/** DEC-024: the year view draws bars only for Jupiter, Saturn, Uranus, Neptune and Pluto. */
+/** Jupiter, Saturn, Uranus, Neptune and Pluto: the long themes of the calendar (DEC-027). */
 export function isSlowBody(body: JournalBodyId): body is JournalSlowBodyId {
   return (JOURNAL_SLOW_BODIES as readonly JournalBodyId[]).includes(body);
 }
@@ -199,24 +198,6 @@ export function clipInterval(interval: TransitInterval, range: DateRange): Inter
     startsBefore: start < range.start,
     endsAfter: end > range.end,
   };
-}
-
-/**
- * Sub-lanes of the intervals shown in a range: greedy packing by start, so each interval keeps one lane for the whole
- * range (a year view keeps it across its month rows) and two intervals in one lane never share a date.
- */
-export function packIntervals(intervals: readonly TransitInterval[], range: DateRange): Map<string, number> {
-  const lanes = new Map<string, number>();
-  const laneEnds: string[] = [];
-  for (const interval of [...intervals].sort(compareIntervals)) {
-    const span = clipInterval(interval, range);
-    if (!span || lanes.has(interval.id)) continue;
-    let lane = laneEnds.findIndex((end) => end < span.from);
-    if (lane < 0) lane = laneEnds.length;
-    laneEnds[lane] = span.to;
-    lanes.set(interval.id, lane);
-  }
-  return lanes;
 }
 
 /**
@@ -384,11 +365,16 @@ export function formatJournalDateLong(iso: string, language: AppLanguage): strin
   }).format(utcDate(iso));
 }
 
-/** Month name of a month of the year, "Mar" / "мар." or "March" / "март". */
-export function formatMonthName(year: number, month: number, language: AppLanguage, width: "short" | "long"): string {
+/** Month name of a month of the year, "M" / "М", "Mar" / "мар." or "March" / "март". */
+export function formatMonthName(year: number, month: number, language: AppLanguage, width: "narrow" | "short" | "long"): string {
   const first = `${String(year).padStart(4, "0")}-${pad2(month)}-01`;
   const name = new Intl.DateTimeFormat(dateLocale(language), { month: width, timeZone: "UTC" }).format(utcDate(first));
   return name.charAt(0).toLocaleUpperCase(dateLocale(language)) + name.slice(1);
+}
+
+/** Day and short month without the year: "Mar 5" / "5 мар." */
+export function formatDayMonth(iso: string, language: AppLanguage): string {
+  return new Intl.DateTimeFormat(dateLocale(language), { day: "numeric", month: "short", timeZone: "UTC" }).format(utcDate(iso));
 }
 
 /** Short weekday of a date: "Mon" / "пн". */

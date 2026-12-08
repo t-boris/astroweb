@@ -13,6 +13,7 @@ import { ensureSignedIn } from "@/lib/contentSync";
 import { PROFILE_TABS, type ProfileTab } from "@/lib/analyticsEvents";
 import { getWalletInfo } from "@/api/wallet";
 import { tabHelpKey } from "@/lib/helpKeys";
+import { resolveTabParam } from "@/lib/profileTabs";
 import { profileBirthPlaceText, profileBirthTimeText } from "@/lib/explainChart";
 import { motion } from "framer-motion";
 import PlaceSearch from "@/components/PlaceSearch";
@@ -151,15 +152,13 @@ export default function ProfileDetail() {
   const [relocationSaving, setRelocationSaving] = useState(false);
   const [relocationSaveError, setRelocationSaveError] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
-  const validTabs = ["chart", "planets", "aspects", "houses", "interpretation", "oracle", "compatibility", "transits", "places", "journal", "astrologer", "premium"];
+  const validTabs = ["chart", "planets", "aspects", "houses", "interpretation", "oracle", "compatibility", "transits", "places", "calendar", "astrologer", "premium"];
   const tabParam = searchParams.get("tab");
   const directOrderParam = searchParams.get("directOrder");
   const checkoutParam = searchParams.get("checkout");
   const pendingCheckoutStatus =
     checkoutParam === "success" || checkoutParam === "cancel" ? checkoutParam : null;
-  const [activeTab, setActiveTab] = useState(
-    tabParam && validTabs.includes(tabParam) ? tabParam : "chart",
-  );
+  const [activeTab, setActiveTab] = useState(resolveTabParam(tabParam, validTabs) ?? "chart");
 
   function clearDirectOrderParams() {
     const next = new URLSearchParams(searchParams);
@@ -172,12 +171,26 @@ export default function ProfileDetail() {
   // top-nav links (Oracle / Transits / Compatibility) only change the URL when
   // we're already on a profile page — the component never remounts, so the
   // useState initializer above doesn't re-run and the tab wouldn't switch.
+  // An old id (?tab=journal, DEC-012) opens its tab and is replaced by the current one in the URL.
   useEffect(() => {
-    if (tabParam && validTabs.includes(tabParam)) {
-      setActiveTab(tabParam);
+    const tab = resolveTabParam(tabParam, validTabs);
+    if (!tab) return;
+    setActiveTab(tab);
+    if (tab !== tabParam) {
+      const next = new URLSearchParams(searchParams);
+      next.set("tab", tab);
+      setSearchParams(next, { replace: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tabParam]);
+
+  /** Switching tabs writes the tab into the URL, so a reload or a copied link opens the same tab. */
+  function selectTab(tab: string) {
+    setActiveTab(tab);
+    const next = new URLSearchParams(searchParams);
+    next.set("tab", tab);
+    setSearchParams(next, { replace: true });
+  }
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
@@ -630,7 +643,7 @@ export default function ProfileDetail() {
         </div>
       )}
       {chartData && (
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full gap-4">
+        <Tabs value={activeTab} onValueChange={selectTab} className="w-full gap-4">
           <TabsList className="flex h-auto w-full flex-wrap items-start justify-start gap-1.5 rounded-none border-b border-border/40 bg-transparent p-0 pb-3 group-data-[orientation=horizontal]/tabs:h-auto">
             {[
               ["chart", t("tabs.chart")],
@@ -641,7 +654,7 @@ export default function ProfileDetail() {
               ["oracle", t("tabs.oracle", "Oracle")],
               ["transits", t("tabs.transits", "Transits")],
               ["places", t("tabs.places", "Places")],
-              ["journal", t("tabs.journal")],
+              ["calendar", t("tabs.calendar")],
               ["compatibility", t("tabs.compatibility")],
               ["astrologer", t("tabs.astrologer", "✦ Astrologer")],
             ].map(([v, label]) => (
@@ -700,7 +713,7 @@ export default function ProfileDetail() {
                 <div className="space-y-5">
                   <BigThree
                     chart={chartData}
-                    onOpenReading={() => setActiveTab("interpretation")}
+                    onOpenReading={() => selectTab("interpretation")}
                     editHref={`/profile/${profile.id}/edit`}
                   />
 
@@ -761,7 +774,7 @@ export default function ProfileDetail() {
                           variant="outline"
                           size="sm"
                           className="border-primary/40 text-primary hover:bg-primary/10"
-                          onClick={() => setActiveTab("places")}
+                          onClick={() => selectTab("places")}
                         >
                           {t("destinationMap.openGlobalMap", "Open worldwide destination map")}
                         </Button>
@@ -838,7 +851,7 @@ export default function ProfileDetail() {
                   onUnlocked={reloadProfile}
                   relocationLat={relocationEnabled ? relocationLat : null}
                   relocationLng={relocationEnabled ? relocationLng : null}
-                  onPurchasePremium={() => setActiveTab("premium")}
+                  onPurchasePremium={() => selectTab("premium")}
                 />
               </CardContent>
             </Card>
@@ -858,7 +871,7 @@ export default function ProfileDetail() {
                   onUnlocked={reloadProfile}
                   relocationLat={relocationEnabled ? relocationLat : null}
                   relocationLng={relocationEnabled ? relocationLng : null}
-                  onPurchasePremium={() => setActiveTab("premium")}
+                  onPurchasePremium={() => selectTab("premium")}
                   pendingDirectOrderId={activeTab === "oracle" ? directOrderParam : null}
                   pendingCheckoutStatus={activeTab === "oracle" ? pendingCheckoutStatus : null}
                   onClearPendingOrder={clearDirectOrderParams}
@@ -876,7 +889,7 @@ export default function ProfileDetail() {
               relocationLat={relocationEnabled ? relocationLat : null}
               relocationLng={relocationEnabled ? relocationLng : null}
               onBalanceChanged={reloadProfile}
-              onOpenDailySubscription={() => setActiveTab("astrologer")}
+              onOpenDailySubscription={() => selectTab("astrologer")}
               pendingDirectOrderId={activeTab === "transits" ? directOrderParam : null}
               pendingCheckoutStatus={activeTab === "transits" ? pendingCheckoutStatus : null}
               onClearPendingOrder={clearDirectOrderParams}
@@ -891,7 +904,7 @@ export default function ProfileDetail() {
             />
           </TabsContent>
 
-          <TabsContent value="journal">
+          <TabsContent value="calendar">
             <JournalView key={profile.id} profileId={profile.id} ownerDeviceId={deviceId} />
           </TabsContent>
 
@@ -907,7 +920,7 @@ export default function ProfileDetail() {
                   tokens={profile.tokens || 0}
                   compatibilityIncluded={profile.hasPremiumCompatibility || false}
                   onUnlocked={reloadProfile}
-                  onPurchasePremium={() => setActiveTab("premium")}
+                  onPurchasePremium={() => selectTab("premium")}
                   pendingDirectOrderId={activeTab === "compatibility" ? directOrderParam : null}
                   pendingCheckoutStatus={activeTab === "compatibility" ? pendingCheckoutStatus : null}
                   onClearPendingOrder={clearDirectOrderParams}
@@ -921,7 +934,7 @@ export default function ProfileDetail() {
               <AstrologerPanel
                 profileId={id!}
                 profileName={profile.name}
-                onOpenFreeToday={() => setActiveTab("transits")}
+                onOpenFreeToday={() => selectTab("transits")}
               />
               <LettersInbox profileId={id!} />
             </div>

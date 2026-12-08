@@ -446,3 +446,13 @@ the model came straight from the admin AI tab. In the live walkthrough the owner
 (provider, model, prompts, limits) — only the admin does (DEC-020). User-facing text says "an external AI service", and
 callables return no provider or model id (keep them in Firestore for the admin's audit). When a spec asks to name a
 provider or a model to users, ask the owner before exposing an admin setting, and test that responses do not leak it.
+
+## A data view must say what it means: no glyph-only chips, no counters without a reading path
+
+The journal's transit timeline was technically correct (every exact pass, every period, aligned to the day) and the
+owner still called it impractical: glyph chips (☽□♄), twenty rows of bars a week and 365 counters a year, with nothing
+saying what an item is, whether it matters or what to do with it. Rule: before building a view of computed data, write
+the reader's path for one item - what is it (in words), is it easy or hard (colour), does it matter (importance tier,
+default filters that hide the noisiest tier), what to pay attention to (an explanation one click away), how long it
+lasts. Glyphs and counts may support words, never replace them; show the volume a real chart produces (a week has
+~30 Moon items) in the design review, not only in tests.

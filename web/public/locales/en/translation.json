@@ -286,7 +286,7 @@
     "interpretationPlaceholder": "Interpretations coming soon.",
     "astrologer": "✦ Daily Horoscope",
     "places": "Places",
-    "journal": "Journal"
+    "calendar": "Calendar"
   },
   "ai": {
     "deepDive": "Dig Deeper",
@@ -1374,14 +1374,20 @@
       "astrologer": "Daily Horoscope subscription: personal astrologer letters on your schedule delivered in the app, by email, and via push. Each scheduled letter adds 1 star.",
       "premium": "Stars are the app's currency. They never expire, automatically lower the price of horoscopes and forecasts, and unlock full interpretations with PDF.",
       "places": "Explore where around the world your natal chart or annual solar return aligns key planets with local chart angles. Compare Relocation and Birthday modes, inspect any city, and optionally check one-way birthday travel.",
-      "journal": "A private journal of turning points for this profile. Record dated events with a note, answer a reflection question for each, and optionally compare the dates with exact transits to the natal chart."
+      "calendar": "Your private calendar for this profile: the events you mark, each with a reflection question, and the transits of the planets to your natal chart in plain words. Open any transit to see what it means and what to pay attention to."
     },
     "journal": {
-      "layer": "Shows when a transiting planet forms a conjunction, sextile, square, trine or opposition to a point of the natal chart: the period while it stays within the orb (1° for the Sun to Mars, 2° for Jupiter to Pluto) and the days it is exact. The year view counts exact transits per day and draws the periods of Jupiter to Pluto as bars; the week view shows every period and every exact transit.",
-      "zoom": "Switches the timeline between a whole year and one week. The focused date stays in focus, and events and transits keep their dates.",
-      "tailor": "The journal can write a question about this event from the text of your note. The text is sent only after you confirm it in a dialog, and the journal asks again whenever the text changes.",
-      "sharedDate": "An event and an exact transit fall on the same calendar day. It is a prompt for reflection, not a sign that one caused the other. Periods do not make a shared date; the event lists the periods active on its date separately.",
-      "periods": "A bar is the period while a transit stays within its orb; a diamond inside it marks each day the aspect is exact, and an arrow at a square end means the period goes on beyond the view. Select a bar to see its full dates. A period is a backdrop for reflection, not a cause."
+      "layer": "Shows the transits: the moments when a planet in the sky forms an angle (an aspect) to a point of your natal chart, within 1° for the Sun to Mars and 2° for Jupiter to Pluto. Each one is written in words and coloured by its character; turn this off to see only your events. A transit is a backdrop for reflection, not a cause and not a prediction.",
+      "zoom": "Switches between the whole year and one week. The year shows your events and the long themes of Jupiter to Pluto as rows; the week shows the themes of the week, then each day with its events and exact transits. The selected date stays in focus when you switch.",
+      "tailor": "The calendar can write a question about this event from the text of your note. The text is sent only after you confirm it in a dialog, and the calendar asks again whenever the text changes.",
+      "sharedDate": "A shared date is the date of one of your events on which a shown transit is exact. It is a prompt to reflect, not a sign that one caused the other. Transits hidden by the filters, and transits that are only in effect but not exact that day, do not make a shared date.",
+      "filters": "Choose which transits the week shows: Long themes (Jupiter to Pluto) last weeks or months, Planets (the Sun to Mars) last a few days, and the Moon's pass in hours and are hidden at first. Each switch shows how many of its transits this week holds. Your choice is remembered on this device.",
+      "colors": "The colour shows the character of the aspect: green is supportive (trine and sextile), red is challenging (square and opposition) and gold is intensifying (conjunction). Supportive means things flow more easily, challenging means friction that asks for effort, and intensifying means a theme gets louder. Your own events are blue.",
+      "themes": "Themes of the week are the long transits of Jupiter to Pluto that are in effect this week. They last weeks or months, so they set the background rather than mark a single day; a card shows when the theme is active, when it is exact and what it touches. Open a card to read what it means.",
+      "days": "Monday to Sunday, each day lists your events first, then the transits that are exact that day, with their time. A long theme exact that day is marked as its peak, and a day with neither is quiet. Open any transit to read what it means and what to pay attention to.",
+      "alsoActive": "These are short transits of the Sun to Mars, and of the Moon when it is shown, that are in effect this week but exact outside it. Each one is listed once, with the date it is exact.",
+      "yearThemes": "Each row is a long theme of the year: a transit of Jupiter to Pluto to your chart, coloured by its character and drawn over the dates it is active. A mark shows each day it is exact, and a sign at either end shows that it began before the year or continues after it. Day-to-day transits are in the week view, and a month heading opens its first week.",
+      "explanation": "Every transit has a written explanation: what the planet brings, what the touched point of your chart stands for, how the aspect works, what to pay attention to and how long it lasts. These are themes for reflection, not causes and not predictions. The texts are written in advance and are the same for everyone with this transit."
     },
     "chartMusic": {
       "single": "As the beam sweeps counter-clockwise from the left edge, each planet plays in its own timbre when crossed. Enabled aspects briefly sound both linked planets together at the later entry, and you can tap any planet to hear it solo.",
@@ -1818,19 +1824,19 @@
     }
   },
   "journal": {
-    "eyebrow": "Journal",
-    "title": "Turning points",
-    "subtitle": "Mark the events that changed something for you, come back to them with a reflection question and, if you wish, see which exact transits fell on the same days.",
-    "private": "Only you can see this journal, on any device where you sign in.",
-    "timeZone": "Transit dates use this journal's time zone: {{zone}}",
-    "loading": "Opening the journal…",
+    "eyebrow": "Events and transits",
+    "title": "Calendar",
+    "subtitle": "Mark the events that matter to you and come back to them with a reflection question. Alongside them, the calendar shows the transits to your natal chart in plain words: what each one means and what to pay attention to.",
+    "private": "Only you can see this calendar, on any device where you sign in.",
+    "timeZone": "Transit dates use this calendar's time zone: {{zone}}",
+    "loading": "Opening the calendar…",
     "signedOut": {
-      "title": "Sign in to keep a private journal for this profile",
+      "title": "Sign in to keep a private calendar for this profile",
       "text": "Events, notes and answers are saved to your account, so you can come back to them on any device.",
       "action": "Sign in"
     },
-    "denied": "This journal belongs to the account that owns this profile. Sign in with that account to open it.",
-    "loadFailed": "The journal could not be opened right now.",
+    "denied": "This calendar belongs to the account that owns this profile. Sign in with that account to open it.",
+    "loadFailed": "The calendar could not be opened right now.",
     "retry": "Try again",
     "timeline": {
       "label": "Timeline of events and transits",
@@ -1847,48 +1853,19 @@
       "today": "Today",
       "eventMarker_one": "{{count}} event on {{date}}",
       "eventMarker_other": "{{count}} events on {{date}}",
-      "transitMarker_one": "{{count}} exact transit on {{date}}",
-      "transitMarker_other": "{{count}} exact transits on {{date}}",
       "transitsLoading": "Calculating exact transits…",
-      "transitsUnavailable": "Transit calculations are unavailable right now — your journal still works.",
+      "transitsUnavailable": "Transit calculations are unavailable right now — your calendar still works.",
       "noTimeAngles": "Birth time unknown: aspects to the Ascendant and Midheaven are not shown.",
-      "noTransitsWeek": "No exact transits this week.",
       "noEventsWeek": "No events this week.",
       "sharedDate": "Shared date",
       "sharedDateLegend": "An event and an exact transit on the same day: a prompt to reflect, not a cause.",
-      "periods": "Active periods",
-      "periodsYear": "Periods of Jupiter to Pluto",
-      "exactInPeriod": "Exact day",
-      "noPeriodsWeek": "No transit periods this week.",
       "anglesRelocation": "Ascendant and Midheaven: relocated to {{place}}",
       "anglesBirth": "Ascendant and Midheaven: birthplace {{place}}"
     },
-    "occurrence": {
-      "label": "{{body}} {{aspect}} natal {{target}}, {{time}}",
-      "labelRetrograde": "{{body}} (retrograde ℞) {{aspect}} natal {{target}}, {{time}}"
-    },
     "interval": {
-      "heading": "Transit period",
-      "name": "{{body}} {{aspect}} natal {{target}}",
-      "label": "{{name}}, active {{period}}, {{exacts}}",
-      "exacts": "exact {{dates}}",
-      "noExact": "no exact pass",
       "span": "{{from}} – {{to}}",
       "before": "before {{date}}",
-      "after": "after {{date}}",
-      "startedBeforeYear": "began before this year",
-      "endsAfterYear": "continues after this year",
-      "startedBeforeWeek": "began before this week",
-      "endsAfterWeek": "continues after this week",
-      "active": "Active",
-      "orb": "Orb",
-      "orbValue": "within {{orb}}° of exact",
-      "exactHeading": "Exact on",
-      "exactAt": "{{date}}, {{time}}",
-      "exactAtRetrograde": "{{date}}, {{time}} (retrograde ℞)",
-      "noExactLong": "The aspect does not become exact during this period.",
-      "prompt": "A period is a backdrop, not a cause and not a prediction. If you like, look back: what were you living through while it lasted?",
-      "close": "Close the period details"
+      "after": "after {{date}}"
     },
     "entry": {
       "newTitle": "Add an event",
@@ -1898,7 +1875,7 @@
       "save": "Save event",
       "saving": "Saving…",
       "saveFailed": "Could not save. Your text is still here — try again.",
-      "journalFull": "The journal is full: it holds up to 1000 events.",
+      "journalFull": "The calendar is full: it holds up to 1000 events.",
       "notFound": "This event no longer exists. It may have been deleted on another device.",
       "noteRequired": "Write a few words about the event.",
       "dateInvalid": "Pick a date between 1900 and 2100.",
@@ -1944,9 +1921,9 @@
     },
     "consent": {
       "title": "Share this note to tailor the question?",
-      "intro": "To write a question about this event, the journal will send the text of this note to an external AI service.",
+      "intro": "To write a question about this event, the calendar will send the text of this note to an external AI service.",
       "textLabel": "Exactly this text will be sent:",
-      "scope": "Only the text of this note is sent — no other notes, answers, profile or birth data. If you change the text later, the journal will ask you again.",
+      "scope": "Only the text of this note is sent — no other notes, answers, profile or birth data. If you change the text later, the calendar will ask you again.",
       "free": "It costs no stars. Up to {{limit}} tailored questions a day.",
       "send": "Send this note",
       "dontSend": "Don't send",
@@ -1960,8 +1937,434 @@
       "periodsHeading": "Periods active on this date",
       "periodsIntro_one": "{{count}} transit period was active on this date:",
       "periodsIntro_other": "{{count}} transit periods were active on this date:",
-      "period": "{{name}}: {{period}}",
       "periodsPrompt": "A period that includes the date is a backdrop, not a cause and not a prediction. Does anything in it echo what you were living through?"
+    }
+  },
+  "calendar": {
+    "filters": {
+      "label": "Show",
+      "themes": "Long themes",
+      "planets": "Planets",
+      "moon": "Moon",
+      "themesHint": "Jupiter to Pluto · weeks to months",
+      "planetsHint": "Sun to Mars · days",
+      "moonHint": "hours"
+    },
+    "nature": {
+      "harmonious": {
+        "label": "Supportive",
+        "legend": "Trine and sextile: things flow more easily, so use the opening."
+      },
+      "tense": {
+        "label": "Challenging",
+        "legend": "Square and opposition: friction or a pull between two needs that asks for effort."
+      },
+      "conjunction": {
+        "label": "Intensifying",
+        "legend": "Conjunction: the planet meets your point and its theme gets louder."
+      }
+    },
+    "title": {
+      "conjunction": "{{body}} conjunct {{target}}",
+      "sextile": "{{body}} sextile {{target}}",
+      "square": "{{body}} square {{target}}",
+      "trine": "{{body}} trine {{target}}",
+      "opposition": "{{body}} opposite {{target}}"
+    },
+    "targets": {
+      "Sun": {
+        "name": "Sun",
+        "your": "your Sun",
+        "dat": "your Sun",
+        "ins": "your Sun",
+        "area": "identity, vitality, confidence and sense of purpose",
+        "short": "identity, vitality"
+      },
+      "Moon": {
+        "name": "Moon",
+        "your": "your Moon",
+        "dat": "your Moon",
+        "ins": "your Moon",
+        "area": "feelings, moods, needs, home and the sense of being safe",
+        "short": "feelings, home, needs"
+      },
+      "Mercury": {
+        "name": "Mercury",
+        "your": "your Mercury",
+        "dat": "your Mercury",
+        "ins": "your Mercury",
+        "area": "thinking, learning, conversations and everyday decisions",
+        "short": "thinking, talks"
+      },
+      "Venus": {
+        "name": "Venus",
+        "your": "your Venus",
+        "dat": "your Venus",
+        "ins": "your Venus",
+        "area": "love, affection, pleasure, money and what you value",
+        "short": "love, money, values"
+      },
+      "Mars": {
+        "name": "Mars",
+        "your": "your Mars",
+        "dat": "your Mars",
+        "ins": "your Mars",
+        "area": "drive, desire, courage and the way you go after what you want",
+        "short": "drive, courage"
+      },
+      "Jupiter": {
+        "name": "Jupiter",
+        "your": "your Jupiter",
+        "dat": "your Jupiter",
+        "ins": "your Jupiter",
+        "area": "growth, optimism, learning, the search for meaning and trust in life",
+        "short": "growth, meaning"
+      },
+      "Saturn": {
+        "name": "Saturn",
+        "your": "your Saturn",
+        "dat": "your Saturn",
+        "ins": "your Saturn",
+        "area": "order, duty, boundaries, long-term goals and maturity",
+        "short": "duty, boundaries"
+      },
+      "Uranus": {
+        "name": "Uranus",
+        "your": "your Uranus",
+        "dat": "your Uranus",
+        "ins": "your Uranus",
+        "area": "independence, originality and the urge for freedom and change",
+        "short": "freedom, change"
+      },
+      "Neptune": {
+        "name": "Neptune",
+        "your": "your Neptune",
+        "dat": "your Neptune",
+        "ins": "your Neptune",
+        "area": "dreams, imagination, intuition, ideals and compassion",
+        "short": "dreams, intuition"
+      },
+      "Pluto": {
+        "name": "Pluto",
+        "your": "your Pluto",
+        "dat": "your Pluto",
+        "ins": "your Pluto",
+        "area": "deep change, power and control, and the ability to let go",
+        "short": "power, deep change"
+      },
+      "ASC": {
+        "name": "Ascendant",
+        "your": "your Ascendant",
+        "dat": "your Ascendant",
+        "ins": "your Ascendant",
+        "area": "your body, appearance, first impressions and how you meet the world",
+        "short": "body, first impressions"
+      },
+      "MC": {
+        "name": "Midheaven",
+        "your": "your Midheaven",
+        "dat": "your Midheaven",
+        "ins": "your Midheaven",
+        "area": "career, reputation, public image and the direction of your life",
+        "short": "career, reputation"
+      }
+    },
+    "bodies": {
+      "Sun": {
+        "subject": "The Sun",
+        "brings": "attention to yourself, vitality and the wish to be seen",
+        "short": "focus, vitality"
+      },
+      "Moon": {
+        "subject": "The Moon",
+        "brings": "shifting moods, emotional needs and a pull toward home and comfort",
+        "short": "mood, needs"
+      },
+      "Mercury": {
+        "subject": "Mercury",
+        "brings": "thoughts, conversations, messages, paperwork and short trips",
+        "short": "thoughts, talks, plans"
+      },
+      "Venus": {
+        "subject": "Venus",
+        "brings": "affection, pleasure, beauty and questions of money and values",
+        "short": "affection, pleasure, money"
+      },
+      "Mars": {
+        "subject": "Mars",
+        "brings": "energy, drive, courage and haste",
+        "short": "energy, drive, haste"
+      },
+      "Jupiter": {
+        "subject": "Jupiter",
+        "brings": "growth, opportunity, optimism and a tendency to overdo things",
+        "short": "growth, opportunity"
+      },
+      "Saturn": {
+        "subject": "Saturn",
+        "brings": "structure, responsibility, limits and slow, steady maturing",
+        "short": "structure, responsibility"
+      },
+      "Uranus": {
+        "subject": "Uranus",
+        "brings": "change, a need for freedom and a taste for the unexpected",
+        "short": "change, surprises"
+      },
+      "Neptune": {
+        "subject": "Neptune",
+        "brings": "imagination, intuition, idealism and moments of fog or confusion",
+        "short": "intuition, uncertainty"
+      },
+      "Pluto": {
+        "subject": "Pluto",
+        "brings": "deep transformation, questions of power and control, and the need to let go",
+        "short": "transformation, power"
+      }
+    },
+    "aspects": {
+      "conjunction": {
+        "how": "A conjunction (0°) means the planet passes right over your point: the two merge, and the theme gets louder and more personal."
+      },
+      "sextile": {
+        "how": "A sextile (60°) is a mild, friendly link: it offers an opening, which usually needs a step from you."
+      },
+      "square": {
+        "how": "A square (90°) is friction between two needs: uncomfortable, but it pushes you to act and adjust."
+      },
+      "trine": {
+        "how": "A trine (120°) is the easiest link: things flow with little effort, which is pleasant but easy to let pass unused."
+      },
+      "opposition": {
+        "how": "An opposition (180°) pulls from opposite sides: often felt through other people, it asks you to balance two needs."
+      }
+    },
+    "watch": {
+      "Sun": {
+        "harmonious": {
+          "p1": "A good time to show your work or speak up for what you want.",
+          "p2": "Energy comes more easily: put it into one thing that matters to you.",
+          "p3": "Notice where you feel confident and build on it instead of coasting."
+        },
+        "tense": {
+          "p1": "Watch for pride or a clash of wills: does winning really matter here?",
+          "p2": "If you feel drained, rest a little earlier than usual.",
+          "p3": "Notice where you want more recognition and ask for it without pressure."
+        },
+        "conjunction": {
+          "p1": "The spotlight is on this area: a good moment to set an intention.",
+          "p2": "Notice what makes you feel most alive these days.",
+          "p3": "Start something small that reflects who you want to be."
+        }
+      },
+      "Moon": {
+        "harmonious": {
+          "p1": "Notice what helps you feel at ease right now and give yourself more of it.",
+          "p2": "A good moment for a warm talk with someone close or a small act of care.",
+          "p3": "A calm mood suits tidying up your home or your plans for the next days."
+        },
+        "tense": {
+          "p1": "Notice touchiness before you react: it may just be hunger or tiredness.",
+          "p2": "If you feel raw, postpone important talks: moods shift within hours.",
+          "p3": "Ask yourself what you need right now and say it plainly."
+        },
+        "conjunction": {
+          "p1": "Feelings are closer to the surface: notice what they point to.",
+          "p2": "Listen to your body's simple needs: rest, food, warmth.",
+          "p3": "A good moment to check in with yourself before you plan the day."
+        }
+      },
+      "Mercury": {
+        "harmonious": {
+          "p1": "A good time for talks, letters, plans and paperwork you have put off.",
+          "p2": "Ideas come easily: write them down before they slip away.",
+          "p3": "Ask the question you have been holding back, and listen to the answer."
+        },
+        "tense": {
+          "p1": "Re-read messages and documents before you send or sign them.",
+          "p2": "Watch for misunderstandings: check what the other person actually meant.",
+          "p3": "Leave extra time for travel and appointments, and don't rush decisions."
+        },
+        "conjunction": {
+          "p1": "Your mind is busy with this theme: notice what you keep coming back to.",
+          "p2": "A good moment to start a conversation, a course or a plan.",
+          "p3": "Keep notes: they help when there is a lot on your mind."
+        }
+      },
+      "Venus": {
+        "harmonious": {
+          "p1": "A good time to reach out, make peace or enjoy people you like.",
+          "p2": "Notice what truly gives you pleasure, not just what is expected.",
+          "p3": "A good moment for beauty, art or a well-considered purchase."
+        },
+        "tense": {
+          "p1": "Watch for spending to cheer yourself up: wait a day before big buys.",
+          "p2": "Notice where you give more than you receive in a relationship.",
+          "p3": "In a disagreement, name what you value instead of keeping peace at any cost."
+        },
+        "conjunction": {
+          "p1": "Affection, beauty and pleasure are in focus: notice what draws you.",
+          "p2": "A good moment to start something you enjoy or refresh a relationship.",
+          "p3": "Ask what you value here, and whether your choices reflect it."
+        }
+      },
+      "Mars": {
+        "harmonious": {
+          "p1": "Energy is on your side: take on a task that needs effort or courage.",
+          "p2": "A good time for sport, physical work or calmly standing up for yourself.",
+          "p3": "Pick one goal and push it forward rather than scattering your drive."
+        },
+        "tense": {
+          "p1": "Take care on the road, with sharp tools and in arguments: slow down.",
+          "p2": "Notice anger rising and give it an outlet: movement, sport, hard work.",
+          "p3": "Pick your battles: is this fight worth your energy?"
+        },
+        "conjunction": {
+          "p1": "A surge of drive: a good moment to start something that needs courage.",
+          "p2": "Notice impatience and give the energy a direction before it spills over.",
+          "p3": "Move your body: it helps to channel the extra energy."
+        }
+      },
+      "Jupiter": {
+        "harmonious": {
+          "p1": "Notice which doors are open to you, and choose one to walk through.",
+          "p2": "A good time to learn, travel, teach or ask for support.",
+          "p3": "Ease can make you coast: set a goal so this period leaves something behind."
+        },
+        "tense": {
+          "p1": "Watch for overdoing it: too many promises, too much spending, too much at once.",
+          "p2": "Check big plans against real time and money before you commit.",
+          "p3": "Notice where optimism skips the details, and look at them once more."
+        },
+        "conjunction": {
+          "p1": "This area of life asks to grow: what would you like more of here?",
+          "p2": "A good time to start studies, a project or a step that widens your world.",
+          "p3": "Keep a sense of measure: bigger is not always better."
+        }
+      },
+      "Saturn": {
+        "harmonious": {
+          "p1": "A good time for steady work on long-term plans and foundations.",
+          "p2": "Take on a responsibility you are ready for: it can make you stronger.",
+          "p3": "Put one area in order: a routine, a budget, a timetable."
+        },
+        "tense": {
+          "p1": "Notice where you feel blocked: which limits are real, and which are fear?",
+          "p2": "Take one step at a time: a heavy load is easier in smaller parts.",
+          "p3": "Rest is part of the work: watch for tiredness and harsh self-criticism."
+        },
+        "conjunction": {
+          "p1": "Time to get serious about this area: what needs structure or a decision?",
+          "p2": "Commitments made now carry weight: choose them with care.",
+          "p3": "Measure progress in months, not days: consistency beats speed."
+        }
+      },
+      "Uranus": {
+        "harmonious": {
+          "p1": "A good time to try a new approach, tool or way of working.",
+          "p2": "Make room for a change you want instead of waiting for it.",
+          "p3": "Notice which new ideas excite you, and test one in practice."
+        },
+        "tense": {
+          "p1": "Notice the urge to break things off, and pause before big leaps.",
+          "p2": "Keep some slack in your plans: surprises are easier with a reserve.",
+          "p3": "Ask what freedom you actually need, and find a safe way to take it."
+        },
+        "conjunction": {
+          "p1": "This area asks for change: notice where you feel stuck.",
+          "p2": "Stay open to the unexpected, but take big decisions step by step.",
+          "p3": "A good moment to try something unlike you and see how it feels."
+        }
+      },
+      "Neptune": {
+        "harmonious": {
+          "p1": "A good time for art, music, meditation or helping others.",
+          "p2": "Trust your intuition, then check it against the facts.",
+          "p3": "Notice what inspires you and give it a little time each week."
+        },
+        "tense": {
+          "p1": "Check facts, contracts and promises twice: not everything is as it seems.",
+          "p2": "Watch for escaping into screens, sleep or alcohol when things feel unclear.",
+          "p3": "If you feel lost, rest and wait for clarity before you decide."
+        },
+        "conjunction": {
+          "p1": "Boundaries blur here: notice where you idealise or feel unsure.",
+          "p2": "Pay attention to dreams and hunches, and write them down.",
+          "p3": "Postpone final decisions until the picture becomes clearer."
+        }
+      },
+      "Pluto": {
+        "harmonious": {
+          "p1": "A good time for deep work: therapy, research, clearing out the old.",
+          "p2": "Notice where you have more influence than you thought, and use it fairly.",
+          "p3": "Let go of one habit or thing that no longer serves you."
+        },
+        "tense": {
+          "p1": "Notice power struggles and control: what are you afraid of losing?",
+          "p2": "Let go of what has run its course instead of holding on by force.",
+          "p3": "Strong feelings deserve attention: talk to someone you trust."
+        },
+        "conjunction": {
+          "p1": "This theme goes deep: notice what wants to end and what wants to begin.",
+          "p2": "Look honestly at what drives you here, fears and desires included.",
+          "p3": "Deep change takes time: be patient with yourself."
+        }
+      }
+    },
+    "explain": {
+      "heading": "What this means",
+      "what": "What it is",
+      "body": "{{body}} brings {{brings}}.",
+      "target": "{{target}} stands for {{area}}.",
+      "watch": "What to pay attention to",
+      "areaLine": "Notice where it shows up: {{area}}.",
+      "when": "When",
+      "active": "Active {{period}}",
+      "exact": "Exact: {{when}}",
+      "exactAt": "{{date}}, {{time}}",
+      "noExact": "This time the planet comes close but does not reach the exact angle.",
+      "retrograde": "{{body}} is retrograde (℞): it seems to move backwards, so the theme comes back for a second look.",
+      "duration": "How long",
+      "backdrop": "A transit is a backdrop for reflection, not a cause and not a prediction: it names a theme, and what you do with it is up to you.",
+      "close": "Close",
+      "open": "What does “{{name}}” mean?"
+    },
+    "duration": {
+      "Moon": "A few hours: a passing mood.",
+      "Sun": "About two days: a brief highlight.",
+      "Mercury": "One to three days; longer when Mercury slows down.",
+      "Venus": "About two days; longer when Venus slows down.",
+      "Mars": "Three to five days; longer when Mars slows down.",
+      "months_one": "About {{count}} month: a background theme.",
+      "months_other": "About {{count}} months: a background theme.",
+      "weeks_one": "About {{count}} week: a background theme.",
+      "weeks_other": "About {{count}} weeks: a background theme.",
+      "passes_one": "{{count}} exact pass",
+      "passes_other": "{{count}} exact passes"
+    },
+    "week": {
+      "themes": "Themes of the week",
+      "themesHint": "They last weeks or months and set the background.",
+      "noThemes": "No long themes this week.",
+      "exactThisWeek": "Exact this week",
+      "days": "Days",
+      "quietDay": "Quiet day",
+      "alsoActive": "Also in effect this week",
+      "exactOn": "exact {{date}}",
+      "activeSpan": "active {{period}}",
+      "peak": "Peak of a long theme",
+      "yourEvent": "Your event"
+    },
+    "theme": {
+      "line": "{{brings}} · {{area}}"
+    },
+    "year": {
+      "themes": "Long themes of the year",
+      "noThemes": "No long themes this year.",
+      "events": "Your events",
+      "openMonth": "Open the first week of {{month}}",
+      "weekHint": "Day-to-day transits are in the week view.",
+      "beganBefore": "began before this year",
+      "continuesAfter": "continues after this year"
     }
   }
 }

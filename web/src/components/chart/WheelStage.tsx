@@ -30,6 +30,10 @@ interface WheelStageProps {
   className?: string;
   style?: CSSProperties;
   musicOverlay?: WheelMusicOverlayData | null;
+  /** When provided and the focused target is ASC, renders the "Show in sky" action inside the tooltip. */
+  onShowInSky?: () => void;
+  onTooltipPointerEnter?: () => void;
+  onTooltipPointerLeave?: () => void;
 }
 
 /**
@@ -51,6 +55,9 @@ export default function WheelStage({
   className,
   style,
   musicOverlay = null,
+  onShowInSky,
+  onTooltipPointerEnter,
+  onTooltipPointerLeave,
 }: WheelStageProps) {
   return (
     <div className={cn("relative", className)} style={style}>
@@ -75,6 +82,9 @@ export default function WheelStage({
           aspects={aspects.filter((a) => a.a === focus.target.id || a.b === focus.target.id)}
           anchor={focus.anchor}
           svgRef={svgRef}
+          onShowInSky={onShowInSky}
+          onPointerEnter={onTooltipPointerEnter}
+          onPointerLeave={onTooltipPointerLeave}
         />
       )}
     </div>

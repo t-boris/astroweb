@@ -16,6 +16,9 @@ interface WheelRoot {
 /** Points and axes carry these attributes (PlanetMarkers, AngleAxes). */
 export const MARKER_SELECTOR = "[data-point], [data-angle]";
 
+/** Interactive wheel tooltips carry this attribute (ChartTooltip). */
+export const TOOLTIP_SELECTOR = "[data-chart-tooltip]";
+
 /** One wheel, or every wheel on the page (the profile page's and the maximised one). */
 type Wheels = WheelRoot | null | readonly (WheelRoot | null)[];
 
@@ -30,9 +33,15 @@ export function isWheelMarker(target: unknown, wheels: Wheels): boolean {
   return inWheel && Boolean((target as MarkerCandidate).closest(MARKER_SELECTOR));
 }
 
-/** A click keeps the pinned point only when it is on a point or axis of a wheel; anywhere else lets it go. */
+/** True when the click landed inside a wheel tooltip (e.g. clicking the ASC "Show in sky" action). */
+export function isWheelTooltip(target: unknown): boolean {
+  if (!target || typeof (target as MarkerCandidate).closest !== "function") return false;
+  return Boolean((target as MarkerCandidate).closest(TOOLTIP_SELECTOR));
+}
+
+/** A click keeps the pinned point when it is on a point/axis of a wheel or inside its tooltip; anywhere else lets it go. */
 export function clickReleasesPinned(target: unknown, wheels: Wheels): boolean {
-  return !isWheelMarker(target, wheels);
+  return !isWheelMarker(target, wheels) && !isWheelTooltip(target);
 }
 
 export function keyReleasesPinned(key: string): boolean {

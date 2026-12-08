@@ -262,6 +262,7 @@
     "maximize": "Maximize the chart",
     "maximizedLabel": "Natal chart, maximized",
     "closeMaximized": "Close",
+    "birthSky": "Birth sky",
     "filters": {
       "major": "Major aspects",
       "minor": "Minor aspects",
@@ -269,7 +270,8 @@
       "reset": "Reset"
     },
     "tooltip": {
-      "more": "+{{count}} more"
+      "more": "+{{count}} more",
+      "showInSky": "Show in sky"
     }
   },
   "tabs": {
@@ -1765,5 +1767,48 @@
       "showAllRegions": "Show all regions"
     },
     "openGlobalMap": "Open worldwide destination map"
+  },
+  "birthSky": {
+    "title": "Birth sky",
+    "ariaLabel": "Interactive 3D birth sky showing both celestial hemispheres, the local horizon, ecliptic, and planets transforming into the natal wheel",
+    "openButton": "Birth sky",
+    "exitButton": "Back to natal wheel",
+    "returnToRelocation": "Return to relocation wheel",
+    "birthplaceContext": "Birthplace sky & wheel · {{place}} ({{coords}})",
+    "relocationPreserved": "Relocation to {{place}} stays active while you explore your birth sky.",
+    "loading": "Loading birthplace chart…",
+    "loadError": "Could not load the birthplace chart for the sky view.",
+    "retry": "Try again",
+    "phaseSky": "Birth sky",
+    "phaseWheel": "Natal wheel",
+    "morphSliderLabel": "Transform birth sky into natal wheel",
+    "turnIntoWheel": "Turn into natal wheel",
+    "backToSky": "Return to birth sky",
+    "focusEasternHorizon": "Eastern horizon (ASC)",
+    "overviewCamera": "Full sky view",
+    "gestureHint": "Drag down or slide to turn the birth sky into your natal wheel. Drag sideways to look around the horizon.",
+    "wheelHint": "Tap ASC or any planet for details, or slide back to the sky.",
+    "aboveHorizon": "Above horizon",
+    "belowHorizon": "Below horizon",
+    "onHorizon": "On horizon",
+    "horizonLegend": "Local horizon → ASC–DSC axis",
+    "eclipticLabel": "Ecliptic",
+    "ascCrossingBadge": "Eastern horizon · Ecliptic crossing",
+    "ascCrossingDetail": "ASC {{pos}} {{sign}} · 0°00′ altitude · {{azimuth}}° ({{bearing}})",
+    "ascCrossingHint": "The ecliptic rose across the eastern horizon at this exact degree at birth.",
+    "altitudeAbove": "+{{deg}}° above horizon",
+    "altitudeBelow": "−{{deg}}° below horizon",
+    "houseOnWheel": "House {{house}} on wheel",
+    "selectedPlanetPrompt": "Tap any planet to follow it into the wheel",
+    "clearSelection": "Clear selection",
+    "planetsSummary": "{{above}} above horizon · {{below}} below horizon",
+    "cardinals": {
+      "N": "N",
+      "E": "E",
+      "S": "S",
+      "W": "W",
+      "Z": "Zenith",
+      "Nadir": "Nadir"
+    }
   }
 }

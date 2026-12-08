@@ -222,8 +222,29 @@ describe("profile wiring (REQ-001)", () => {
   });
 
   it("offers the wheel and matrix image downloads and gives the images no birth data", () => {
-    expect(source).toContain("<NatalChart chart={chartData} allowImageDownload />");
+    expect(source).toMatch(/<NatalChart[\s\S]*?chart=\{chartData\}[\s\S]*?allowImageDownload/);
     expect(source).toContain("<AspectMatrix chart={chartData} allowImageDownload />");
     expect(source).not.toContain("imageContext");
+  });
+
+  it("wires birthSky with the birthplace chart in relocation mode without toggling relocation and disables it when birth time is unknown", () => {
+    expect(source).toMatch(/getChart\(\s*id,\s*deviceId,\s*houseSystem,\s*null\s*\)/);
+
+    const birthChartEffect =
+      source.match(/const fetchBirthChart[\s\S]*?birthChartRetryCount\]/)?.[0] ?? "";
+    expect(birthChartEffect.length).toBeGreaterThan(0);
+    expect(birthChartEffect).not.toContain("setRelocationEnabled");
+    expect(birthChartEffect).not.toContain("setRelocationPlace");
+    expect(birthChartEffect).not.toContain("setRelocationLat");
+    expect(birthChartEffect).not.toContain("setRelocationLng");
+    expect(birthChartEffect).not.toContain("saveRelocation");
+    expect(birthChartEffect).not.toContain("persistRelocation");
+
+    const natalChartTag = source.match(/<NatalChart[\s\S]*?\/>/)?.[0] ?? "";
+    expect(natalChartTag).toContain("birthSky={{");
+    expect(natalChartTag).toContain("available: !profile.timeUnknown");
+    expect(natalChartTag).toContain("birthChart: chartRelocated ? birthChartData : chartData");
+    expect(natalChartTag).toContain("relocatedFrom: chartRelocated ?");
+    expect(natalChartTag).not.toContain("setRelocationEnabled");
   });
 });

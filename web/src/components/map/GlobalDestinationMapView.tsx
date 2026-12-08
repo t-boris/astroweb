@@ -10,22 +10,17 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  AlertTriangle,
   Calendar,
-  CheckCircle2,
   Clock,
   Compass,
   Globe2,
-  HelpCircle,
   Loader2,
   MapPin,
-  Plane,
   RotateCcw,
   Search,
   ShieldCheck,
   Sparkles,
   X,
-  XCircle,
 } from "lucide-react";
 import {
   buildGoalRecommendations,
@@ -33,7 +28,6 @@ import {
   DESTINATION_GOALS,
   evaluateCatalogForGoal,
   evaluateLocationForGoal,
-  findWorldCityById,
   formatCityLabel,
   formatLocalDateTime,
   GOAL_RULES,
@@ -45,15 +39,10 @@ import {
   type DestinationGoal,
   type DestinationMapResponse,
   type DestinationMode,
-  type TripCurrency,
-  type VerifyDestinationTripsResponse,
   type WorldCity,
   type WorldRegion,
 } from "@astroweb/chart-core";
-import {
-  fetchDestinationMap,
-  verifyDestinationTrips,
-} from "@/api/destinationMap";
+import { fetchDestinationMap } from "@/api/destinationMap";
 import { HelpBubble } from "@/components/HelpBubble";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -70,8 +59,6 @@ export interface GlobalDestinationMapViewProps {
   ownerDeviceId: string;
   /** Optional initial server response for deterministic unit/SSR testing. */
   initialData?: DestinationMapResponse | null;
-  /** Optional initial trip response for deterministic unit/SSR testing. */
-  initialTripResponse?: VerifyDestinationTripsResponse | null;
   /** Optional initial mode/goal/city/demo overrides for testing or deep links. */
   initialMode?: DestinationMode;
   initialGoal?: DestinationGoal;
@@ -80,8 +67,6 @@ export interface GlobalDestinationMapViewProps {
 }
 
 const SYMMETRIC_PRESETS: readonly number[] = [5, 10, 15, 30, 60];
-const CURRENCIES: readonly TripCurrency[] = ["USD", "EUR", "GBP"];
-const MAX_TRIP_CITIES = 25;
 const CURRENT_CITY_SYNTHETIC_ID = "__current_city__";
 const HH_MM_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
@@ -91,51 +76,6 @@ function formatSep(deg: number, lang: AppLanguage): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(deg)}°`;
-}
-
-function formatFareCompact(
-  amount: number,
-  currency: string,
-  lang: AppLanguage,
-): string {
-  const locale = lang === "ru" ? "ru-RU" : "en-US";
-  try {
-    return new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency: currency.toUpperCase(),
-      maximumFractionDigits: 0,
-    }).format(amount);
-  } catch {
-    return `${Math.round(amount)} ${currency.toUpperCase()}`;
-  }
-}
-
-function isoDateFromUtc(utcIso: string | null | undefined): string | null {
-  if (!utcIso) return null;
-  const date = new Date(utcIso);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toISOString().slice(0, 10);
-}
-
-function shiftIsoDate(isoDate: string, deltaDays: number): string {
-  const [y, m, d] = isoDate.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
-  return dt.toISOString().slice(0, 10);
-}
-
-function getDefaultOriginCityId(
-  data: DestinationMapResponse | null,
-  profile: Profile,
-): string {
-  const matchedId = data?.currentCity?.matchedCatalogCityId;
-  if (matchedId && findWorldCityById(matchedId)) {
-    return matchedId;
-  }
-  const byTz = WORLD_CITIES.find(
-    (c) => c.timezone === profile.timezone && c.iata !== null,
-  );
-  if (byTz) return byTz.id;
-  return "london-gb";
 }
 
 function getYearOptions(currentUtcYear: number): number[] {
@@ -193,7 +133,6 @@ export function GlobalDestinationMapView({
   profile,
   ownerDeviceId,
   initialData = null,
-  initialTripResponse = null,
   initialMode,
   initialGoal,
   initialSelectedCityId = null,
@@ -268,31 +207,6 @@ export function GlobalDestinationMapView({
   const [searchHighlightIdx, setSearchHighlightIdx] = useState<number>(0);
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
 
-  // Birthday one-way trip verification state
-  const [originCityId, setOriginCityId] = useState<string>(() =>
-    getDefaultOriginCityId(initialData, profile),
-  );
-  const initialReturnIso = isoDateFromUtc(initialData?.nominalCalculationUtc);
-  const [departureDateFrom, setDepartureDateFrom] = useState<string>(() =>
-    initialReturnIso
-      ? shiftIsoDate(initialReturnIso, -3)
-      : `${resolvedInitialYear}-06-01`,
-  );
-  const [departureDateTo, setDepartureDateTo] = useState<string>(() =>
-    initialReturnIso ?? `${resolvedInitialYear}-06-04`,
-  );
-  const [maxBudgetInput, setMaxBudgetInput] = useState<string>(() =>
-    initialTripResponse ? String(initialTripResponse.maxBudget) : "500",
-  );
-  const [currency, setCurrency] = useState<TripCurrency>(
-    initialTripResponse?.currency ?? "USD",
-  );
-  const [tripResponse, setTripResponse] =
-    useState<VerifyDestinationTripsResponse | null>(initialTripResponse);
-  const [tripLoading, setTripLoading] = useState<boolean>(false);
-  const [tripError, setTripError] = useState<string | null>(null);
-  const [tripFilterActive, setTripFilterActive] = useState<boolean>(false);
-
   // Accessible unique IDs
   const uid = useId();
   const yearSelectId = `${uid}-year`;
@@ -301,20 +215,10 @@ export function GlobalDestinationMapView({
   const customMinId = `${uid}-custom-min`;
   const customStartId = `${uid}-custom-start`;
   const customEndId = `${uid}-custom-end`;
-  const originSelectId = `${uid}-origin-city`;
-  const depFromId = `${uid}-dep-from`;
-  const depToId = `${uid}-dep-to`;
-  const budgetInputId = `${uid}-budget`;
-  const currencySelectId = `${uid}-currency`;
   const stableSwitchId = `${uid}-stable-only`;
-  const tripFilterSwitchId = `${uid}-trip-filter`;
 
   // Skip the initial network call when deterministic initialData was injected.
   const skipFirstFetchRef = useRef<boolean>(initialData !== null);
-  const lastReturnUtcRef = useRef<string | null>(
-    initialData?.nominalCalculationUtc ?? null,
-  );
-  const userTouchedOriginRef = useRef<boolean>(false);
 
   // Fetch destination map snapshot whenever request inputs change.
   useEffect(() => {
@@ -324,8 +228,6 @@ export function GlobalDestinationMapView({
     }
 
     let cancelled = false;
-    setLoading(true);
-    setError(null);
 
     const request = isDemo
       ? {
@@ -342,8 +244,11 @@ export function GlobalDestinationMapView({
           ...(birthTimeInterval ? { birthTimeInterval } : {}),
         };
 
-    fetchDestinationMap(request)
-      .then((res) => {
+    const load = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetchDestinationMap(request);
         if (cancelled) return;
         setData(res);
         setLoading(false);
@@ -351,15 +256,7 @@ export function GlobalDestinationMapView({
           setCustomStartInput(res.birthIntervalStartLocal);
           setCustomEndInput(res.birthIntervalEndLocal);
         }
-        if (
-          !userTouchedOriginRef.current &&
-          res.currentCity?.matchedCatalogCityId &&
-          findWorldCityById(res.currentCity.matchedCatalogCityId)
-        ) {
-          setOriginCityId(res.currentCity.matchedCatalogCityId);
-        }
-      })
-      .catch((err: unknown) => {
+      } catch (err: unknown) {
         if (cancelled) return;
         const msg =
           err instanceof Error && err.message.trim().length > 0
@@ -367,7 +264,10 @@ export function GlobalDestinationMapView({
             : t("destinationMap.errors.loadFailed");
         setError(msg);
         setLoading(false);
-      });
+      }
+    };
+
+    void load();
 
     return () => {
       cancelled = true;
@@ -382,19 +282,6 @@ export function GlobalDestinationMapView({
     retrySeq,
     t,
   ]);
-
-  // Keep Birthday departure date defaults aligned whenever the nominal solar return shifts.
-  useEffect(() => {
-    if (mode !== "birthday") return;
-    const nextUtc = data?.nominalCalculationUtc ?? null;
-    if (!nextUtc || nextUtc === lastReturnUtcRef.current) return;
-    lastReturnUtcRef.current = nextUtc;
-    const isoDate = isoDateFromUtc(nextUtc);
-    if (isoDate) {
-      setDepartureDateFrom(shiftIsoDate(isoDate, -3));
-      setDepartureDateTo(isoDate);
-    }
-  }, [mode, data?.nominalCalculationUtc]);
 
   // Close city search dropdown on outside pointer-down (client-only effect).
   useEffect(() => {
@@ -441,9 +328,10 @@ export function GlobalDestinationMapView({
     return map;
   }, [catalogResults]);
 
+  const currentCity = data?.currentCity ?? null;
   const currentCityResult = useMemo<DestinationCityResult | null>(() => {
-    if (!nominalSnapshot || !data?.currentCity) return null;
-    const matchedId = data.currentCity.matchedCatalogCityId;
+    if (!nominalSnapshot || !currentCity) return null;
+    const matchedId = currentCity.matchedCatalogCityId;
     if (matchedId) {
       const matched = resultsByCityId.get(matchedId);
       if (matched) {
@@ -456,46 +344,27 @@ export function GlobalDestinationMapView({
       goal,
       {
         id: CURRENT_CITY_SYNTHETIC_ID,
-        nameEn: data.currentCity.name,
-        nameRu: data.currentCity.name,
+        nameEn: currentCity.name,
+        nameRu: currentCity.name,
         countryEn: "",
         countryRu: "",
         region: "other",
-        lat: data.currentCity.lat,
-        lng: data.currentCity.lng,
-        timezone: data.currentCity.timezone,
-        iata: data.currentCity.iata,
+        lat: currentCity.lat,
+        lng: currentCity.lng,
+        timezone: currentCity.timezone,
+        iata: currentCity.iata,
       },
       true,
     );
-  }, [nominalSnapshot, sampleSnapshots, data?.currentCity, goal, resultsByCityId]);
+  }, [nominalSnapshot, sampleSnapshots, currentCity, goal, resultsByCityId]);
 
-  const isTripFilteringActive =
-    mode === "birthday" && tripFilterActive && tripResponse !== null;
-
-  // All astrological recommendations (never includes out-of-zone cities).
-  const allAstroRecommendations = useMemo(() => {
+  // All astrological recommendations across regions (never includes out-of-zone cities).
+  const allRecommendations = useMemo(() => {
     if (catalogResults.length === 0) return [];
     return buildGoalRecommendations(catalogResults, {
       stableOnly: Boolean(data?.isBirthTimeUncertain && stableOnly),
     });
   }, [catalogResults, data?.isBirthTimeUncertain, stableOnly]);
-
-  // Recommendations after optional Birthday one-way trip filter (across all regions).
-  const allActiveRecommendations = useMemo(() => {
-    if (catalogResults.length === 0) return [];
-    return buildGoalRecommendations(catalogResults, {
-      stableOnly: Boolean(data?.isBirthTimeUncertain && stableOnly),
-      tripResultsByCityId: tripResponse?.resultsByCityId,
-      tripFilterActive: isTripFilteringActive,
-    });
-  }, [
-    catalogResults,
-    data?.isBirthTimeUncertain,
-    stableOnly,
-    tripResponse,
-    isTripFilteringActive,
-  ]);
 
   const regionCounts = useMemo(() => {
     const counts: Record<WorldRegion, number> = {
@@ -507,30 +376,26 @@ export function GlobalDestinationMapView({
       africa: 0,
       oceania: 0,
     };
-    for (const city of allActiveRecommendations) {
+    for (const city of allRecommendations) {
       if (city.region in counts) {
         counts[city.region as WorldRegion] += 1;
       }
     }
     return counts;
-  }, [allActiveRecommendations]);
+  }, [allRecommendations]);
 
   const filteredRecommendations = useMemo(() => {
-    if (selectedRegion === "all") return allActiveRecommendations;
+    if (selectedRegion === "all") return allRecommendations;
     return buildGoalRecommendations(catalogResults, {
       region: selectedRegion,
       stableOnly: Boolean(data?.isBirthTimeUncertain && stableOnly),
-      tripResultsByCityId: tripResponse?.resultsByCityId,
-      tripFilterActive: isTripFilteringActive,
     });
   }, [
     selectedRegion,
-    allActiveRecommendations,
+    allRecommendations,
     catalogResults,
     data?.isBirthTimeUncertain,
     stableOnly,
-    tripResponse,
-    isTripFilteringActive,
   ]);
 
   // Resolve the currently inspected city (supports out-of-zone search selections & current city).
@@ -551,12 +416,12 @@ export function GlobalDestinationMapView({
     if (data?.isDemo && goal === "public-role") {
       const demoPreferredId =
         mode === "birthday" && data.year === 2027 ? "warsaw-pl" : "london-gb";
-      const demoMatch = allActiveRecommendations.find(
+      const demoMatch = allRecommendations.find(
         (c) => c.cityId === demoPreferredId,
       );
       if (demoMatch) return demoMatch;
     }
-    return filteredRecommendations[0] ?? allActiveRecommendations[0] ?? null;
+    return filteredRecommendations[0] ?? allRecommendations[0] ?? null;
   }, [
     selectedCityId,
     currentCityResult,
@@ -565,7 +430,7 @@ export function GlobalDestinationMapView({
     data?.year,
     goal,
     mode,
-    allActiveRecommendations,
+    allRecommendations,
     filteredRecommendations,
   ]);
 
@@ -581,70 +446,15 @@ export function GlobalDestinationMapView({
     }));
   }, [searchQuery, resultsByCityId]);
 
-  // Catalog cities grouped by region for the Birthday departure city selector.
-  const citiesByRegion = useMemo(() => {
-    const locale = lang === "ru" ? "ru" : "en";
-    return WORLD_REGIONS.map((region) => ({
-      region,
-      cities: WORLD_CITIES.filter((c) => c.region === region).sort((a, b) =>
-        (lang === "ru" ? a.nameRu : a.nameEn).localeCompare(
-          lang === "ru" ? b.nameRu : b.nameEn,
-          locale,
-        ),
-      ),
-    }));
-  }, [lang]);
-
-  // Summary counts for Birthday trip check results.
-  const tripSummary = useMemo(() => {
-    if (!tripResponse) return null;
-    const summary = {
-      confirmed: 0,
-      conditional: 0,
-      unverified: 0,
-      ineligible: 0,
-    };
-    for (const res of Object.values(tripResponse.resultsByCityId)) {
-      summary[res.status] += 1;
-    }
-    return summary;
-  }, [tripResponse]);
-
-  // Reset transient trip check state whenever mode, goal, year, demo, or birth interval changes.
-  const clearTripState = useCallback(() => {
-    setTripResponse(null);
-    setTripFilterActive(false);
-    setTripError(null);
-  }, []);
-
   const handleModeChange = useCallback(
     (nextMode: DestinationMode) => {
       if (nextMode === mode) return;
       setMode(nextMode);
-      clearTripState();
       if (isDemo && nextMode === "birthday") {
         setYear(2027);
       }
     },
-    [mode, isDemo, clearTripState],
-  );
-
-  const handleGoalChange = useCallback(
-    (nextGoal: DestinationGoal) => {
-      if (nextGoal === goal) return;
-      setGoal(nextGoal);
-      clearTripState();
-    },
-    [goal, clearTripState],
-  );
-
-  const handleYearChange = useCallback(
-    (nextYear: number) => {
-      if (nextYear === year) return;
-      setYear(nextYear);
-      clearTripState();
-    },
-    [year, clearTripState],
+    [mode, isDemo],
   );
 
   const handleToggleDemo = useCallback(
@@ -654,7 +464,6 @@ export function GlobalDestinationMapView({
       setSelectedRegion("all");
       setStableOnly(false);
       setIntervalValidationError(null);
-      clearTripState();
       if (nextDemo) {
         setYear(2027);
         setBirthTimeInterval({ kind: "exact" });
@@ -665,13 +474,12 @@ export function GlobalDestinationMapView({
         );
       }
     },
-    [clearTripState, currentUtcYear, profile],
+    [currentUtcYear, profile],
   );
 
   const handleSelectSymmetricInterval = useCallback(
     (halfMinutes: number | null) => {
       setIntervalValidationError(null);
-      clearTripState();
       if (halfMinutes === null) {
         setBirthTimeInterval({ kind: "exact" });
       } else {
@@ -682,7 +490,7 @@ export function GlobalDestinationMapView({
         setCustomMinutesInput(String(halfMinutes));
       }
     },
-    [clearTripState],
+    [],
   );
 
   const handleApplyCustomMinutes = useCallback(
@@ -696,13 +504,12 @@ export function GlobalDestinationMapView({
         return;
       }
       setIntervalValidationError(null);
-      clearTripState();
       setBirthTimeInterval({
         kind: "symmetric",
         halfWidthMinutes: Math.round(parsed),
       });
     },
-    [customMinutesInput, clearTripState, t],
+    [customMinutesInput, t],
   );
 
   const handleApplyCustomWindow = useCallback(
@@ -723,10 +530,9 @@ export function GlobalDestinationMapView({
         return;
       }
       setIntervalValidationError(null);
-      clearTripState();
       setBirthTimeInterval({ kind: "custom", startTime: start, endTime: end });
     },
-    [customStartInput, customEndInput, clearTripState, t],
+    [customStartInput, customEndInput, t],
   );
 
   const handleCenterOnCity = useCallback((city: DestinationCityResult) => {
@@ -771,98 +577,6 @@ export function GlobalDestinationMapView({
     [searchOpen, searchMatches, searchHighlightIdx, handleSelectSearchCity],
   );
 
-  const handleVerifyTrips = useCallback(
-    async (e: FormEvent) => {
-      e.preventDefault();
-      if (!data?.nominalCalculationUtc) return;
-
-      const parsedBudget = Number(maxBudgetInput);
-      if (!Number.isFinite(parsedBudget) || parsedBudget <= 0) {
-        setTripError(t("destinationMap.trip.errors.invalidBudget"));
-        return;
-      }
-      if (
-        !departureDateFrom ||
-        !departureDateTo ||
-        departureDateFrom > departureDateTo
-      ) {
-        setTripError(t("destinationMap.trip.errors.invalidDateRange"));
-        return;
-      }
-
-      const candidateIds: string[] = [];
-      for (const rec of allAstroRecommendations) {
-        if (candidateIds.length >= MAX_TRIP_CITIES) break;
-        candidateIds.push(rec.cityId);
-      }
-      if (
-        selectedCity &&
-        selectedCity.cityId !== CURRENT_CITY_SYNTHETIC_ID &&
-        !candidateIds.includes(selectedCity.cityId)
-      ) {
-        if (candidateIds.length >= MAX_TRIP_CITIES) {
-          candidateIds[candidateIds.length - 1] = selectedCity.cityId;
-        } else {
-          candidateIds.push(selectedCity.cityId);
-        }
-      }
-
-      if (candidateIds.length === 0) {
-        setTripError(t("destinationMap.trip.errors.noCandidates"));
-        return;
-      }
-
-      const originCity = findWorldCityById(originCityId);
-      setTripLoading(true);
-      setTripError(null);
-
-      try {
-        const res = await verifyDestinationTrips({
-          ...(isDemo
-            ? { demo: true }
-            : { profileId: profile.id, ownerDeviceId }),
-          originCityId: originCity ? originCity.id : null,
-          originIata: originCity?.iata ?? null,
-          departureDateFrom,
-          departureDateTo,
-          maxBudget: parsedBudget,
-          currency,
-          nominalSolarReturnUtc: data.nominalCalculationUtc,
-          isBirthTimeUncertain: data.isBirthTimeUncertain,
-          solarReturnWindowStartUtc: data.solarReturnWindowStartUtc,
-          destinationCityIds: candidateIds,
-        });
-        setTripResponse(res);
-        const qualifyingCount = Object.values(res.resultsByCityId).filter(
-          (r) => r.qualifies,
-        ).length;
-        setTripFilterActive(qualifyingCount > 0);
-      } catch (err: unknown) {
-        const msg =
-          err instanceof Error && err.message.trim().length > 0
-            ? err.message
-            : t("destinationMap.trip.errors.requestFailed");
-        setTripError(msg);
-      } finally {
-        setTripLoading(false);
-      }
-    },
-    [
-      data,
-      maxBudgetInput,
-      departureDateFrom,
-      departureDateTo,
-      allAstroRecommendations,
-      selectedCity,
-      originCityId,
-      isDemo,
-      profile.id,
-      ownerDeviceId,
-      currency,
-      t,
-    ],
-  );
-
   // Determine which symmetric uncertainty preset is active for aria-pressed.
   const activeHalfMinutes: number | null =
     birthTimeInterval?.kind === "exact"
@@ -877,11 +591,6 @@ export function GlobalDestinationMapView({
 
   const isUnavailableUnknownTime =
     data?.unavailableReason === "unknown_birth_time_no_interval";
-
-  const selectedTripResult =
-    mode === "birthday" && selectedCity && tripResponse
-      ? (tripResponse.resultsByCityId[selectedCity.cityId] ?? null)
-      : null;
 
   return (
     <div className="space-y-5">
@@ -984,7 +693,7 @@ export function GlobalDestinationMapView({
                 <button
                   type="button"
                   onClick={() =>
-                    handleYearChange(Math.max(yearOptions[0], year - 1))
+                    setYear(Math.max(yearOptions[0], year - 1))
                   }
                   disabled={year <= yearOptions[0]}
                   aria-label={t("destinationMap.birthdayYear.previous")}
@@ -995,7 +704,7 @@ export function GlobalDestinationMapView({
                 <select
                   id={yearSelectId}
                   value={year}
-                  onChange={(e) => handleYearChange(Number(e.target.value))}
+                  onChange={(e) => setYear(Number(e.target.value))}
                   className="h-8 rounded-md border border-border/60 bg-background/80 px-2.5 text-xs font-medium text-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                 >
                   {yearOptions.map((y) => (
@@ -1007,7 +716,7 @@ export function GlobalDestinationMapView({
                 <button
                   type="button"
                   onClick={() =>
-                    handleYearChange(
+                    setYear(
                       Math.min(yearOptions[yearOptions.length - 1], year + 1),
                     )
                   }
@@ -1044,7 +753,7 @@ export function GlobalDestinationMapView({
                   key={g}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => handleGoalChange(g)}
+                  onClick={() => setGoal(g)}
                   className={cn(
                     "flex flex-col items-start gap-1 rounded-xl border p-3.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                     goalAccentClasses(g, active),
@@ -1501,8 +1210,6 @@ export function GlobalDestinationMapView({
               matchingCities={filteredRecommendations}
               selectedCity={selectedCity}
               currentCity={currentCityResult}
-              tripResultsByCityId={tripResponse?.resultsByCityId}
-              tripFilterActive={isTripFilteringActive}
               onSelectCity={(cityId) => setSelectedCityId(cityId)}
               focusTarget={focusTarget}
             />
@@ -1520,10 +1227,6 @@ export function GlobalDestinationMapView({
                 solarReturnWindowStartUtc={data.solarReturnWindowStartUtc}
                 solarReturnWindowEndUtc={data.solarReturnWindowEndUtc}
                 currentCityResult={currentCityResult}
-                tripResult={selectedTripResult}
-                tripCheckPerformed={
-                  mode === "birthday" && tripResponse !== null
-                }
                 onCenterOnMap={handleCenterOnCity}
                 onSelectCurrentCity={
                   currentCityResult
@@ -1539,226 +1242,7 @@ export function GlobalDestinationMapView({
             )}
           </div>
 
-          {/* 6. Birthday One-Way Travel Filter (REQ-005, DEC-003/006/007/008) */}
-          {mode === "birthday" && data.nominalCalculationUtc && (
-            <section className="ds-card space-y-4 p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <HelpBubble helpKey="destinationMap.birthdayTrips">
-                    <h3 className="flex items-center gap-2 font-serif text-lg text-[#8fb6ff]">
-                      <Plane className="size-4" aria-hidden="true" />
-                      <span>{t("destinationMap.trip.heading")}</span>
-                    </h3>
-                  </HelpBubble>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    {t("destinationMap.trip.scopeNote")}
-                  </p>
-                </div>
-              </div>
-
-              <form
-                onSubmit={handleVerifyTrips}
-                className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12"
-              >
-                {/* Departure city */}
-                <div className="space-y-1.5 sm:col-span-2 lg:col-span-4">
-                  <Label htmlFor={originSelectId} className="text-xs">
-                    {t("destinationMap.trip.originLabel")}
-                  </Label>
-                  <select
-                    id={originSelectId}
-                    value={originCityId}
-                    onChange={(e) => {
-                      userTouchedOriginRef.current = true;
-                      setOriginCityId(e.target.value);
-                    }}
-                    className="h-9 w-full rounded-md border border-input bg-background/80 px-2.5 text-xs text-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-                  >
-                    {citiesByRegion.map(({ region, cities }) => (
-                      <optgroup
-                        key={region}
-                        label={t(`destinationMap.regions.${region}`)}
-                      >
-                        {cities.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {formatCityLabel(c, lang)}{" "}
-                            {c.iata
-                              ? `(${c.iata})`
-                              : `(${t("destinationMap.trip.noAirportShort")})`}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Departure date range */}
-                <div className="space-y-1.5 lg:col-span-2">
-                  <Label htmlFor={depFromId} className="text-xs">
-                    {t("destinationMap.trip.departureFromLabel")}
-                  </Label>
-                  <Input
-                    id={depFromId}
-                    type="date"
-                    value={departureDateFrom}
-                    onChange={(e) => setDepartureDateFrom(e.target.value)}
-                    required
-                    className="h-9 text-xs"
-                  />
-                </div>
-                <div className="space-y-1.5 lg:col-span-2">
-                  <Label htmlFor={depToId} className="text-xs">
-                    {t("destinationMap.trip.departureToLabel")}
-                  </Label>
-                  <Input
-                    id={depToId}
-                    type="date"
-                    value={departureDateTo}
-                    onChange={(e) => setDepartureDateTo(e.target.value)}
-                    required
-                    className="h-9 text-xs"
-                  />
-                </div>
-
-                {/* One-way budget & currency */}
-                <div className="space-y-1.5 lg:col-span-2">
-                  <Label htmlFor={budgetInputId} className="text-xs">
-                    {t("destinationMap.trip.budgetLabel")}
-                  </Label>
-                  <div className="flex gap-1.5">
-                    <Input
-                      id={budgetInputId}
-                      type="number"
-                      min={1}
-                      step="any"
-                      value={maxBudgetInput}
-                      onChange={(e) => setMaxBudgetInput(e.target.value)}
-                      required
-                      className="h-9 min-w-0 flex-1 text-xs"
-                    />
-                    <Label htmlFor={currencySelectId} className="sr-only">
-                      {t("destinationMap.trip.currencyLabel")}
-                    </Label>
-                    <select
-                      id={currencySelectId}
-                      value={currency}
-                      onChange={(e) =>
-                        setCurrency(e.target.value as TripCurrency)
-                      }
-                      aria-label={t("destinationMap.trip.currencyLabel")}
-                      className="h-9 rounded-md border border-input bg-background/80 px-2 text-xs font-medium text-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-                    >
-                      {CURRENCIES.map((cur) => (
-                        <option key={cur} value={cur}>
-                          {cur}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {/* Submit button */}
-                <div className="flex items-end lg:col-span-2">
-                  <Button
-                    type="submit"
-                    disabled={tripLoading}
-                    className="h-9 w-full bg-primary text-xs font-semibold text-primary-foreground hover:bg-primary/90"
-                  >
-                    {tripLoading ? (
-                      <>
-                        <Loader2
-                          className="size-3.5 animate-spin"
-                          aria-hidden="true"
-                        />
-                        <span>{t("destinationMap.trip.checking")}</span>
-                      </>
-                    ) : (
-                      <span>{t("destinationMap.trip.checkButton")}</span>
-                    )}
-                  </Button>
-                </div>
-              </form>
-
-              {tripError && (
-                <p role="alert" className="text-xs text-destructive">
-                  {tripError}
-                </p>
-              )}
-
-              {/* Trip verification summary banner & recommendation filter switch */}
-              {tripResponse && tripSummary && (
-                <div className="space-y-3 border-t border-border/40 pt-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div
-                      className="flex flex-wrap items-center gap-2 text-xs"
-                      aria-live="polite"
-                    >
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/12 px-2.5 py-0.5 text-emerald-200">
-                        <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                        <span>
-                          {t("destinationMap.trip.summary.confirmed", {
-                            count: tripSummary.confirmed,
-                          })}
-                        </span>
-                      </span>
-                      {(data.isBirthTimeUncertain ||
-                        tripSummary.conditional > 0) && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/12 px-2.5 py-0.5 text-amber-200">
-                          <AlertTriangle
-                            className="size-3.5"
-                            aria-hidden="true"
-                          />
-                          <span>
-                            {t("destinationMap.trip.summary.conditional", {
-                              count: tripSummary.conditional,
-                            })}
-                          </span>
-                        </span>
-                      )}
-                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/35 bg-amber-500/10 px-2.5 py-0.5 text-amber-100">
-                        <HelpCircle className="size-3.5" aria-hidden="true" />
-                        <span>
-                          {t("destinationMap.trip.summary.unverified", {
-                            count: tripSummary.unverified,
-                          })}
-                        </span>
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-background/40 px-2.5 py-0.5 text-muted-foreground">
-                        <XCircle className="size-3.5" aria-hidden="true" />
-                        <span>
-                          {t("destinationMap.trip.summary.ineligible", {
-                            count: tripSummary.ineligible,
-                          })}
-                        </span>
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <Switch
-                        id={tripFilterSwitchId}
-                        checked={tripFilterActive}
-                        onCheckedChange={setTripFilterActive}
-                      />
-                      <Label
-                        htmlFor={tripFilterSwitchId}
-                        className="cursor-pointer text-xs text-foreground"
-                      >
-                        {t("destinationMap.trip.filterToggle")}
-                      </Label>
-                    </div>
-                  </div>
-
-                  {!tripResponse.providerConfigured && (
-                    <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-100">
-                      {t("destinationMap.trip.providerNotConfiguredNote")}
-                    </div>
-                  )}
-                </div>
-              )}
-            </section>
-          )}
-
-          {/* 7. Regional Browser & Goal-Based Recommendations */}
+          {/* 6. Regional Browser & Goal-Based Recommendations */}
           <section className="ds-card space-y-4 p-5">
             {/* Current-city quick comparison banner (REQ-001 AC5) */}
             {currentCityResult && (
@@ -1839,7 +1323,7 @@ export function GlobalDestinationMapView({
                 )}
               >
                 {t("destinationMap.regions.all")} (
-                {allActiveRecommendations.length})
+                {allRecommendations.length})
               </button>
               {WORLD_REGIONS.map((region) => {
                 const active = selectedRegion === region;
@@ -1868,25 +1352,13 @@ export function GlobalDestinationMapView({
             {filteredRecommendations.length === 0 ? (
               <div className="space-y-3 rounded-xl border border-border/40 bg-background/30 p-6 text-center text-xs text-muted-foreground">
                 <p>
-                  {isTripFilteringActive
-                    ? t("destinationMap.recommendations.emptyTripFilter")
-                    : data.isBirthTimeUncertain && stableOnly
-                      ? t("destinationMap.recommendations.emptyStableOnly")
-                      : selectedRegion !== "all"
-                        ? t("destinationMap.recommendations.emptyRegion")
-                        : t("destinationMap.recommendations.emptyGlobal")}
+                  {data.isBirthTimeUncertain && stableOnly
+                    ? t("destinationMap.recommendations.emptyStableOnly")
+                    : selectedRegion !== "all"
+                      ? t("destinationMap.recommendations.emptyRegion")
+                      : t("destinationMap.recommendations.emptyGlobal")}
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-2">
-                  {isTripFilteringActive && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setTripFilterActive(false)}
-                    >
-                      {t("destinationMap.recommendations.showAllAstroMatches")}
-                    </Button>
-                  )}
                   {data.isBirthTimeUncertain && stableOnly && (
                     <Button
                       type="button"
@@ -1913,10 +1385,6 @@ export function GlobalDestinationMapView({
               <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                 {filteredRecommendations.map((city) => {
                   const isSelected = selectedCity?.cityId === city.cityId;
-                  const trip =
-                    mode === "birthday"
-                      ? tripResponse?.resultsByCityId[city.cityId]
-                      : undefined;
                   const name = lang === "ru" ? city.nameRu : city.nameEn;
                   const country =
                     lang === "ru" ? city.countryRu : city.countryEn;
@@ -1974,89 +1442,52 @@ export function GlobalDestinationMapView({
                         </div>
 
                         {/* Stability & Birthday local solar-return details */}
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {data.isBirthTimeUncertain && (
-                              <span
-                                className={cn(
-                                  "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium",
-                                  city.matchingZoneStability === "all"
-                                    ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
-                                    : "border-amber-400/40 bg-amber-500/15 text-amber-200",
-                                )}
-                              >
-                                <ShieldCheck
-                                  className="size-3"
-                                  aria-hidden="true"
-                                />
-                                <span>
-                                  {city.matchingZoneStability === "all"
-                                    ? t(
-                                        "destinationMap.recommendations.stableBadge",
-                                      )
-                                    : t(
-                                        "destinationMap.recommendations.partialBadge",
-                                      )}
-                                </span>
-                                <span className="font-mono opacity-80">
-                                  ({formatSep(city.minSeparationDeg, lang)}–
-                                  {formatSep(city.maxSeparationDeg, lang)})
-                                </span>
-                              </span>
-                            )}
-
-                            {mode === "birthday" &&
-                              data.nominalCalculationUtc && (
-                                <span className="inline-flex items-center gap-1">
-                                  <Calendar
-                                    className="size-3 text-[#8fb6ff]"
-                                    aria-hidden="true"
-                                  />
-                                  <span>
-                                    {formatLocalDateTime(
-                                      data.nominalCalculationUtc,
-                                      city.timezone,
-                                      lang,
-                                    )}
-                                  </span>
-                                </span>
-                              )}
-                          </div>
-
-                          {/* Separate Trip Status pill (never merged with astrological band!) */}
-                          {trip && (
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                          {data.isBirthTimeUncertain && (
                             <span
                               className={cn(
                                 "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium",
-                                trip.status === "confirmed" &&
-                                  "border-emerald-400/45 bg-emerald-500/15 text-emerald-200",
-                                trip.status === "conditional" &&
-                                  "border-amber-400/45 bg-amber-500/15 text-amber-200",
-                                trip.status === "unverified" &&
-                                  "border-amber-300/35 bg-amber-500/10 text-amber-100",
-                                trip.status === "ineligible" &&
-                                  "border-rose-400/35 bg-rose-500/10 text-rose-200",
+                                city.matchingZoneStability === "all"
+                                  ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
+                                  : "border-amber-400/40 bg-amber-500/15 text-amber-200",
                               )}
                             >
-                              <Plane className="size-2.5" aria-hidden="true" />
+                              <ShieldCheck
+                                className="size-3"
+                                aria-hidden="true"
+                              />
                               <span>
-                                {t(`destinationMap.trip.status.${trip.status}`)}
-                              </span>
-                              {trip.qualifies &&
-                                typeof trip.bestItinerary?.fareAmount ===
-                                  "number" &&
-                                trip.bestItinerary.fareCurrency && (
-                                  <span className="font-mono">
-                                    ·{" "}
-                                    {formatFareCompact(
-                                      trip.bestItinerary.fareAmount,
-                                      trip.bestItinerary.fareCurrency,
-                                      lang,
+                                {city.matchingZoneStability === "all"
+                                  ? t(
+                                      "destinationMap.recommendations.stableBadge",
+                                    )
+                                  : t(
+                                      "destinationMap.recommendations.partialBadge",
                                     )}
-                                  </span>
-                                )}
+                              </span>
+                              <span className="font-mono opacity-80">
+                                ({formatSep(city.minSeparationDeg, lang)}–
+                                {formatSep(city.maxSeparationDeg, lang)})
+                              </span>
                             </span>
                           )}
+
+                          {mode === "birthday" &&
+                            data.nominalCalculationUtc && (
+                              <span className="inline-flex items-center gap-1">
+                                <Calendar
+                                  className="size-3 text-[#8fb6ff]"
+                                  aria-hidden="true"
+                                />
+                                <span>
+                                  {formatLocalDateTime(
+                                    data.nominalCalculationUtc,
+                                    city.timezone,
+                                    lang,
+                                  )}
+                                </span>
+                              </span>
+                            )}
                         </div>
                       </button>
                     </li>

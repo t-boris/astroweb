@@ -1373,7 +1373,7 @@
       "compatibility": "Enter your partner's birth details for a two-chart relationship forecast covering the next three months. Pay directly, and stars apply automatically.",
       "astrologer": "Daily Horoscope subscription: personal astrologer letters on your schedule delivered in the app, by email, and via push. Each scheduled letter adds 1 star.",
       "premium": "Stars are the app's currency. They never expire, automatically lower the price of horoscopes and forecasts, and unlock full interpretations with PDF.",
-      "places": "Explore where around the world your natal chart or annual solar return aligns key planets with local chart angles. Compare Relocation and Birthday modes, inspect any city, and optionally check one-way birthday travel.",
+      "places": "Explore where around the world your natal chart or annual solar return aligns key planets with local chart angles. Compare Relocation and Birthday modes and inspect any city, including the local time of your solar return there.",
       "calendar": "Your private calendar for this profile: the events you mark, each with a reflection question, and the transits of the planets to your natal chart in plain words. Open any transit to see what it means and what to pay attention to."
     },
     "journal": {
@@ -1397,8 +1397,7 @@
       "modes": "Relocation keeps your exact birth moment and moves only the geographic location to compare places to live. Birthday mode calculates your annual solar return for the chosen year so you can compare where to meet your birthday.",
       "goals": "Each goal maps one planet to one local chart angle: Public Role uses Sun at the Midheaven, Partnership uses Venus at the Descendant, and Home & Family uses Moon at the Imum Coeli. Switching goals redraws the matching zones immediately.",
       "bands": "The exact line marks 0° separation between the goal's planet and angle. The inner band highlights locations within 1° of exact alignment, while the outer band extends from 1° to 3°; cities beyond 3° are outside the matching zones.",
-      "birthTimeUncertainty": "Local chart angles shift as the Earth turns, so a small change in birth time moves the matching bands. Setting a birth-time window distinguishes places that stay inside the zone across the entire interval from partial matches.",
-      "birthdayTrips": "Checks live one-way outbound schedules and available fares for astrologically matching cities in Birthday mode. A trip qualifies only when the one-way fare fits your budget and scheduled arrival is strictly before your nominal solar return."
+      "birthTimeUncertainty": "Local chart angles shift as the Earth turns, so a small change in birth time moves the matching bands. Setting a birth-time window distinguishes places that stay inside the zone across the entire interval from partial matches."
     }
   },
   "a11y": {
@@ -1673,19 +1672,6 @@
       "windowEndLabel": "Possible window end",
       "destinationTimezoneLabel": "Destination time zone",
       "solarReturnShort": "Local solar return",
-      "tripStatusHeading": "Birthday one-way trip status",
-      "tripNotInBatch": "This city was not included in the latest flight check batch. Run \"Check one-way trips\" while this city is selected to verify it.",
-      "tripDepartureLabel": "Outbound departure",
-      "tripArrivalLabel": "Arrival (destination local)",
-      "tripCarrierLabel": "Carrier",
-      "tripStopsLabel": "Stops",
-      "tripDirect": "Direct",
-      "tripStopsCount": "{{count}} stop(s)",
-      "tripConfirmedExactNote": "Confirmed: scheduled arrival is strictly before your nominal solar return and the available one-way fare is within your budget.",
-      "tripConfirmedUncertainNote": "Confirmed across interval: scheduled arrival is strictly before the earliest possible start of your solar return window and within your one-way budget.",
-      "tripConditionalNote": "Conditional on birth time: arrives strictly before your nominal solar return, but at or after the earliest possible start of your solar return window.",
-      "tripUnverifiedIntro": "Live one-way flight verification is incomplete for this destination. Missing data:",
-      "tripAstrologyUnchangedNote": "The astrological alignment shown above remains unaffected and visible.",
       "comparisonHeading": "Comparison with current city",
       "comparisonCaption": "Comparison of angular alignment between the selected city and your current city",
       "comparisonMetricCol": "Metric",
@@ -1699,59 +1685,6 @@
     "currentCityBar": {
       "label": "Current city",
       "inspectButton": "Inspect current city"
-    },
-    "trip": {
-      "heading": "Birthday one-way travel filter",
-      "scopeNote": "Checks one-way outbound flights only (return leg excluded). Arrival must be strictly before your nominal solar return.",
-      "originLabel": "Departure city",
-      "noAirportShort": "no airport code",
-      "departureFromLabel": "Depart from",
-      "departureToLabel": "Depart by",
-      "budgetLabel": "Max one-way budget",
-      "currencyLabel": "Currency",
-      "checkButton": "Check one-way trips",
-      "checking": "Checking…",
-      "oneWayBadge": "one-way",
-      "filterToggle": "Filter recommendations to qualifying trips only",
-      "providerNotConfiguredNote": "Live flight schedule and fare lookup is not configured on the server right now, so destinations are marked Unverified (missing live schedule & fare provider). Astrological matches remain fully available.",
-      "status": {
-        "confirmed": "Confirmed",
-        "conditional": "Conditional",
-        "unverified": "Unverified",
-        "ineligible": "Not qualifying"
-      },
-      "summary": {
-        "confirmed": "Confirmed: {{count}}",
-        "conditional": "Conditional: {{count}}",
-        "unverified": "Unverified: {{count}}",
-        "ineligible": "Not qualifying: {{count}}"
-      },
-      "missingData": {
-        "provider": "Live schedule & fare provider is not configured or unavailable",
-        "origin_airport": "Origin airport code (IATA) is missing for the selected departure city",
-        "destination_airport": "Destination airport code (IATA) is missing for this city",
-        "schedule": "Scheduled departure or arrival time was missing from the itinerary",
-        "fare": "Available one-way fare was missing or unbookable on the itinerary"
-      },
-      "reasons": {
-        "qualifying_confirmed": "Confirmed qualifying one-way itinerary found.",
-        "qualifying_conditional": "Conditional qualifying one-way itinerary found.",
-        "missing_provider": "Live flight schedule & fare provider is unavailable.",
-        "missing_origin_airport": "The selected departure city does not have an IATA airport code.",
-        "missing_destination_airport": "This destination city does not have an IATA airport code.",
-        "incomplete_itinerary_data": "Returned itineraries lacked complete schedule or available one-way fare data.",
-        "no_itineraries_found": "No available one-way flights were found for the chosen departure dates.",
-        "outside_departure_range": "Available flights departed outside the selected departure date range.",
-        "arrives_at_or_after_return": "Available flights arrive at or after your nominal solar return time.",
-        "over_budget": "Available one-way flights arriving in time exceed your maximum one-way budget.",
-        "currency_mismatch": "Available fares were returned in a different currency than requested."
-      },
-      "errors": {
-        "invalidBudget": "Enter a positive maximum one-way budget.",
-        "invalidDateRange": "Departure \"from\" date must be on or before \"by\" date.",
-        "noCandidates": "No astrologically matching cities are available to check right now.",
-        "requestFailed": "Could not verify one-way flights right now. Please try again."
-      }
     },
     "regions": {
       "filterLabel": "Filter destinations by world region",
@@ -1770,11 +1703,9 @@
       "subtitle": "Ranked by birth-time stability, angular band (≤ 1° then 1°–3°), and closest separation. Cities beyond 3° are never listed here.",
       "stableBadge": "Stable across interval",
       "partialBadge": "Part of interval",
-      "emptyTripFilter": "No astrologically matching cities passed the one-way travel filter (or live flight verification is unverified). Turn off the trip filter to view all astrological matches.",
       "emptyStableOnly": "No cities remain within 3° across your entire birth-time interval for this goal. Turn off \"Only full-interval stable matches\" to see partial-interval matches.",
       "emptyRegion": "No catalog cities in this region fall inside the 3° matching zones for the selected goal and time.",
       "emptyGlobal": "No catalog cities fall inside the 3° matching zones for this exact alignment (the band may cross mostly oceans).",
-      "showAllAstroMatches": "Show all astrological matches",
       "includePartialMatches": "Include partial-interval matches",
       "showAllRegions": "Show all regions"
     },

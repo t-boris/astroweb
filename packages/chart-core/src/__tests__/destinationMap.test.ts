@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   buildGoalRecommendations,
@@ -7,7 +9,6 @@ import {
   computeLocalAngles,
   evaluateCatalogForGoal,
   evaluateLocationForGoal,
-  evaluateOneWayItineraries,
   formatLocalDateTime,
   getLocalAngleForGoal,
   getSnapshotPlanetLongitude,
@@ -25,11 +26,9 @@ import {
   signedAngularDelta,
   unprojectXY,
   wrapLongitude180,
-  type CandidateOneWayItinerary,
   type CatalogCityRef,
   type DestinationGoal,
   type SkySnapshot,
-  type TripEvaluationResult,
 } from "../destinationMap";
 
 // Exact Swiss Ephemeris (Moshier, mean obliquity) snapshots for the
@@ -720,7 +719,7 @@ describe("city evaluation, interval stability & goal recommendations (REQ-001, R
     expect(outerStable.nominalBandStability).toBe("all");
   });
 
-  it("filters out-of-zone cities, applies region/stableOnly/tripFilter, and ranks stable matches first", () => {
+  it("filters out-of-zone cities, applies region/stableOnly, and ranks stable matches first", () => {
     const samples = [-8, -4, 0, 4, 8].map((m) =>
       shiftSnapshotByMinutes(DEMO_BIRTH_SNAPSHOT, m),
     );
@@ -770,37 +769,6 @@ describe("city evaluation, interval stability & goal recommendations (REQ-001, R
       "stable-center-eu",
     ]);
 
-    // Trip filter prioritizes confirmed over conditional and drops ineligible/unverified
-    const makeTrip = (
-      status: TripEvaluationResult["status"],
-      qualifies: boolean,
-    ): TripEvaluationResult => ({
-      status,
-      qualifies,
-      bestItinerary: null,
-      missingData: status === "unverified" ? ["provider"] : [],
-      reason: qualifies
-        ? status === "confirmed"
-          ? "qualifying_confirmed"
-          : "qualifying_conditional"
-        : "no_itineraries_found",
-      checkedAtUtc: "2027-01-01T00:00:00Z",
-    });
-
-    const tripFiltered = buildGoalRecommendations(evaluated, {
-      tripFilterActive: true,
-      tripResultsByCityId: {
-        "stable-center-af": makeTrip("conditional", true),
-        "stable-center-eu": makeTrip("unverified", false),
-        "partial-outer-eu": makeTrip("confirmed", true),
-        "partial-outside-eu": makeTrip("ineligible", false),
-      },
-    });
-    expect(tripFiltered.map((c) => c.cityId)).toEqual([
-      "partial-outer-eu", // confirmed comes ahead of conditional
-      "stable-center-af",
-    ]);
-
     // region: "all" behaves identically to no region filter, and input array is never mutated
     const snapshotIds = evaluated.map((c) => c.cityId);
     const regionAll = buildGoalRecommendations(evaluated, { region: "all" });
@@ -809,421 +777,7 @@ describe("city evaluation, interval stability & goal recommendations (REQ-001, R
   });
 });
 
-describe("Birthday one-way trip verification rules (REQ-005, DEC-003, DEC-006, DEC-007, DEC-008)", () => {
-  const NOMINAL_RETURN = "2027-06-15T10:33:35.000Z";
-  const WINDOW_START = "2027-06-15T06:00:00.000Z";
-  const CHECKED_AT = "2027-05-01T12:00:00.000Z";
-
-  function makeItinerary(
-    overrides: Partial<CandidateOneWayItinerary> = {},
-  ): CandidateOneWayItinerary {
-    return {
-      id: "it-1",
-      originAirport: "JFK",
-      destinationAirport: "WAW",
-      departureDate: "2027-06-14",
-      departureLocal: "2027-06-14T14:00:00",
-      departureUtc: "2027-06-14T18:00:00.000Z",
-      arrivalLocal: "2027-06-15T07:00:00",
-      arrivalUtc: "2027-06-15T05:00:00.000Z",
-      fareAmount: 420,
-      fareCurrency: "USD",
-      available: true,
-      carrierCode: "LO",
-      stops: 0,
-      ...overrides,
-    };
-  }
-
-  it("marks a qualifying one-way itinerary confirmed when birth time is known (AC4, AC7)", () => {
-    const res = evaluateOneWayItineraries({
-      departureDateFrom: "2027-06-13",
-      departureDateTo: "2027-06-15",
-      maxBudget: 500,
-      currency: "USD",
-      nominalSolarReturnUtc: NOMINAL_RETURN,
-      isBirthTimeUncertain: false,
-      itineraries: [
-        makeItinerary({
-          arrivalUtc: "2027-06-15T10:33:34.000Z", // 1 second before nominal return
-          fareAmount: 500, // exact inclusive budget boundary
-        }),
-      ],
-      checkedAtUtc: CHECKED_AT,
-    });
-
-    expect(res.status).toBe("confirmed");
-    expect(res.qualifies).toBe(true);
-    expect(res.bestItinerary?.id).toBe("it-1");
-    expect(res.missingData).toEqual([]);
-    expect(res.reason).toBe("qualifying_confirmed");
-    expect(res.checkedAtUtc).toBe(CHECKED_AT);
-  });
-
-  it("classifies uncertain-birth-time arrivals strictly before window start as confirmed (AC8, DEC-007)", () => {
-    const res = evaluateOneWayItineraries({
-      departureDateFrom: "2027-06-13",
-      departureDateTo: "2027-06-15",
-      maxBudget: 500,
-      currency: "USD",
-      nominalSolarReturnUtc: NOMINAL_RETURN,
-      isBirthTimeUncertain: true,
-      solarReturnWindowStartUtc: WINDOW_START,
-      itineraries: [
-        makeItinerary({ arrivalUtc: "2027-06-15T05:59:59.000Z" }),
-      ],
-      checkedAtUtc: CHECKED_AT,
-    });
-
-    expect(res.status).toBe("confirmed");
-    expect(res.qualifies).toBe(true);
-    expect(res.reason).toBe("qualifying_confirmed");
-  });
-
-  it("classifies uncertain-birth-time arrival EXACTLY AT window start as conditional (AC9, DEC-007)", () => {
-    const res = evaluateOneWayItineraries({
-      departureDateFrom: "2027-06-13",
-      departureDateTo: "2027-06-15",
-      maxBudget: 500,
-      currency: "USD",
-      nominalSolarReturnUtc: NOMINAL_RETURN,
-      isBirthTimeUncertain: true,
-      solarReturnWindowStartUtc: WINDOW_START,
-      itineraries: [makeItinerary({ arrivalUtc: WINDOW_START })],
-      checkedAtUtc: CHECKED_AT,
-    });
-
-    expect(res.status).toBe("conditional");
-    expect(res.qualifies).toBe(true);
-    expect(res.reason).toBe("qualifying_conditional");
-  });
-
-  it("classifies uncertain-birth-time arrival inside window before nominal return as conditional (AC9, DEC-007)", () => {
-    const res = evaluateOneWayItineraries({
-      departureDateFrom: "2027-06-13",
-      departureDateTo: "2027-06-15",
-      maxBudget: 500,
-      currency: "USD",
-      nominalSolarReturnUtc: NOMINAL_RETURN,
-      isBirthTimeUncertain: true,
-      solarReturnWindowStartUtc: WINDOW_START,
-      itineraries: [
-        makeItinerary({ arrivalUtc: "2027-06-15T09:15:00.000Z" }),
-      ],
-      checkedAtUtc: CHECKED_AT,
-    });
-
-    expect(res.status).toBe("conditional");
-    expect(res.qualifies).toBe(true);
-    expect(res.reason).toBe("qualifying_conditional");
-  });
-
-  it("rejects itineraries arriving EXACTLY AT or AFTER the nominal solar return (AC6, DEC-007)", () => {
-    const atReturn = evaluateOneWayItineraries({
-      departureDateFrom: "2027-06-13",
-      departureDateTo: "2027-06-15",
-      maxBudget: 500,
-      currency: "USD",
-      nominalSolarReturnUtc: NOMINAL_RETURN,
-      isBirthTimeUncertain: false,
-      itineraries: [makeItinerary({ arrivalUtc: NOMINAL_RETURN })],
-      checkedAtUtc: CHECKED_AT,
-    });
-    expect(atReturn.status).toBe("ineligible");
-    expect(atReturn.qualifies).toBe(false);
-    expect(atReturn.reason).toBe("arrives_at_or_after_return");
-
-    const afterReturn = evaluateOneWayItineraries({
-      departureDateFrom: "2027-06-13",
-      departureDateTo: "2027-06-15",
-      maxBudget: 500,
-      currency: "USD",
-      nominalSolarReturnUtc: NOMINAL_RETURN,
-      isBirthTimeUncertain: true,
-      solarReturnWindowStartUtc: WINDOW_START,
-      itineraries: [
-        makeItinerary({ arrivalUtc: "2027-06-15T10:33:36.000Z" }),
-      ],
-      checkedAtUtc: CHECKED_AT,
-    });
-    expect(afterReturn.status).toBe("ineligible");
-    expect(afterReturn.qualifies).toBe(false);
-    expect(afterReturn.reason).toBe("arrives_at_or_after_return");
-  });
-
-  it("rejects over-budget, wrong-currency, and out-of-date-range itineraries", () => {
-    const overBudget = evaluateOneWayItineraries({
-      departureDateFrom: "2027-06-13",
-      departureDateTo: "2027-06-15",
-      maxBudget: 400,
-      currency: "USD",
-      nominalSolarReturnUtc: NOMINAL_RETURN,
-      isBirthTimeUncertain: false,
-      itineraries: [makeItinerary({ fareAmount: 400.01 })],
-      checkedAtUtc: CHECKED_AT,
-    });
-    expect(overBudget.status).toBe("ineligible");
-    expect(overBudget.qualifies).toBe(false);
-    expect(overBudget.reason).toBe("over_budget");
-
-    const outsideDates = evaluateOneWayItineraries({
-      departureDateFrom: "2027-06-13",
-      departureDateTo: "2027-06-14",
-      maxBudget: 500,
-      currency: "USD",
-      nominalSolarReturnUtc: NOMINAL_RETURN,
-      isBirthTimeUncertain: false,
-      itineraries: [
-        makeItinerary({
-          departureDate: "2027-06-12",
-          departureLocal: "2027-06-12T10:00:00",
-        }),
-      ],
-      checkedAtUtc: CHECKED_AT,
-    });
-    expect(outsideDates.status).toBe("ineligible");
-    expect(outsideDates.qualifies).toBe(false);
-    expect(outsideDates.reason).toBe("outside_departure_range");
-
-    const wrongCurrency = evaluateOneWayItineraries({
-      departureDateFrom: "2027-06-13",
-      departureDateTo: "2027-06-15",
-      maxBudget: 500,
-      currency: "EUR",
-      nominalSolarReturnUtc: NOMINAL_RETURN,
-      isBirthTimeUncertain: false,
-      itineraries: [makeItinerary({ fareCurrency: "USD", fareAmount: 200 })],
-      checkedAtUtc: CHECKED_AT,
-    });
-    expect(wrongCurrency.status).toBe("ineligible");
-    expect(wrongCurrency.reason).toBe("currency_mismatch");
-  });
-
-  it("accepts a qualifying one-way itinerary even if a return leg would push total cost over budget (AC10, DEC-006)", () => {
-    const res = evaluateOneWayItineraries({
-      departureDateFrom: "2027-06-13",
-      departureDateTo: "2027-06-15",
-      maxBudget: 500,
-      currency: "USD",
-      nominalSolarReturnUtc: NOMINAL_RETURN,
-      isBirthTimeUncertain: false,
-      itineraries: [
-        makeItinerary({
-          fareAmount: 450,
-          returnLegFareAmount: 600, // 450 + 600 = 1050 > 500, ignored!
-        }),
-      ],
-      checkedAtUtc: CHECKED_AT,
-    });
-
-    expect(res.status).toBe("confirmed");
-    expect(res.qualifies).toBe(true);
-    expect(res.bestItinerary?.fareAmount).toBe(450);
-  });
-
-  it("prefers a confirmed itinerary over a cheaper conditional itinerary, then lowest fare, then earliest arrival", () => {
-    const cheapConditional = makeItinerary({
-      id: "cheap-cond",
-      fareAmount: 200,
-      arrivalUtc: "2027-06-15T08:00:00.000Z", // inside window -> conditional
-    });
-    const pricierConfirmed = makeItinerary({
-      id: "confirmed-late",
-      fareAmount: 450,
-      arrivalUtc: "2027-06-15T05:30:00.000Z", // before window start -> confirmed
-    });
-    const samePriceEarlierConfirmed = makeItinerary({
-      id: "confirmed-early",
-      fareAmount: 450,
-      arrivalUtc: "2027-06-15T04:00:00.000Z", // same price, earlier arrival
-    });
-
-    const res = evaluateOneWayItineraries({
-      departureDateFrom: "2027-06-13",
-      departureDateTo: "2027-06-15",
-      maxBudget: 500,
-      currency: "USD",
-      nominalSolarReturnUtc: NOMINAL_RETURN,
-      isBirthTimeUncertain: true,
-      solarReturnWindowStartUtc: WINDOW_START,
-      itineraries: [
-        cheapConditional,
-        pricierConfirmed,
-        samePriceEarlierConfirmed,
-      ],
-      checkedAtUtc: CHECKED_AT,
-    });
-
-    expect(res.status).toBe("confirmed");
-    expect(res.bestItinerary?.id).toBe("confirmed-early");
-  });
-
-  it("reports unverified and identifies missing provider, airport, schedule, or fare data (AC5, AC12, DEC-003, DEC-008)", () => {
-    // Missing flight provider credentials (DEC-008)
-    const noProvider = evaluateOneWayItineraries({
-      departureDateFrom: "2027-06-13",
-      departureDateTo: "2027-06-15",
-      maxBudget: 500,
-      currency: "USD",
-      nominalSolarReturnUtc: NOMINAL_RETURN,
-      isBirthTimeUncertain: false,
-      itineraries: [],
-      providerMissingData: ["provider", "provider"],
-      checkedAtUtc: CHECKED_AT,
-    });
-    expect(noProvider.status).toBe("unverified");
-    expect(noProvider.qualifies).toBe(false);
-    expect(noProvider.missingData).toEqual(["provider"]);
-    expect(noProvider.reason).toBe("missing_provider");
-
-    // Missing origin/destination airports
-    const noAirport = evaluateOneWayItineraries({
-      departureDateFrom: "2027-06-13",
-      departureDateTo: "2027-06-15",
-      maxBudget: 500,
-      currency: "USD",
-      nominalSolarReturnUtc: NOMINAL_RETURN,
-      isBirthTimeUncertain: false,
-      itineraries: [],
-      providerMissingData: ["destination_airport"],
-      checkedAtUtc: CHECKED_AT,
-    });
-    expect(noAirport.status).toBe("unverified");
-    expect(noAirport.missingData).toEqual(["destination_airport"]);
-    expect(noAirport.reason).toBe("missing_destination_airport");
-
-    // Missing schedule on candidate itinerary
-    const noSchedule = evaluateOneWayItineraries({
-      departureDateFrom: "2027-06-13",
-      departureDateTo: "2027-06-15",
-      maxBudget: 500,
-      currency: "USD",
-      nominalSolarReturnUtc: NOMINAL_RETURN,
-      isBirthTimeUncertain: false,
-      itineraries: [
-        makeItinerary({ arrivalUtc: null, departureDate: null, departureLocal: null, departureUtc: null }),
-      ],
-      checkedAtUtc: CHECKED_AT,
-    });
-    expect(noSchedule.status).toBe("unverified");
-    expect(noSchedule.missingData).toEqual(["schedule"]);
-    expect(noSchedule.reason).toBe("incomplete_itinerary_data");
-
-    // Missing / unavailable fare on candidate itinerary
-    const noFare = evaluateOneWayItineraries({
-      departureDateFrom: "2027-06-13",
-      departureDateTo: "2027-06-15",
-      maxBudget: 500,
-      currency: "USD",
-      nominalSolarReturnUtc: NOMINAL_RETURN,
-      isBirthTimeUncertain: false,
-      itineraries: [
-        makeItinerary({ available: false, fareAmount: null }),
-      ],
-      checkedAtUtc: CHECKED_AT,
-    });
-    expect(noFare.status).toBe("unverified");
-    expect(noFare.missingData).toEqual(["fare"]);
-    expect(noFare.reason).toBe("incomplete_itinerary_data");
-
-    // Split evidence across two different itineraries MUST NOT combine (DEC-003 / AC5)
-    const splitEvidence = evaluateOneWayItineraries({
-      departureDateFrom: "2027-06-13",
-      departureDateTo: "2027-06-15",
-      maxBudget: 500,
-      currency: "USD",
-      nominalSolarReturnUtc: NOMINAL_RETURN,
-      isBirthTimeUncertain: false,
-      itineraries: [
-        makeItinerary({ id: "sched-only", fareAmount: null, available: false }),
-        makeItinerary({ id: "fare-only", arrivalUtc: null, fareAmount: 199, available: true }),
-      ],
-      checkedAtUtc: CHECKED_AT,
-    });
-    expect(splitEvidence.status).toBe("unverified");
-    expect(splitEvidence.qualifies).toBe(false);
-    expect(splitEvidence.missingData).toEqual(["schedule", "fare"]);
-
-    // Missing origin airport
-    const noOrigin = evaluateOneWayItineraries({
-      departureDateFrom: "2027-06-13",
-      departureDateTo: "2027-06-15",
-      maxBudget: 500,
-      currency: "USD",
-      nominalSolarReturnUtc: NOMINAL_RETURN,
-      isBirthTimeUncertain: false,
-      itineraries: [],
-      providerMissingData: ["origin_airport"],
-      checkedAtUtc: CHECKED_AT,
-    });
-    expect(noOrigin.status).toBe("unverified");
-    expect(noOrigin.reason).toBe("missing_origin_airport");
-  });
-
-  it("handles empty itineraries, inclusive date edges, departureLocal/Utc fallback, and mixed complete+incomplete candidates", () => {
-    const empty = evaluateOneWayItineraries({
-      departureDateFrom: "2027-06-13",
-      departureDateTo: "2027-06-15",
-      maxBudget: 500,
-      currency: "USD",
-      nominalSolarReturnUtc: NOMINAL_RETURN,
-      isBirthTimeUncertain: false,
-      itineraries: [],
-      checkedAtUtc: CHECKED_AT,
-    });
-    expect(empty.status).toBe("ineligible");
-    expect(empty.reason).toBe("no_itineraries_found");
-
-    // Derives departure date from departureLocal when departureDate is omitted, on inclusive edges
-    const edgeFrom = evaluateOneWayItineraries({
-      departureDateFrom: "2027-06-13",
-      departureDateTo: "2027-06-15",
-      maxBudget: 500,
-      currency: "USD",
-      nominalSolarReturnUtc: NOMINAL_RETURN,
-      isBirthTimeUncertain: false,
-      itineraries: [
-        makeItinerary({
-          departureDate: null,
-          departureLocal: "2027-06-13T00:05:00",
-        }),
-      ],
-      checkedAtUtc: CHECKED_AT,
-    });
-    expect(edgeFrom.status).toBe("confirmed");
-
-    // Derives departure date from departureUtc when both departureDate and departureLocal are omitted
-    const edgeTo = evaluateOneWayItineraries({
-      departureDateFrom: "2027-06-13",
-      departureDateTo: "2027-06-15",
-      maxBudget: 500,
-      currency: "USD",
-      nominalSolarReturnUtc: NOMINAL_RETURN,
-      isBirthTimeUncertain: true,
-      solarReturnWindowStartUtc: null, // uncertain without explicit window start -> conditional
-      itineraries: [
-        makeItinerary({
-          id: "incomplete-first",
-          fareAmount: null,
-          available: false,
-        }),
-        makeItinerary({
-          id: "valid-second",
-          departureDate: null,
-          departureLocal: null,
-          departureUtc: "2027-06-15T01:00:00.000Z",
-          arrivalUtc: "2027-06-15T05:00:00.000Z",
-        }),
-      ],
-      checkedAtUtc: CHECKED_AT,
-    });
-    expect(edgeTo.status).toBe("conditional");
-    expect(edgeTo.qualifies).toBe(true);
-    expect(edgeTo.bestItinerary?.id).toBe("valid-second");
-  });
-});
-
-describe("locale-aware local date/time formatting (REQ-002, REQ-005)", () => {
+describe("locale-aware local date/time formatting (REQ-002)", () => {
   it("formats UTC instants in the destination time zone for English and Russian", () => {
     const enWarsaw = formatLocalDateTime(
       "2027-06-15T10:33:35.000Z",
@@ -1260,5 +814,23 @@ describe("locale-aware local date/time formatting (REQ-002, REQ-005)", () => {
 
     // Invalid date string returns original string safely
     expect(formatLocalDateTime("not-a-date", "UTC", "en")).toBe("not-a-date");
+  });
+});
+
+describe("no ticket search in the shared engine (remove-ticket-search REQ-006)", () => {
+  it("exports no trip evaluation and keeps the destination-map sources free of trip types", async () => {
+    const core = await import("../index");
+    // Split camelCase names into words so that e.g. "layoutDegreeStrip" does not count as "trip".
+    const tripExports = Object.keys(core).filter((name) =>
+      name
+        .split(/(?=[A-Z])|_/)
+        .some((word) => /^(trips?|itinerar|fares?$|amadeus|flight|budget)/i.test(word)),
+    );
+    expect(tripExports).toEqual([]);
+
+    for (const file of ["destinationMap.ts", "destinationMapApi.ts"]) {
+      const source = readFileSync(join(__dirname, "..", file), "utf-8");
+      expect(source, file).not.toMatch(/\btrips?\b|itinerar|\bfares?\b|budget|amadeus|flight/i);
+    }
   });
 });

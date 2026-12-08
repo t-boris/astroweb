@@ -22,7 +22,6 @@ import {
   type DestinationGoal,
   type DestinationMode,
   type GoalZoneOverlay,
-  type TripEvaluationResult,
 } from "@astroweb/chart-core";
 import { toAppLanguage } from "@/lib/language";
 import { HelpBubble } from "@/components/HelpBubble";
@@ -46,8 +45,6 @@ export interface WorldZoneMapProps {
   matchingCities: readonly DestinationCityResult[];
   selectedCity: DestinationCityResult | null;
   currentCity: DestinationCityResult | null;
-  tripResultsByCityId?: Record<string, TripEvaluationResult>;
-  tripFilterActive?: boolean;
   onSelectCity: (cityId: string) => void;
   focusTarget?: MapFocusTarget | null;
 }
@@ -171,8 +168,6 @@ export function WorldZoneMap({
   matchingCities,
   selectedCity,
   currentCity,
-  tripResultsByCityId,
-  tripFilterActive = false,
   onSelectCity,
   focusTarget = null,
 }: WorldZoneMapProps) {
@@ -364,11 +359,6 @@ export function WorldZoneMap({
     }
     return null;
   }, [viewBox]);
-
-  const hasTripBadges =
-    mode === "birthday" &&
-    tripResultsByCityId !== undefined &&
-    Object.keys(tripResultsByCityId).length > 0;
 
   const mapAriaLabel = t("destinationMap.map.ariaLabel", {
     goal: t(`destinationMap.goals.${goal}.title`),
@@ -742,10 +732,6 @@ export function WorldZoneMap({
               const isInner = city.band === "inner";
               const radius = (isInner ? 3.2 : 2.5) * invScale;
               const hitRadius = Math.max(6 * invScale, radius + 3 * invScale);
-              const trip =
-                mode === "birthday"
-                  ? tripResultsByCityId?.[city.cityId]
-                  : undefined;
               const labelName = lang === "ru" ? city.nameRu : city.nameEn;
               const labelCountry =
                 lang === "ru" ? city.countryRu : city.countryEn;
@@ -766,31 +752,6 @@ export function WorldZoneMap({
                   {/* Invisible hit area for easier clicking */}
                   <circle cx={pt.x} cy={pt.y} r={hitRadius} fill="transparent" />
 
-                  {/* Optional Birthday trip qualification status ring */}
-                  {trip?.status === "confirmed" && (
-                    <circle
-                      cx={pt.x}
-                      cy={pt.y}
-                      r={radius + 2.1 * invScale}
-                      fill="none"
-                      stroke="#34d399"
-                      strokeWidth={1.5}
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  )}
-                  {trip?.status === "conditional" && (
-                    <circle
-                      cx={pt.x}
-                      cy={pt.y}
-                      r={radius + 2.1 * invScale}
-                      fill="none"
-                      stroke="#fbbf24"
-                      strokeWidth={1.5}
-                      strokeDasharray="2.5 2"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  )}
-
                   {/* City marker dot */}
                   <circle
                     cx={pt.x}
@@ -803,9 +764,7 @@ export function WorldZoneMap({
                           ? palette.dotInner
                           : palette.dotOuter
                     }
-                    fillOpacity={
-                      tripFilterActive && trip && !trip.qualifies ? 0.35 : 0.96
-                    }
+                    fillOpacity={0.96}
                     stroke="#070c1b"
                     strokeWidth={1.1}
                     vectorEffect="non-scaling-stroke"
@@ -1044,25 +1003,6 @@ export function WorldZoneMap({
               />
               <span>{t("destinationMap.map.currentCityMarker")}</span>
             </span>
-          )}
-
-          {hasTripBadges && (
-            <>
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  aria-hidden="true"
-                  className="inline-block size-2.5 rounded-full border-2 border-emerald-400"
-                />
-                <span>{t("destinationMap.trip.status.confirmed")}</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  aria-hidden="true"
-                  className="inline-block size-2.5 rounded-full border-2 border-dashed border-amber-400"
-                />
-                <span>{t("destinationMap.trip.status.conditional")}</span>
-              </span>
-            </>
           )}
         </div>
 

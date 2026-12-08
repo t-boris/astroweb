@@ -1,7 +1,6 @@
 /**
- * Pure shared astronomy, stability, map zone overlay, and birthday trip
- * evaluation engine for the Global Destination Map feature (Relocation &
- * Solar Return / Birthday modes).
+ * Pure shared astronomy, stability, and map zone overlay engine for the
+ * Global Destination Map feature (Relocation & Solar Return / Birthday modes).
  *
  * No React, no Node-only APIs, no runtime dependencies — shared cleanly by
  * both the web client and Firebase Cloud Functions.
@@ -1243,8 +1242,6 @@ export function evaluateCatalogForGoal(
 export interface BuildRecommendationsOptions {
   region?: string;
   stableOnly?: boolean;
-  tripResultsByCityId?: Record<string, TripEvaluationResult>;
-  tripFilterActive?: boolean;
 }
 
 const STABILITY_ORDER: Record<IntervalStability, number> = {
@@ -1259,16 +1256,9 @@ const BAND_ORDER: Record<AngularBand, number> = {
   outside: 2,
 };
 
-const TRIP_STATUS_ORDER: Record<TripMatchStatus, number> = {
-  confirmed: 0,
-  conditional: 1,
-  unverified: 2,
-  ineligible: 3,
-};
-
 /**
  * Build filtered and ranked goal-based recommendations (REQ-001 AC7,
- * REQ-003 AC5, REQ-005, DEC-005, DEC-010).
+ * REQ-003 AC5, DEC-005, DEC-010).
  *
  * Always excludes cities outside the matching zones across the entire interval
  * (`matchingZoneStability === "none"`).
@@ -1277,27 +1267,16 @@ export function buildGoalRecommendations(
   results: readonly DestinationCityResult[],
   options: BuildRecommendationsOptions = {},
 ): DestinationCityResult[] {
-  const { region, stableOnly, tripResultsByCityId, tripFilterActive } = options;
+  const { region, stableOnly } = options;
 
   const filtered = results.filter((city) => {
     if (city.matchingZoneStability === "none") return false;
     if (region && region !== "all" && city.region !== region) return false;
     if (stableOnly && city.matchingZoneStability !== "all") return false;
-    if (tripFilterActive) {
-      const trip = tripResultsByCityId?.[city.cityId];
-      if (!trip || !trip.qualifies) return false;
-    }
     return true;
   });
 
   return filtered.sort((a, b) => {
-    if (tripFilterActive && tripResultsByCityId) {
-      const statusA = tripResultsByCityId[a.cityId]?.status ?? "ineligible";
-      const statusB = tripResultsByCityId[b.cityId]?.status ?? "ineligible";
-      const tripDiff = TRIP_STATUS_ORDER[statusA] - TRIP_STATUS_ORDER[statusB];
-      if (tripDiff !== 0) return tripDiff;
-    }
-
     const matchStabDiff =
       STABILITY_ORDER[a.matchingZoneStability] -
       STABILITY_ORDER[b.matchingZoneStability];
@@ -1322,296 +1301,7 @@ export function buildGoalRecommendations(
 }
 
 // ---------------------------------------------------------------------------
-// 5. Birthday One-Way Trip Verification Rules (REQ-005, DEC-003/006/007/008)
-// ---------------------------------------------------------------------------
-
-export type TripCurrency = "USD" | "EUR" | "GBP";
-
-export type TripMissingData =
-  | "provider"
-  | "origin_airport"
-  | "destination_airport"
-  | "schedule"
-  | "fare";
-
-export type TripMatchStatus =
-  | "confirmed"
-  | "conditional"
-  | "ineligible"
-  | "unverified";
-
-export type TripEvaluationReason =
-  | "qualifying_confirmed"
-  | "qualifying_conditional"
-  | "missing_provider"
-  | "missing_origin_airport"
-  | "missing_destination_airport"
-  | "incomplete_itinerary_data"
-  | "no_itineraries_found"
-  | "outside_departure_range"
-  | "arrives_at_or_after_return"
-  | "over_budget"
-  | "currency_mismatch";
-
-export interface CandidateOneWayItinerary {
-  id: string;
-  originAirport?: string | null;
-  destinationAirport?: string | null;
-  departureDate?: string | null; // YYYY-MM-DD local date
-  departureLocal?: string | null; // Local ISO date-time string
-  departureUtc?: string | null; // ISO 8601 UTC
-  arrivalLocal?: string | null; // Local ISO date-time string at destination
-  arrivalUtc?: string | null; // ISO 8601 UTC
-  fareAmount?: number | null;
-  fareCurrency?: string | null;
-  available?: boolean;
-  carrierCode?: string | null;
-  stops?: number | null;
-  /**
-   * Optional return-leg fare metadata. Per DEC-006 / REQ-005 AC10, return legs
-   * are never included in the one-way budget check.
-   */
-  returnLegFareAmount?: number | null;
-}
-
-export interface TripEvaluationInput {
-  departureDateFrom: string; // YYYY-MM-DD inclusive
-  departureDateTo: string; // YYYY-MM-DD inclusive
-  maxBudget: number;
-  currency: TripCurrency;
-  nominalSolarReturnUtc: string; // ISO 8601 UTC
-  isBirthTimeUncertain: boolean;
-  solarReturnWindowStartUtc?: string | null; // ISO 8601 UTC
-  itineraries: readonly CandidateOneWayItinerary[];
-  providerMissingData?: readonly TripMissingData[];
-  checkedAtUtc?: string;
-}
-
-export interface TripEvaluationResult {
-  status: TripMatchStatus;
-  qualifies: boolean;
-  bestItinerary: CandidateOneWayItinerary | null;
-  missingData: TripMissingData[];
-  reason: TripEvaluationReason;
-  checkedAtUtc: string;
-}
-
-const ISO_DATE_PREFIX_RE = /^\d{4}-\d{2}-\d{2}/;
-
-function extractDepartureDate(itinerary: CandidateOneWayItinerary): string | null {
-  for (const candidate of [
-    itinerary.departureDate,
-    itinerary.departureLocal,
-    itinerary.departureUtc,
-  ]) {
-    if (typeof candidate === "string" && ISO_DATE_PREFIX_RE.test(candidate)) {
-      return candidate.slice(0, 10);
-    }
-  }
-  return null;
-}
-
-function parseUtcMs(value: string | null | undefined): number | null {
-  if (typeof value !== "string" || value.trim().length === 0) return null;
-  const ms = Date.parse(value);
-  return Number.isFinite(ms) ? ms : null;
-}
-
-/**
- * Evaluate candidate one-way itineraries for a Birthday destination against
- * REQ-005, DEC-003, DEC-006, DEC-007, and DEC-008:
- * - Schedule and available one-way fare must belong to the same itinerary.
- * - Departure date must fall within `[departureDateFrom, departureDateTo]`.
- * - One-way fare must match `currency` and be `<= maxBudget` (return legs ignored).
- * - Scheduled arrival must be STRICTLY before `nominalSolarReturnUtc`.
- * - Confirmed vs conditional classification follows DEC-007.
- * - Missing provider/airport/schedule/fare data yields `"unverified"`.
- */
-export function evaluateOneWayItineraries(
-  input: TripEvaluationInput,
-): TripEvaluationResult {
-  const checkedAtUtc = input.checkedAtUtc ?? new Date().toISOString();
-
-  const providerMissing = Array.from(new Set(input.providerMissingData ?? []));
-  if (providerMissing.length > 0) {
-    let reason: TripEvaluationReason = "incomplete_itinerary_data";
-    if (providerMissing.includes("provider")) {
-      reason = "missing_provider";
-    } else if (providerMissing.includes("origin_airport")) {
-      reason = "missing_origin_airport";
-    } else if (providerMissing.includes("destination_airport")) {
-      reason = "missing_destination_airport";
-    }
-    return {
-      status: "unverified",
-      qualifies: false,
-      bestItinerary: null,
-      missingData: providerMissing,
-      reason,
-      checkedAtUtc,
-    };
-  }
-
-  const nominalReturnMs = parseUtcMs(input.nominalSolarReturnUtc);
-  if (nominalReturnMs === null) {
-    return {
-      status: "unverified",
-      qualifies: false,
-      bestItinerary: null,
-      missingData: ["schedule"],
-      reason: "incomplete_itinerary_data",
-      checkedAtUtc,
-    };
-  }
-
-  const windowStartMs = parseUtcMs(input.solarReturnWindowStartUtc);
-
-  let missingSchedule = false;
-  let missingFare = false;
-  let sawOutsideRange = false;
-  let sawTooLate = false;
-  let sawOverBudget = false;
-  let sawCurrencyMismatch = false;
-
-  interface QualifyingCandidate {
-    itinerary: CandidateOneWayItinerary;
-    status: "confirmed" | "conditional";
-    fareAmount: number;
-    arrivalMs: number;
-  }
-
-  const qualifying: QualifyingCandidate[] = [];
-
-  for (const itinerary of input.itineraries) {
-    const depDate = extractDepartureDate(itinerary);
-    const arrivalMs = parseUtcMs(itinerary.arrivalUtc);
-    const hasSchedule = depDate !== null && arrivalMs !== null;
-
-    const hasAvailableFare =
-      itinerary.available === true &&
-      typeof itinerary.fareAmount === "number" &&
-      Number.isFinite(itinerary.fareAmount) &&
-      itinerary.fareAmount >= 0 &&
-      typeof itinerary.fareCurrency === "string" &&
-      itinerary.fareCurrency.trim().length > 0;
-
-    if (!hasSchedule || !hasAvailableFare) {
-      if (!hasSchedule) missingSchedule = true;
-      if (!hasAvailableFare) missingFare = true;
-      continue;
-    }
-
-    if (
-      depDate < input.departureDateFrom ||
-      depDate > input.departureDateTo
-    ) {
-      sawOutsideRange = true;
-      continue;
-    }
-
-    // REQ-005 AC6 / DEC-007: arrival at or after nominal solar return does NOT qualify.
-    if (arrivalMs >= nominalReturnMs) {
-      sawTooLate = true;
-      continue;
-    }
-
-    if (
-      itinerary.fareCurrency!.trim().toUpperCase() !==
-      input.currency.toUpperCase()
-    ) {
-      sawCurrencyMismatch = true;
-      continue;
-    }
-
-    // DEC-006 / REQ-005 AC10: one-way fare only, inclusive <= maxBudget.
-    const fareAmount = itinerary.fareAmount!;
-    if (fareAmount > input.maxBudget) {
-      sawOverBudget = true;
-      continue;
-    }
-
-    // REQ-005 AC7-AC9 / DEC-007: confirmed vs conditional classification.
-    let status: "confirmed" | "conditional";
-    if (!input.isBirthTimeUncertain) {
-      status = "confirmed";
-    } else if (windowStartMs !== null && arrivalMs < windowStartMs) {
-      status = "confirmed";
-    } else {
-      status = "conditional";
-    }
-
-    qualifying.push({
-      itinerary,
-      status,
-      fareAmount,
-      arrivalMs,
-    });
-  }
-
-  if (qualifying.length > 0) {
-    qualifying.sort((a, b) => {
-      if (a.status !== b.status) {
-        return a.status === "confirmed" ? -1 : 1;
-      }
-      if (a.fareAmount !== b.fareAmount) {
-        return a.fareAmount - b.fareAmount;
-      }
-      return a.arrivalMs - b.arrivalMs;
-    });
-
-    const best = qualifying[0];
-    return {
-      status: best.status,
-      qualifies: true,
-      bestItinerary: best.itinerary,
-      missingData: [],
-      reason:
-        best.status === "confirmed"
-          ? "qualifying_confirmed"
-          : "qualifying_conditional",
-      checkedAtUtc,
-    };
-  }
-
-  if (missingSchedule || missingFare) {
-    const missingData: TripMissingData[] = [];
-    if (missingSchedule) missingData.push("schedule");
-    if (missingFare) missingData.push("fare");
-    return {
-      status: "unverified",
-      qualifies: false,
-      bestItinerary: null,
-      missingData,
-      reason: "incomplete_itinerary_data",
-      checkedAtUtc,
-    };
-  }
-
-  let reason: TripEvaluationReason = "no_itineraries_found";
-  if (input.itineraries.length > 0) {
-    if (sawOverBudget) {
-      reason = "over_budget";
-    } else if (sawCurrencyMismatch) {
-      reason = "currency_mismatch";
-    } else if (sawTooLate) {
-      reason = "arrives_at_or_after_return";
-    } else if (sawOutsideRange) {
-      reason = "outside_departure_range";
-    }
-  }
-
-  return {
-    status: "ineligible",
-    qualifies: false,
-    bestItinerary: null,
-    missingData: [],
-    reason,
-    checkedAtUtc,
-  };
-}
-
-// ---------------------------------------------------------------------------
-// 6. Locale-Aware Local Date/Time Formatting
+// 5. Locale-Aware Local Date/Time Formatting
 // ---------------------------------------------------------------------------
 
 /**

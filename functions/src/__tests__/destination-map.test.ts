@@ -1,3 +1,5 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { constants } from "sweph";
 import { createFakeFirestore, type FakeFirestore } from "./helpers/fakeFirestore";
@@ -20,13 +22,8 @@ import {
   findSolarReturnJd,
   jdToUtcIso,
 } from "../astro/destinationMap";
-import {
-  clearAmadeusTokenCache,
-  isAmadeusConfigured,
-  TripVerificationValidationError,
-  verifyBirthdayTrips,
-} from "../services/amadeusTrips";
-import { getDestinationMap, verifyDestinationTrips } from "../api/destinationMap";
+import * as destinationMapApi from "../api/destinationMap";
+import { getDestinationMap } from "../api/destinationMap";
 import type { Profile } from "../types";
 import {
   DESTINATION_GOALS,
@@ -35,7 +32,6 @@ import {
   normalizeLongitudeDeg,
   shortestAngularSeparation,
   signedAngularDelta,
-  type VerifyDestinationTripsRequest,
 } from "../vendor/chart-core";
 import { DateTime } from "luxon";
 
@@ -66,77 +62,8 @@ function makeProfile(overrides: Partial<Profile> = {}): Profile {
   };
 }
 
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
-
-function makeAmadeusOffer(overrides: {
-  id?: string;
-  departureIata?: string;
-  departureAt?: string | null;
-  arrivalIata?: string;
-  arrivalAt?: string | null;
-  carrierCode?: string;
-  extraSegments?: Array<{
-    departure: { iataCode: string; at: string };
-    arrival: { iataCode: string; at: string };
-    carrierCode: string;
-  }>;
-  grandTotal?: string | null;
-  total?: string | null;
-  currency?: string | null;
-  numberOfBookableSeats?: number | null;
-} = {}) {
-  const firstSegment = {
-    departure: {
-      iataCode: overrides.departureIata ?? "LHR",
-      ...(overrides.departureAt === null ? {} : { at: overrides.departureAt ?? "2027-06-14T08:00:00" }),
-    },
-    arrival: {
-      iataCode: overrides.arrivalIata ?? "WAW",
-      ...(overrides.arrivalAt === null ? {} : { at: overrides.arrivalAt ?? "2027-06-14T11:30:00" }),
-    },
-    carrierCode: overrides.carrierCode ?? "LO",
-  };
-
-  const segments = [firstSegment, ...(overrides.extraSegments ?? [])];
-
-  const price: Record<string, string> = {};
-  if (overrides.currency !== null) {
-    price.currency = overrides.currency ?? "EUR";
-  }
-  if (overrides.grandTotal !== null) {
-    price.grandTotal = overrides.grandTotal ?? "149.50";
-  }
-  if (overrides.total !== null) {
-    price.total = overrides.total ?? "149.50";
-  }
-
-  return {
-    type: "flight-offer",
-    id: overrides.id ?? "1",
-    ...(overrides.numberOfBookableSeats === undefined
-      ? { numberOfBookableSeats: 4 }
-      : overrides.numberOfBookableSeats === null
-        ? {}
-        : { numberOfBookableSeats: overrides.numberOfBookableSeats }),
-    itineraries: [{ segments }],
-    price,
-  };
-}
-
-const VALID_AMADEUS_ENV: NodeJS.ProcessEnv = {
-  AMADEUS_CLIENT_ID: "test-client-id",
-  AMADEUS_CLIENT_SECRET: "test-client-secret",
-  AMADEUS_BASE_URL: "https://test.api.amadeus.com",
-};
-
 beforeEach(() => {
   h.fake = createFakeFirestore();
-  clearAmadeusTokenCache();
 });
 
 // ---------------------------------------------------------------------------
@@ -523,471 +450,10 @@ describe("destinationMap astronomy engine (sweph)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 2. Amadeus One-Way Trip Adapter Tests
+// 2. Cloud Function Callable & Ownership Tests
 // ---------------------------------------------------------------------------
 
-describe("amadeusTrips one-way birthday trip verification", () => {
-  const baseRequest: VerifyDestinationTripsRequest = {
-    originCityId: "london-gb",
-    departureDateFrom: "2027-06-14",
-    departureDateTo: "2027-06-14",
-    maxBudget: 300,
-    currency: "EUR",
-    nominalSolarReturnUtc: "2027-06-15T10:30:00.000Z",
-    isBirthTimeUncertain: false,
-    solarReturnWindowStartUtc: null,
-    destinationCityIds: ["warsaw-pl"],
-  };
-
-  it("reports providerConfigured=false and unverified when credentials are unset", async () => {
-    expect(isAmadeusConfigured({ AMADEUS_CLIENT_ID: "unset", AMADEUS_CLIENT_SECRET: "abc" })).toBe(
-      false,
-    );
-    expect(isAmadeusConfigured({ AMADEUS_CLIENT_ID: "", AMADEUS_CLIENT_SECRET: "abc" })).toBe(
-      false,
-    );
-    expect(isAmadeusConfigured(VALID_AMADEUS_ENV)).toBe(true);
-
-    const fetchMock = vi.fn();
-    const res = await verifyBirthdayTrips(
-      {
-        ...baseRequest,
-        destinationCityIds: ["warsaw-pl", "andorra-la-vella-ad"],
-      },
-      {
-        fetchImpl: fetchMock as unknown as typeof fetch,
-        env: { AMADEUS_CLIENT_ID: "unset", AMADEUS_CLIENT_SECRET: "unset" },
-        nowIso: "2027-01-10T00:00:00.000Z",
-      },
-    );
-
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(res.provider).toBe("amadeus");
-    expect(res.providerConfigured).toBe(false);
-    expect(res.originIata).toBe("LON");
-    expect(res.resultsByCityId["warsaw-pl"].status).toBe("unverified");
-    expect(res.resultsByCityId["warsaw-pl"].reason).toBe("missing_provider");
-    expect(res.resultsByCityId["warsaw-pl"].missingData).toEqual(
-      expect.arrayContaining(["provider", "schedule", "fare"]),
-    );
-    expect(res.resultsByCityId["andorra-la-vella-ad"].status).toBe("unverified");
-    expect(res.resultsByCityId["andorra-la-vella-ad"].missingData).toEqual(
-      expect.arrayContaining(["provider", "destination_airport", "schedule", "fare"]),
-    );
-  });
-
-  it("marks cities without destination IATA (Andorra) and missing origin IATA as unverified", async () => {
-    const fetchMock = vi.fn();
-
-    // Missing origin airport
-    const missingOriginRes = await verifyBirthdayTrips(
-      {
-        ...baseRequest,
-        originCityId: "andorra-la-vella-ad",
-        originIata: null,
-        destinationCityIds: ["warsaw-pl"],
-      },
-      {
-        fetchImpl: fetchMock as unknown as typeof fetch,
-        env: VALID_AMADEUS_ENV,
-      },
-    );
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(missingOriginRes.originIata).toBeNull();
-    expect(missingOriginRes.resultsByCityId["warsaw-pl"].status).toBe("unverified");
-    expect(missingOriginRes.resultsByCityId["warsaw-pl"].reason).toBe("missing_origin_airport");
-    expect(missingOriginRes.resultsByCityId["warsaw-pl"].missingData).toContain("origin_airport");
-
-    // Missing destination airport & same-airport ineligible
-    const missingDestRes = await verifyBirthdayTrips(
-      {
-        ...baseRequest,
-        originIata: "LON",
-        destinationCityIds: ["andorra-la-vella-ad", "london-gb"],
-      },
-      {
-        fetchImpl: fetchMock as unknown as typeof fetch,
-        env: VALID_AMADEUS_ENV,
-      },
-    );
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(missingDestRes.resultsByCityId["andorra-la-vella-ad"].status).toBe("unverified");
-    expect(missingDestRes.resultsByCityId["andorra-la-vella-ad"].reason).toBe(
-      "missing_destination_airport",
-    );
-    expect(missingDestRes.resultsByCityId["andorra-la-vella-ad"].missingData).toContain(
-      "destination_airport",
-    );
-    expect(missingDestRes.resultsByCityId["london-gb"].status).toBe("ineligible");
-    expect(missingDestRes.resultsByCityId["london-gb"].reason).toBe("no_itineraries_found");
-  });
-
-  it("confirms valid one-way Amadeus offer arriving before solar return and caches OAuth token", async () => {
-    let oauthCalls = 0;
-    const fetchMock = vi.fn(async (input: Parameters<typeof fetch>[0]) => {
-      const url = String(input);
-      if (url.endsWith("/v1/security/oauth2/token")) {
-        oauthCalls += 1;
-        return jsonResponse({ access_token: "tok-123", expires_in: 1799 });
-      }
-      if (url.includes("/v2/shopping/flight-offers")) {
-        expect(url).toContain("originLocationCode=LON");
-        expect(url).toContain("destinationLocationCode=WAW");
-        expect(url).toContain("departureDate=2027-06-14");
-        expect(url).toContain("adults=1");
-        expect(url).toContain("currencyCode=EUR");
-        return jsonResponse({
-          data: [
-            makeAmadeusOffer({
-              id: "offer-1",
-              departureIata: "LHR",
-              departureAt: "2027-06-14T08:00:00",
-              arrivalIata: "WAW",
-              // 2027-06-14 11:30 Europe/Warsaw (CEST = UTC+2) -> 2027-06-14T09:30:00.000Z
-              arrivalAt: "2027-06-14T11:30:00",
-              carrierCode: "LO",
-              grandTotal: "189.00",
-              currency: "EUR",
-            }),
-          ],
-        });
-      }
-      throw new Error(`Unexpected URL: ${url}`);
-    });
-
-    const first = await verifyBirthdayTrips(baseRequest, {
-      fetchImpl: fetchMock as unknown as typeof fetch,
-      env: VALID_AMADEUS_ENV,
-      nowIso: "2027-06-01T00:00:00.000Z",
-    });
-
-    expect(first.providerConfigured).toBe(true);
-    const waw = first.resultsByCityId["warsaw-pl"];
-    expect(waw.status).toBe("confirmed");
-    expect(waw.qualifies).toBe(true);
-    expect(waw.reason).toBe("qualifying_confirmed");
-    expect(waw.bestItinerary).not.toBeNull();
-    expect(waw.bestItinerary!.arrivalUtc).toBe("2027-06-14T09:30:00.000Z");
-    expect(waw.bestItinerary!.fareAmount).toBe(189);
-    expect(waw.bestItinerary!.fareCurrency).toBe("EUR");
-    expect(waw.bestItinerary!.carrierCode).toBe("LO");
-    expect(waw.bestItinerary!.stops).toBe(0);
-
-    // Second call with same fetchImpl within token TTL reuses cached OAuth token
-    await verifyBirthdayTrips(baseRequest, {
-      fetchImpl: fetchMock as unknown as typeof fetch,
-      env: VALID_AMADEUS_ENV,
-      nowIso: "2027-06-01T00:05:00.000Z",
-    });
-    expect(oauthCalls).toBe(1);
-  });
-
-  it("distinguishes confirmed, conditional, and exact-boundary rejected arrivals under uncertain birth time (DEC-007)", async () => {
-    // Warsaw in June is CEST (UTC+2)
-    // solarReturnWindowStartUtc = 2027-06-15T09:30:00.000Z (11:30 local WAW)
-    // nominalSolarReturnUtc     = 2027-06-15T10:30:00.000Z (12:30 local WAW)
-    const uncertainReq: VerifyDestinationTripsRequest = {
-      ...baseRequest,
-      departureDateFrom: "2027-06-15",
-      departureDateTo: "2027-06-15",
-      isBirthTimeUncertain: true,
-      solarReturnWindowStartUtc: "2027-06-15T09:30:00.000Z",
-      nominalSolarReturnUtc: "2027-06-15T10:30:00.000Z",
-    };
-
-    const runWithArrivalLocal = async (arrivalAtLocal: string) => {
-      const fetchMock = vi.fn(async (input: Parameters<typeof fetch>[0]) => {
-        const url = String(input);
-        if (url.endsWith("/v1/security/oauth2/token")) {
-          return jsonResponse({ access_token: "tok-uncertain", expires_in: 1799 });
-        }
-        return jsonResponse({
-          data: [
-            makeAmadeusOffer({
-              departureAt: "2027-06-15T06:00:00",
-              arrivalAt: arrivalAtLocal,
-              grandTotal: "150.00",
-              currency: "EUR",
-            }),
-          ],
-        });
-      });
-
-      const res = await verifyBirthdayTrips(uncertainReq, {
-        fetchImpl: fetchMock as unknown as typeof fetch,
-        env: VALID_AMADEUS_ENV,
-      });
-      return res.resultsByCityId["warsaw-pl"];
-    };
-
-    // 11:00 CEST = 09:00 UTC < 09:30 UTC window start -> confirmed
-    const beforeWindow = await runWithArrivalLocal("2027-06-15T11:00:00");
-    expect(beforeWindow.status).toBe("confirmed");
-    expect(beforeWindow.qualifies).toBe(true);
-
-    // 11:45 CEST = 09:45 UTC inside [09:30, 10:30) -> conditional
-    const insideWindow = await runWithArrivalLocal("2027-06-15T11:45:00");
-    expect(insideWindow.status).toBe("conditional");
-    expect(insideWindow.qualifies).toBe(true);
-    expect(insideWindow.reason).toBe("qualifying_conditional");
-
-    // 12:30 CEST = 10:30 UTC === nominalSolarReturnUtc -> rejected (ineligible)
-    const atExactNominal = await runWithArrivalLocal("2027-06-15T12:30:00");
-    expect(atExactNominal.status).toBe("ineligible");
-    expect(atExactNominal.qualifies).toBe(false);
-    expect(atExactNominal.reason).toBe("arrives_at_or_after_return");
-  });
-
-  it("marks incomplete offers (missing arrival time or missing price) as unverified naming schedule/fare", async () => {
-    const runWithOffer = async (offer: ReturnType<typeof makeAmadeusOffer>) => {
-      const fetchMock = vi.fn(async (input: Parameters<typeof fetch>[0]) => {
-        const url = String(input);
-        if (url.endsWith("/v1/security/oauth2/token")) {
-          return jsonResponse({ access_token: "tok-inc", expires_in: 1799 });
-        }
-        return jsonResponse({ data: [offer] });
-      });
-      const res = await verifyBirthdayTrips(baseRequest, {
-        fetchImpl: fetchMock as unknown as typeof fetch,
-        env: VALID_AMADEUS_ENV,
-      });
-      return res.resultsByCityId["warsaw-pl"];
-    };
-
-    const missingArrival = await runWithOffer(makeAmadeusOffer({ arrivalAt: null }));
-    expect(missingArrival.status).toBe("unverified");
-    expect(missingArrival.missingData).toContain("schedule");
-
-    const missingPrice = await runWithOffer(
-      makeAmadeusOffer({ grandTotal: null, total: null }),
-    );
-    expect(missingPrice.status).toBe("unverified");
-    expect(missingPrice.missingData).toContain("fare");
-
-    const zeroSeats = await runWithOffer(makeAmadeusOffer({ numberOfBookableSeats: 0 }));
-    expect(zeroSeats.status).toBe("unverified");
-    expect(zeroSeats.missingData).toContain("fare");
-  });
-
-  it("marks over-budget offers as ineligible and provider 500 errors as unverified", async () => {
-    // Over budget
-    const overBudgetFetch = vi.fn(async (input: Parameters<typeof fetch>[0]) => {
-      const url = String(input);
-      if (url.endsWith("/v1/security/oauth2/token")) {
-        return jsonResponse({ access_token: "tok-ob", expires_in: 1799 });
-      }
-      return jsonResponse({
-        data: [makeAmadeusOffer({ grandTotal: "450.00", currency: "EUR" })],
-      });
-    });
-
-    const overBudgetRes = await verifyBirthdayTrips(baseRequest, {
-      fetchImpl: overBudgetFetch as unknown as typeof fetch,
-      env: VALID_AMADEUS_ENV,
-    });
-    expect(overBudgetRes.resultsByCityId["warsaw-pl"].status).toBe("ineligible");
-    expect(overBudgetRes.resultsByCityId["warsaw-pl"].reason).toBe("over_budget");
-
-    // Provider 500 error -> unverified (never falsely ineligible)
-    const serverErrorFetch = vi.fn(async (input: Parameters<typeof fetch>[0]) => {
-      const url = String(input);
-      if (url.endsWith("/v1/security/oauth2/token")) {
-        return jsonResponse({ access_token: "tok-err", expires_in: 1799 });
-      }
-      return jsonResponse({ errors: [{ status: 500, title: "Internal Error" }] }, 500);
-    });
-
-    const serverErrorRes = await verifyBirthdayTrips(baseRequest, {
-      fetchImpl: serverErrorFetch as unknown as typeof fetch,
-      env: VALID_AMADEUS_ENV,
-    });
-    expect(serverErrorRes.resultsByCityId["warsaw-pl"].status).toBe("unverified");
-    expect(serverErrorRes.resultsByCityId["warsaw-pl"].missingData).toEqual(
-      expect.arrayContaining(["schedule", "fare"]),
-    );
-
-    // Partial multi-date failure: day 1 fails (500), day 2 has confirmed offer -> still confirmed
-    const partialWithConfirmedFetch = vi.fn(async (input: Parameters<typeof fetch>[0]) => {
-      const url = String(input);
-      if (url.endsWith("/v1/security/oauth2/token")) {
-        return jsonResponse({ access_token: "tok-part", expires_in: 1799 });
-      }
-      if (url.includes("departureDate=2027-06-13")) {
-        return jsonResponse({ errors: [{ status: 500 }] }, 500);
-      }
-      return jsonResponse({
-        data: [
-          makeAmadeusOffer({
-            departureAt: "2027-06-14T08:00:00",
-            arrivalAt: "2027-06-14T11:30:00",
-            grandTotal: "120.00",
-            currency: "EUR",
-          }),
-        ],
-      });
-    });
-
-    const partialConfirmedRes = await verifyBirthdayTrips(
-      {
-        ...baseRequest,
-        departureDateFrom: "2027-06-13",
-        departureDateTo: "2027-06-14",
-      },
-      {
-        fetchImpl: partialWithConfirmedFetch as unknown as typeof fetch,
-        env: VALID_AMADEUS_ENV,
-      },
-    );
-    expect(partialConfirmedRes.resultsByCityId["warsaw-pl"].status).toBe("confirmed");
-
-    // Partial multi-date failure: day 1 fails (500), day 2 returns [] -> unverified (NOT falsely ineligible)
-    const partialWithEmptyFetch = vi.fn(async (input: Parameters<typeof fetch>[0]) => {
-      const url = String(input);
-      if (url.endsWith("/v1/security/oauth2/token")) {
-        return jsonResponse({ access_token: "tok-part2", expires_in: 1799 });
-      }
-      if (url.includes("departureDate=2027-06-13")) {
-        return jsonResponse({ errors: [{ status: 500 }] }, 500);
-      }
-      return jsonResponse({ data: [] });
-    });
-
-    const partialEmptyRes = await verifyBirthdayTrips(
-      {
-        ...baseRequest,
-        departureDateFrom: "2027-06-13",
-        departureDateTo: "2027-06-14",
-      },
-      {
-        fetchImpl: partialWithEmptyFetch as unknown as typeof fetch,
-        env: VALID_AMADEUS_ENV,
-      },
-    );
-    expect(partialEmptyRes.resultsByCityId["warsaw-pl"].status).toBe("unverified");
-    expect(partialEmptyRes.resultsByCityId["warsaw-pl"].missingData).toEqual(
-      expect.arrayContaining(["schedule", "fare"]),
-    );
-
-    // OAuth failure marks queried cities as unverified
-    const oauthFailFetch = vi.fn(async () => jsonResponse({ error: "invalid_client" }, 500));
-    const oauthFailRes = await verifyBirthdayTrips(baseRequest, {
-      fetchImpl: oauthFailFetch as unknown as typeof fetch,
-      env: VALID_AMADEUS_ENV,
-    });
-    expect(oauthFailRes.resultsByCityId["warsaw-pl"].status).toBe("unverified");
-    expect(oauthFailRes.resultsByCityId["warsaw-pl"].missingData).toEqual(
-      expect.arrayContaining(["schedule", "fare"]),
-    );
-  });
-
-  it("parses multi-segment connecting offers, falls back to price.total, and bounds fetch concurrency to 4", async () => {
-    let activeFetches = 0;
-    let peakFetches = 0;
-
-    const fetchMock = vi.fn(async (input: Parameters<typeof fetch>[0]) => {
-      const url = String(input);
-      if (url.endsWith("/v1/security/oauth2/token")) {
-        return jsonResponse({ access_token: "tok-conn", expires_in: 1799 });
-      }
-      activeFetches += 1;
-      peakFetches = Math.max(peakFetches, activeFetches);
-      await new Promise((resolve) => setTimeout(resolve, 15));
-      activeFetches -= 1;
-
-      return jsonResponse({
-        data: [
-          makeAmadeusOffer({
-            id: "conn-1",
-            departureIata: "LHR",
-            departureAt: "2027-06-14T06:00:00",
-            arrivalIata: "FRA",
-            arrivalAt: "2027-06-14T08:30:00",
-            carrierCode: "LH",
-            extraSegments: [
-              {
-                departure: { iataCode: "FRA", at: "2027-06-14T09:45:00" },
-                arrival: { iataCode: "WAW", at: "2027-06-14T11:30:00" },
-                carrierCode: "LH",
-              },
-            ],
-            grandTotal: null,
-            total: "215.50",
-            currency: "EUR",
-          }),
-        ],
-      });
-    });
-
-    const res = await verifyBirthdayTrips(
-      {
-        ...baseRequest,
-        departureDateFrom: "2027-06-13",
-        departureDateTo: "2027-06-14",
-        destinationCityIds: ["warsaw-pl", "paris-fr", "berlin-de", "prague-cz"],
-      },
-      {
-        fetchImpl: fetchMock as unknown as typeof fetch,
-        env: VALID_AMADEUS_ENV,
-      },
-    );
-
-    // 4 cities × 2 dates = 8 flight-offers requests; peak concurrency must stay <= 4
-    expect(peakFetches).toBeGreaterThan(1);
-    expect(peakFetches).toBeLessThanOrEqual(4);
-
-    const waw = res.resultsByCityId["warsaw-pl"];
-    expect(waw.status).toBe("confirmed");
-    expect(waw.bestItinerary!.stops).toBe(1);
-    expect(waw.bestItinerary!.fareAmount).toBe(215.5);
-    expect(waw.bestItinerary!.originAirport).toBe("LHR");
-    expect(waw.bestItinerary!.destinationAirport).toBe("WAW");
-    expect(waw.bestItinerary!.arrivalUtc).toBe("2027-06-14T09:30:00.000Z");
-  });
-
-  it("validates date range, budget, currency, originIata, and caps destinationCityIds to 25", async () => {
-    await expect(
-      verifyBirthdayTrips(
-        { ...baseRequest, departureDateFrom: "2027-06-16", departureDateTo: "2027-06-14" },
-        { env: { AMADEUS_CLIENT_ID: "unset", AMADEUS_CLIENT_SECRET: "unset" } },
-      ),
-    ).rejects.toThrow(TripVerificationValidationError);
-
-    await expect(
-      verifyBirthdayTrips(
-        { ...baseRequest, departureDateFrom: "2027-06-01", departureDateTo: "2027-06-08" },
-        { env: { AMADEUS_CLIENT_ID: "unset", AMADEUS_CLIENT_SECRET: "unset" } },
-      ),
-    ).rejects.toThrow(TripVerificationValidationError);
-
-    await expect(
-      verifyBirthdayTrips(
-        { ...baseRequest, maxBudget: 0 },
-        { env: { AMADEUS_CLIENT_ID: "unset", AMADEUS_CLIENT_SECRET: "unset" } },
-      ),
-    ).rejects.toThrow(TripVerificationValidationError);
-
-    await expect(
-      verifyBirthdayTrips(
-        { ...baseRequest, originIata: "INVALID" },
-        { env: { AMADEUS_CLIENT_ID: "unset", AMADEUS_CLIENT_SECRET: "unset" } },
-      ),
-    ).rejects.toThrow(TripVerificationValidationError);
-
-    // 30 city IDs are gracefully capped to 25
-    const thirtyIds = Array.from({ length: 30 }, (_, i) => `city-${i}`);
-    const capped = await verifyBirthdayTrips(
-      { ...baseRequest, destinationCityIds: thirtyIds },
-      { env: { AMADEUS_CLIENT_ID: "unset", AMADEUS_CLIENT_SECRET: "unset" } },
-    );
-    expect(Object.keys(capped.resultsByCityId)).toHaveLength(25);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// 3. Cloud Functions Callables & Ownership Tests
-// ---------------------------------------------------------------------------
-
-describe("getDestinationMap & verifyDestinationTrips callables", () => {
+describe("getDestinationMap callable", () => {
   beforeEach(() => {
     h.fake.seed("profiles", "p-owned", {
       ownerUid: "u-owner",
@@ -1018,39 +484,13 @@ describe("getDestinationMap & verifyDestinationTrips callables", () => {
     });
   });
 
-  it("allows demo=true without profileId or auth on both callables", async () => {
+  it("allows demo=true without profileId or auth", async () => {
     const mapRes = (await callFn(getDestinationMap, {
       demo: true,
       mode: "relocation",
     })) as { isDemo: boolean; nominalCalculationUtc: string };
     expect(mapRes.isDemo).toBe(true);
     expect(mapRes.nominalCalculationUtc).toBe("1990-06-15T12:00:00.000Z");
-
-    const prevId = process.env.AMADEUS_CLIENT_ID;
-    const prevSecret = process.env.AMADEUS_CLIENT_SECRET;
-    process.env.AMADEUS_CLIENT_ID = "unset";
-    process.env.AMADEUS_CLIENT_SECRET = "unset";
-    try {
-      const tripRes = (await callFn(verifyDestinationTrips, {
-        demo: true,
-        originCityId: "london-gb",
-        departureDateFrom: "2027-06-14",
-        departureDateTo: "2027-06-14",
-        maxBudget: 250,
-        currency: "EUR",
-        nominalSolarReturnUtc: "2027-06-15T10:30:00.000Z",
-        isBirthTimeUncertain: false,
-        destinationCityIds: ["warsaw-pl"],
-      })) as { providerConfigured: boolean; resultsByCityId: Record<string, { status: string }> };
-
-      expect(tripRes.providerConfigured).toBe(false);
-      expect(tripRes.resultsByCityId["warsaw-pl"].status).toBe("unverified");
-    } finally {
-      if (prevId === undefined) delete process.env.AMADEUS_CLIENT_ID;
-      else process.env.AMADEUS_CLIENT_ID = prevId;
-      if (prevSecret === undefined) delete process.env.AMADEUS_CLIENT_SECRET;
-      else process.env.AMADEUS_CLIENT_SECRET = prevSecret;
-    }
   });
 
   it("enforces ownership and not-found checks on getDestinationMap", async () => {
@@ -1102,60 +542,45 @@ describe("getDestinationMap & verifyDestinationTrips callables", () => {
       callFn(getDestinationMap, { mode: "relocation" }, "u-owner"),
     ).rejects.toMatchObject({ code: "invalid-argument" });
   });
+});
 
-  it("enforces ownership, not-found, and validation on verifyDestinationTrips", async () => {
-    const validTripPayload = {
-      originCityId: "london-gb",
-      departureDateFrom: "2027-06-14",
-      departureDateTo: "2027-06-14",
-      maxBudget: 250,
-      currency: "EUR",
-      nominalSolarReturnUtc: "2027-06-15T10:30:00.000Z",
-      isBirthTimeUncertain: false,
-      destinationCityIds: ["warsaw-pl"],
-    };
+// ---------------------------------------------------------------------------
+// 3. No Ticket Search (remove-ticket-search REQ-006)
+// ---------------------------------------------------------------------------
 
-    // Missing profile -> not-found
-    await expect(
-      callFn(
-        verifyDestinationTrips,
-        { profileId: "missing-prof", ...validTripPayload },
-        "u-owner",
-      ),
-    ).rejects.toMatchObject({ code: "not-found" });
+describe("no ticket search on the server (remove-ticket-search REQ-006)", () => {
+  const SRC = resolve(__dirname, "..");
 
-    // Wrong owner -> permission-denied
-    await expect(
-      callFn(verifyDestinationTrips, { profileId: "p-owned", ...validTripPayload }, "u-other"),
-    ).rejects.toMatchObject({ code: "permission-denied" });
+  /** Names exported by `functions/src/index.ts`, which is the list of deployed functions. */
+  function indexExports(): string[] {
+    const index = readFileSync(join(SRC, "index.ts"), "utf-8");
+    return [...index.matchAll(/export\s*\{([^}]*)\}\s*from/g)].flatMap((m) =>
+      m[1].split(",").map((name) => name.trim()).filter(Boolean),
+    );
+  }
 
-    // Invalid trip input on owned profile -> invalid-argument
-    await expect(
-      callFn(
-        verifyDestinationTrips,
-        { profileId: "p-owned", ...validTripPayload, maxBudget: -50 },
-        "u-owner",
-      ),
-    ).rejects.toMatchObject({ code: "invalid-argument" });
+  /** Every TypeScript source of the functions except the tests. */
+  function sourceFiles(dir: string): string[] {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) return entry.name === "__tests__" ? [] : sourceFiles(full);
+      return entry.name.endsWith(".ts") ? [full] : [];
+    });
+  }
 
-    // Unclaimed profile accessed by matching deviceId succeeds
-    const prevId = process.env.AMADEUS_CLIENT_ID;
-    const prevSecret = process.env.AMADEUS_CLIENT_SECRET;
-    process.env.AMADEUS_CLIENT_ID = "unset";
-    process.env.AMADEUS_CLIENT_SECRET = "unset";
-    try {
-      const anonTrip = (await callFn(
-        verifyDestinationTrips,
-        { profileId: "p-anon", ownerDeviceId: "d-anon", ...validTripPayload },
-        null,
-      )) as { providerConfigured: boolean; resultsByCityId: Record<string, { status: string }> };
-      expect(anonTrip.providerConfigured).toBe(false);
-      expect(anonTrip.resultsByCityId["warsaw-pl"].status).toBe("unverified");
-    } finally {
-      if (prevId === undefined) delete process.env.AMADEUS_CLIENT_ID;
-      else process.env.AMADEUS_CLIENT_ID = prevId;
-      if (prevSecret === undefined) delete process.env.AMADEUS_CLIENT_SECRET;
-      else process.env.AMADEUS_CLIENT_SECRET = prevSecret;
-    }
+  it("deploys getDestinationMap and no verifyDestinationTrips callable", () => {
+    const exported = indexExports();
+    expect(exported).toContain("getDestinationMap");
+    expect(exported).toContain("getJournal");
+    expect(exported).not.toContain("verifyDestinationTrips");
+    expect(Object.keys(destinationMapApi)).toEqual(["getDestinationMap"]);
+  });
+
+  it("has no flight-provider client and binds no flight-provider secret", () => {
+    expect(existsSync(join(SRC, "services", "amadeusTrips.ts"))).toBe(false);
+    const offenders = sourceFiles(SRC).filter((file) =>
+      /amadeus|verifyDestinationTrips|flight-offers/i.test(readFileSync(file, "utf-8")),
+    );
+    expect(offenders).toEqual([]);
   });
 });

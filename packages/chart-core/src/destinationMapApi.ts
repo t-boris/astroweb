@@ -1,13 +1,9 @@
-import type {
-  DestinationMode,
-  SkySnapshot,
-  TripCurrency,
-  TripEvaluationResult,
-} from "./destinationMap";
+import type { DestinationMode, SkySnapshot } from "./destinationMap";
 
 /**
  * Shared wire contract between Firebase Cloud Functions and the web frontend
- * for the Global Destination Map feature (REQ-001..REQ-005, DEC-001..DEC-010).
+ * for the Global Destination Map feature (REQ-001..REQ-004, DEC-001, DEC-002, DEC-004,
+ * DEC-005, DEC-009, DEC-010).
  */
 
 export type BirthTimeIntervalInput =
@@ -69,32 +65,4 @@ export interface DestinationMapResponse {
   sampleSnapshots: SkySnapshot[];
   /** Profile's current city when available, for side-by-side comparison (REQ-001 AC5). */
   currentCity: DestinationMapCurrentCity | null;
-}
-
-export interface VerifyDestinationTripsRequest {
-  profileId?: string;
-  ownerDeviceId?: string;
-  demo?: boolean;
-  originCityId?: string | null;
-  originIata?: string | null;
-  departureDateFrom: string;
-  departureDateTo: string;
-  maxBudget: number;
-  currency: TripCurrency;
-  nominalSolarReturnUtc: string;
-  isBirthTimeUncertain: boolean;
-  solarReturnWindowStartUtc?: string | null;
-  destinationCityIds: string[];
-}
-
-export interface VerifyDestinationTripsResponse {
-  provider: "amadeus";
-  providerConfigured: boolean;
-  originIata: string | null;
-  departureDateFrom: string;
-  departureDateTo: string;
-  maxBudget: number;
-  currency: TripCurrency;
-  checkedAtUtc: string;
-  resultsByCityId: Record<string, TripEvaluationResult>;
 }

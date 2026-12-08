@@ -1,13 +1,10 @@
 import { useTranslation } from "react-i18next";
 import {
-  AlertTriangle,
   CalendarClock,
   CheckCircle2,
   Compass,
   Crosshair,
-  HelpCircle,
   MapPin,
-  Plane,
   ShieldCheck,
   Sparkles,
   X,
@@ -23,8 +20,6 @@ import {
   type DestinationGoal,
   type DestinationMode,
   type IntervalStability,
-  type TripEvaluationResult,
-  type TripMissingData,
 } from "@astroweb/chart-core";
 import { toAppLanguage, type AppLanguage } from "@/lib/language";
 import { Button } from "@/components/ui/button";
@@ -42,8 +37,6 @@ export interface DestinationCityCardProps {
   solarReturnWindowStartUtc: string | null;
   solarReturnWindowEndUtc: string | null;
   currentCityResult: DestinationCityResult | null;
-  tripResult?: TripEvaluationResult | null;
-  tripCheckPerformed?: boolean;
   onCenterOnMap?: (city: DestinationCityResult) => void;
   onSelectCurrentCity?: () => void;
   onClose?: () => void;
@@ -85,23 +78,6 @@ function formatCoordinates(
   const lngDir =
     lng >= 0 ? (lang === "ru" ? "в.д." : "E") : lang === "ru" ? "з.д." : "W";
   return `${fmt.format(Math.abs(lat))}° ${latDir}, ${fmt.format(Math.abs(lng))}° ${lngDir}`;
-}
-
-function formatFare(
-  amount: number,
-  currency: string,
-  lang: AppLanguage,
-): string {
-  const locale = lang === "ru" ? "ru-RU" : "en-US";
-  try {
-    return new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency: currency.toUpperCase(),
-      maximumFractionDigits: 2,
-    }).format(amount);
-  } catch {
-    return `${amount} ${currency.toUpperCase()}`;
-  }
 }
 
 function localizedCityTitle(
@@ -157,8 +133,6 @@ export function DestinationCityCard({
   solarReturnWindowStartUtc,
   solarReturnWindowEndUtc,
   currentCityResult,
-  tripResult = null,
-  tripCheckPerformed = false,
   onCenterOnMap,
   onSelectCurrentCity,
   onClose,
@@ -170,8 +144,6 @@ export function DestinationCityCard({
   const { name, country } = localizedCityTitle(city, lang);
   const nearThreshold = isNearThresholdBoundary(city.nominalSeparationDeg);
   const sameAsCurrent = isSameCity(city, currentCityResult);
-  const showTripSection =
-    mode === "birthday" && (tripResult !== null || tripCheckPerformed);
 
   const modeDisplay =
     mode === "birthday"
@@ -249,7 +221,7 @@ export function DestinationCityCard({
         </div>
       </header>
 
-      {/* Section 1 — Astrological Match (clearly distinct from Trip status) */}
+      {/* Section 1 — Astrological Match */}
       <section className="space-y-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8fb6ff]">
@@ -419,7 +391,7 @@ export function DestinationCityCard({
         )}
       </section>
 
-      {/* Section 2 — Solar Return Local Time (Birthday mode, REQ-002 AC3-AC4 & REQ-005 AC2-AC3) */}
+      {/* Section 2 — Solar Return Local Time (Birthday mode, REQ-002 AC3-AC4) */}
       {mode === "birthday" && nominalCalculationUtc && (
         <section className="space-y-3 p-5">
           <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8fb6ff]">
@@ -476,162 +448,7 @@ export function DestinationCityCard({
         </section>
       )}
 
-      {/* Section 3 — Birthday One-Way Trip Status (SEPARATE from Astrological Match, REQ-005 AC11-AC12) */}
-      {showTripSection && (
-        <section className="space-y-3 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8fb6ff]">
-              <Plane className="size-3.5" aria-hidden="true" />
-              <span>{t("destinationMap.card.tripStatusHeading")}</span>
-            </h4>
-
-            {tripResult && (
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
-                  tripResult.status === "confirmed" &&
-                    "border-emerald-400/45 bg-emerald-500/15 text-emerald-200",
-                  tripResult.status === "conditional" &&
-                    "border-amber-400/45 bg-amber-500/15 text-amber-200",
-                  tripResult.status === "unverified" &&
-                    "border-amber-300/35 bg-amber-500/10 text-amber-100",
-                  tripResult.status === "ineligible" &&
-                    "border-rose-400/35 bg-rose-500/10 text-rose-200",
-                )}
-              >
-                {tripResult.status === "confirmed" && (
-                  <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                )}
-                {tripResult.status === "conditional" && (
-                  <AlertTriangle className="size-3.5" aria-hidden="true" />
-                )}
-                {tripResult.status === "unverified" && (
-                  <HelpCircle className="size-3.5" aria-hidden="true" />
-                )}
-                {tripResult.status === "ineligible" && (
-                  <XCircle className="size-3.5" aria-hidden="true" />
-                )}
-                <span>
-                  {t(`destinationMap.trip.status.${tripResult.status}`)}
-                </span>
-              </span>
-            )}
-          </div>
-
-          {!tripResult ? (
-            <p className="rounded-xl border border-border/40 bg-background/35 p-3 text-xs leading-relaxed text-muted-foreground">
-              {t("destinationMap.card.tripNotInBatch")}
-            </p>
-          ) : tripResult.qualifies && tripResult.bestItinerary ? (
-            <div className="space-y-2.5 rounded-xl border border-border/40 bg-background/35 p-3.5 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-sm font-semibold text-foreground">
-                  {tripResult.bestItinerary.originAirport ?? "—"} →{" "}
-                  {tripResult.bestItinerary.destinationAirport ?? city.iata ?? "—"}
-                </span>
-                {typeof tripResult.bestItinerary.fareAmount === "number" &&
-                  tripResult.bestItinerary.fareCurrency && (
-                    <span className="rounded-full border border-emerald-400/35 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-200">
-                      {formatFare(
-                        tripResult.bestItinerary.fareAmount,
-                        tripResult.bestItinerary.fareCurrency,
-                        lang,
-                      )}{" "}
-                      · {t("destinationMap.trip.oneWayBadge")}
-                    </span>
-                  )}
-              </div>
-
-              <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <div>
-                  <dt className="text-muted-foreground">
-                    {t("destinationMap.card.tripDepartureLabel")}
-                  </dt>
-                  <dd className="mt-0.5 text-foreground">
-                    {tripResult.bestItinerary.departureLocal ??
-                      tripResult.bestItinerary.departureUtc ??
-                      tripResult.bestItinerary.departureDate ??
-                      "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">
-                    {t("destinationMap.card.tripArrivalLabel")}
-                  </dt>
-                  <dd className="mt-0.5 text-foreground">
-                    {tripResult.bestItinerary.arrivalUtc
-                      ? formatLocalDateTime(
-                          tripResult.bestItinerary.arrivalUtc,
-                          city.timezone,
-                          lang,
-                        )
-                      : (tripResult.bestItinerary.arrivalLocal ?? "—")}
-                  </dd>
-                </div>
-                {tripResult.bestItinerary.carrierCode && (
-                  <div>
-                    <dt className="text-muted-foreground">
-                      {t("destinationMap.card.tripCarrierLabel")}
-                    </dt>
-                    <dd className="mt-0.5 font-mono text-foreground">
-                      {tripResult.bestItinerary.carrierCode}
-                    </dd>
-                  </div>
-                )}
-                {typeof tripResult.bestItinerary.stops === "number" && (
-                  <div>
-                    <dt className="text-muted-foreground">
-                      {t("destinationMap.card.tripStopsLabel")}
-                    </dt>
-                    <dd className="mt-0.5 text-foreground">
-                      {tripResult.bestItinerary.stops === 0
-                        ? t("destinationMap.card.tripDirect")
-                        : t("destinationMap.card.tripStopsCount", {
-                            count: tripResult.bestItinerary.stops,
-                          })}
-                    </dd>
-                  </div>
-                )}
-              </dl>
-
-              <p className="border-t border-border/30 pt-2 leading-relaxed text-muted-foreground">
-                {tripResult.status === "confirmed"
-                  ? isBirthTimeUncertain
-                    ? t("destinationMap.card.tripConfirmedUncertainNote")
-                    : t("destinationMap.card.tripConfirmedExactNote")
-                  : t("destinationMap.card.tripConditionalNote")}
-              </p>
-            </div>
-          ) : tripResult.status === "unverified" ? (
-            <div className="space-y-2 rounded-xl border border-amber-400/30 bg-amber-500/10 p-3.5 text-xs">
-              <p className="font-medium text-amber-100">
-                {t("destinationMap.card.tripUnverifiedIntro")}
-              </p>
-              {tripResult.missingData.length > 0 && (
-                <ul className="list-disc space-y-1 pl-4 text-amber-100/90">
-                  {tripResult.missingData.map((missing: TripMissingData) => (
-                    <li key={missing}>
-                      {t(`destinationMap.trip.missingData.${missing}`)}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <p className="text-amber-100/80">
-                {t("destinationMap.card.tripAstrologyUnchangedNote")}
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-1.5 rounded-xl border border-border/45 bg-background/35 p-3.5 text-xs text-muted-foreground">
-              <p className="text-foreground">
-                {t(`destinationMap.trip.reasons.${tripResult.reason}`)}
-              </p>
-              <p>{t("destinationMap.card.tripAstrologyUnchangedNote")}</p>
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* Section 4 — Comparison with Current City (REQ-001 AC5) */}
+      {/* Section 3 — Comparison with Current City (REQ-001 AC5) */}
       <section className="space-y-3 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8fb6ff]">

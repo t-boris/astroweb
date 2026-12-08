@@ -2,7 +2,7 @@
 type: feature
 id: transit-calendar-plain-words-colours-and-explanations
 title: "Transit calendar: plain words, colours and explanations"
-status: implementing
+status: verified
 owner: Boris Tsekinovsky
 created: 2026-12-08
 provenance: Created by an AI agent through MarkView from Owner's request in the Claude Code session of 2026-12-08, with a screenshot of the week of Dec 7–13, 2026 on v2.38.0

@@ -15,7 +15,21 @@ requirements REQ-003, REQ-004, REQ-005. Journal DEC-011 and DEC-024 superseded.
       theme card overlapping the next items (`h-full` on the card button only while closed); static renders of the
       week (EN/RU, open theme and day item), the year and a 380 px column with a 2026 fixture of a fictional chart,
       checked in headless Chrome (no overflow). REQ-005 AC7 worded for the app's help bubble.
-- [ ] Version 2.39.0, PR, CI green, merge, deploy, live walkthrough (read-only), criteria ticked, verified.
+- [x] Version 2.39.0, PR #66 (CI green after a rerun of the flaky functions timing test), merged as `9b7c686`, Deploy
+      run `48053886979`, live 2.39.0 (`index-B7iD0gjS.js`), live walkthrough, all criteria ticked, feature verified.
+
+### Review
+
+- Live (RU, owner's demo profile, read-only): `?tab=journal` -> «Календарь» with `?tab=calendar`; the year shows 34 long
+  themes in words (18 green, 11 red, 5 gold), no counters, and the December heading opens Nov 30 - Dec 6. The week
+  shows filters «Долгие темы 7 · Планеты 10 · Луна 24» with the Moon off, 7 theme cards, days with timed items and
+  their active dates, 2 quiet days and 3 "also in effect" items, with no bars. The Moon filter shows 23 Moon items and
+  hides them again. The explanation panels of a year row and a day item are complete and close. The help bubble is on
+  7 week sections. Console clean. The filter key was removed and the switch and scale set back.
+- Found in review before merge: an open theme card overlapped the next items (`h-full` on the card button); English
+  sentences read "Moon brings…" (added a `subject` form, "The Moon").
+- Open for the owner: the functions test "400-day range in well under 1.5 s" is a wall-clock limit that failed once on
+  a shared CI runner (1.556 s); desktop help is hover-only (the app's help design), so sections show no visible "?".
 
 ### Contract (both agents read this; neither edits this file)
 

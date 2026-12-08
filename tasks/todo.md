@@ -1,3 +1,12 @@
+## Birth sky to natal wheel (feat/birth-sky-to-natal-wheel, issue #55, v2.36.0)
+
+Spec: `docs/features/birth-sky-to-natal-wheel/` (REQ-001, DEC-001..DEC-003, Q-001, F-001..F-002, I-1..I-5).
+- [x] Shared pure 3D birth sky astronomy & sky-to-wheel projection engine in `@astroweb/chart-core` (`birthSky.ts`, `birthSky.test.ts`): recovers Swiss Ephemeris ARMC + mean obliquity from the birthplace chart (`< 1e-4°` ASC altitude accuracy across Northern/Southern hemispheres), converts every plotted point and chart angle into local horizontal `(altitude, azimuth, ENU)` coordinates, classifies above- vs below-horizon planets (DEC-001), constructs exact right-handed `SO(3)` camera bases + Shepperd quaternion SLERP from overview or eastern-horizon focus directly into the natal wheel geometry, collapses the 3D local horizon onto the birthplace wheel's calculated ASC–DSC axis across Koch, Placidus, and Whole Sign (`< 1e-3` collinearity), and converges every planet onto its exact wheel glyph coordinate (`< 0.02` SVG units).
+- [x] Interactive Birth Sky UI (`BirthSkyStage.tsx`, `BirthSkyFlow.tsx`, `birthSkyTypes.ts`), ASC tooltip `"Show in sky"` button (`ChartTooltip.tsx`, `WheelStage.tsx`, `wheelSelection.ts`, DEC-002), `NatalChart.tsx` & `ProfileDetail.tsx` wiring (preserving active relocation mode & location via separate birthplace chart fetch and returning to the original relocation wheel on exit, DEC-003), and complete EN/RU translations.
+- [ ] Ship & live verification: PR CI checks, merge to `main`, Firebase deploy (`v2.36.0`), live MarkView browser walkthrough of natal/relocation entry, both hemispheres, below-horizon planet tracking, Whole Sign & Koch horizon-to-ASC–DSC transition, ASC tooltip `"Show in sky"` eastern-horizon highlight, unknown-birth-time hiding, and MarkView `verified` + GitHub `#55` close.
+
+---
+
 ## Global map for relocation and solar return destinations (feat/global-map-relocation-solar-return, issue #51, v2.35.0 -> v2.35.1)
 
 Spec: `docs/features/global-map-for-relocation-and-solar-return-destinations/` (REQ-001..REQ-005, DEC-001..DEC-010, Q-001..Q-004, F-001..F-003, I-1..I-5).

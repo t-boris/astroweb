@@ -8,11 +8,13 @@ AC15..AC19. Duet (play-your-natal-chart): Q-003 -> DEC-009 (share the whole 24 s
 DEC-005); REQ-002 AC15..AC18. Both features stay `verified` in MarkView (reopening is the owner's step).
 
 - [x] Spec answers written back in both features.
-- [ ] Server (agent B): interval solver, relocation from the stored profile, `getJournalTransits` contract below, tests.
-- [ ] Web (agent C): year bars for slow bodies, week interval lane, interval details, active intervals in the event's
-      block, angles place line, EN/RU texts, tests.
-- [ ] Duet (agent D): whole-cycle WAV share, no preview/excerpt mark, chart-core + vendored copy, tests; text keys
-      reported to me and applied to the locale files by me.
+- [x] Server (agent B): interval solver, relocation from the stored profile, `getJournalTransits` contract below, tests
+      (functions 699/699, 18 mutations caught; 2026 sample: 1,705 intervals, 29 slow; 400 days ~0.4 s; year payload
+      1.05 MB raw / 143 KB gzip) - commit ccb8359.
+- [x] Web (agent C): year bars for slow bodies, week interval lane, interval details, active intervals in the event's
+      block, angles place line, EN/RU texts, tests (web 564/564) - commit 26db00f.
+- [x] Duet (agent D): whole-cycle WAV share (24 s, equal to playback sample for sample), no preview/excerpt mark,
+      chart-core 168/168; text keys applied to the locale files by me - commits 1e6459c, dde6d6d.
 - [ ] Full CI sequence, version 2.38.0, PR with both `Feature:` trailers, CI green, merge, deploy, live walkthrough,
       criteria ticked with evidence.
 

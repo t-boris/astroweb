@@ -17,8 +17,8 @@ import {
   formatJournalDateLong,
   isJournalDate,
 } from "@/lib/journalTimeline";
-import type { JournalEntry, JournalTailorQuota, TransitOccurrence } from "@/types/journal";
-import { CoincidenceBlock } from "./CoincidenceBlock";
+import type { JournalEntry, JournalTailorQuota } from "@/types/journal";
+import { CoincidenceBlock, type Coincidences } from "./CoincidenceBlock";
 import { ReflectionQuestion, type TailorAttempt } from "./ReflectionQuestion";
 import { DATE_INPUT_CLASS, TEXTAREA_CLASS } from "./journalUi";
 
@@ -35,8 +35,11 @@ export interface JournalEntryPanelProps {
   /** The new-entry form starts on this date until the owner picks another one. */
   focusDate: string;
   quota: JournalTailorQuota;
-  /** Exact transits on the selected entry's date when the layer is on and they are known; null otherwise. */
-  coincidences: TransitOccurrence[] | null;
+  /**
+   * The exact transits of the selected entry's date and the intervals active on it (DEC-025), when the layer is on and
+   * they are known; null otherwise.
+   */
+  coincidences: Coincidences | null;
   onSelectEntry: (entryId: string) => void;
   /** Resolve with the saved entry; reject with the callable error (the typed text stays for a retry). */
   onCreate: (input: { date: string; note: string }) => Promise<JournalEntry>;
@@ -416,7 +419,7 @@ function SelectedEntry({
         </div>
       </div>
 
-      {coincidences && <CoincidenceBlock occurrences={coincidences} />}
+      {coincidences && <CoincidenceBlock {...coincidences} />}
     </article>
   );
 }

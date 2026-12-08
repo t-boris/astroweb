@@ -33,6 +33,7 @@ import type { GetJournalResponse, JournalEntry } from "@/types/journal";
 import { JournalTimeline, type TransitLayerView } from "./JournalTimeline";
 import { JournalEntryPanel, type JournalEntryPatch } from "./JournalEntryPanel";
 import type { TailorAttempt } from "./ReflectionQuestion";
+import type { Coincidences } from "./CoincidenceBlock";
 
 export interface JournalViewProps {
   profileId: string;
@@ -74,6 +75,8 @@ export function JournalView({ profileId, ownerDeviceId }: JournalViewProps) {
   /** Set to today in the journal's zone when the journal loads. */
   const [focusDate, setFocusDate] = useState<string | null>(null);
   const [layerOn, setLayerOn] = useState(false);
+  /** The interval bar whose details are open (DEC-024). */
+  const [selectedIntervalId, setSelectedIntervalId] = useState<string | null>(null);
   const [transitCache, setTransitCache] = useState<TransitCache>({});
 
   useEffect(() => {
@@ -109,18 +112,26 @@ export function JournalView({ profileId, ownerDeviceId }: JournalViewProps) {
   const transits: TransitLayerView = !layerOn
     ? { visible: false }
     : transitLookup.status === "ready"
-      ? { visible: true, status: "ready", occurrences: transitLookup.occurrences, timeKnown: transitLookup.timeKnown }
+      ? {
+          visible: true,
+          status: "ready",
+          occurrences: transitLookup.occurrences,
+          intervals: transitLookup.intervals,
+          timeKnown: transitLookup.timeKnown,
+          angles: transitLookup.angles,
+        }
       : { visible: true, status: transitLookup.status === "error" ? "error" : "loading" };
 
   const entries = useMemo(() => data?.entries ?? [], [data]);
   const selectedEntry = entries.find((e) => e.id === selectedId) ?? null;
-  const coincidences = useMemo(() => {
+  // DEC-025: the exact transits of the selected entry's date and, separately, the intervals active on it.
+  const coincidences = useMemo((): Coincidences | null => {
     if (!layerOn || !selectedEntry) return null;
     const lookup = transitsForRange(transitCache, { start: selectedEntry.date, end: selectedEntry.date });
-    return lookup.status === "ready" ? lookup.occurrences : null;
+    return lookup.status === "ready" ? { date: selectedEntry.date, occurrences: lookup.occurrences, intervals: lookup.intervals } : null;
   }, [layerOn, selectedEntry, transitCache]);
 
-  /** Asks for the exact transits of a range unless the cache already covers or is loading it. */
+  /** Asks for the transits of a range unless the cache already covers or is loading it. */
   function requestTransits(target: DateRange, force = false) {
     if (!data) return;
     const wanted = clampRange(target);
@@ -130,7 +141,17 @@ export function JournalView({ profileId, ownerDeviceId }: JournalViewProps) {
     setTransitCache((cache) => ({ ...cache, [key]: { status: "loading" } }));
     getJournalTransits(profileId, wanted.start, wanted.end, data.journal.timeZone)
       .then((res) =>
-        setTransitCache((cache) => ({ ...cache, [key]: { status: "ready", occurrences: res.occurrences, timeKnown: res.timeKnown } })),
+        setTransitCache((cache) => ({
+          ...cache,
+          [key]: {
+            status: "ready",
+            occurrences: res.occurrences,
+            // While a deploy rolls out, a server from before DEC-021 sends neither; the exact markers still work.
+            intervals: res.intervals ?? [],
+            timeKnown: res.timeKnown,
+            angles: res.angles ?? null,
+          },
+        })),
       )
       .catch(() => setTransitCache((cache) => ({ ...cache, [key]: { status: "error" } })));
   }
@@ -326,7 +347,9 @@ export function JournalView({ profileId, ownerDeviceId }: JournalViewProps) {
             entries={entries}
             selectedEntryId={selectedId}
             transits={transits}
+            selectedIntervalId={selectedIntervalId}
             onSelectEntry={selectEntry}
+            onSelectInterval={setSelectedIntervalId}
             onSelectTransitDate={(date) => showView("week", date)}
             onFocusDate={(date) => showView(zoom, date)}
             onNavigate={navigate}

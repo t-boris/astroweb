@@ -35,7 +35,8 @@ jobs:
         run: npm run build:functions
 
       - name: Test Functions
-        run: npm test --workspace=functions
+        # The transit latency benchmark measures wall time on this shared runner.
+        run: npm test --workspace=functions -- --maxWorkers=1
 
       - name: Test Web
         run: npm test --workspace=web

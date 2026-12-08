@@ -14,7 +14,14 @@ account per UTC day), Q-007 -> DEC-017 (Journal tab, `?tab=journal`). Proposed: 
 - [x] I-2 + I-3 + I-5 web: Journal tab, entry editor, consent dialog, synchronized year/week timelines (agent C):
       44 new tests, web suite 534/534, build green, 0 px page overflow at 375 px (commit a0342ab).
 - [x] `functions/src/index.ts` exports all five callables; version bump 2.37.0.
-- [ ] PR, CI, merge, deploy, live check.
+- [x] PR #60 (CI green) merged as `0be134c`; Deploy to Firebase run `47984787937` succeeded; five new functions created,
+      CORS preflight 204 on each; live bundle `index-CECZ9PJE.js` and header show v2.37.0.
+- [x] Live walkthrough on natalmystic.com (owner's demo profile): create, reload + reopen, answer, transit layer (365 date
+      markers / 1,681 passes in 2026), year marker -> focused week (27 separate passes), zoom keeps focus, hide layer keeps
+      selection, date edit moves the same entry, tailoring with consent, stale-question notice, decline, simulated save
+      failure keeps text, second profile empty, RU texts.
+- [ ] Follow-up DEC-020 (owner, during the walkthrough: AI settings are admin-only): the dialog names no provider/model,
+      callables return none; v2.37.1 on branch `feat/journal-hide-ai-settings`; then delete the walkthrough entry.
 
 ### API contract (all callables: signed-in owner only via `authorizeJournal`; errors are HttpsError)
 

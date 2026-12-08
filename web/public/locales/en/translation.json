@@ -1377,10 +1377,11 @@
       "journal": "A private journal of turning points for this profile. Record dated events with a note, answer a reflection question for each, and optionally compare the dates with exact transits to the natal chart."
     },
     "journal": {
-      "layer": "Shows the days when a transiting planet forms an exact conjunction, sextile, square, trine or opposition to a point of the natal chart. The year view counts them per day; the week view lists each one with its time in the journal's time zone.",
+      "layer": "Shows when a transiting planet forms a conjunction, sextile, square, trine or opposition to a point of the natal chart: the period while it stays within the orb (1° for the Sun to Mars, 2° for Jupiter to Pluto) and the days it is exact. The year view counts exact transits per day and draws the periods of Jupiter to Pluto as bars; the week view shows every period and every exact transit.",
       "zoom": "Switches the timeline between a whole year and one week. The focused date stays in focus, and events and transits keep their dates.",
       "tailor": "The journal can write a question about this event from the text of your note. The text is sent only after you confirm it in a dialog, and the journal asks again whenever the text changes.",
-      "sharedDate": "An event and an exact transit fall on the same calendar day. It is a prompt for reflection, not a sign that one caused the other."
+      "sharedDate": "An event and an exact transit fall on the same calendar day. It is a prompt for reflection, not a sign that one caused the other. Periods do not make a shared date; the event lists the periods active on its date separately.",
+      "periods": "A bar is the period while a transit stays within its orb; a diamond inside it marks each day the aspect is exact, and an arrow at a square end means the period goes on beyond the view. Select a bar to see its full dates. A period is a backdrop for reflection, not a cause."
     },
     "chartMusic": {
       "single": "As the beam sweeps counter-clockwise from the left edge, each planet plays in its own timbre when crossed. Enabled aspects briefly sound both linked planets together at the later entry, and you can tap any planet to hear it solo.",
@@ -1440,7 +1441,7 @@
       "description": "Play two saved natal charts together as synchronized rings. Both beams start simultaneously from each ring’s left edge and sound natal and cross-chart aspect accents.",
       "scaleLabel": "Scale",
       "needSecondProfileTitle": "Add a second saved profile to play a duet",
-      "needSecondProfileDescription": "Duets pair two distinct saved profiles you can access. Create another profile to unlock synchronized two-chart playback, 15-second preview, and standalone 15-second audio sharing.",
+      "needSecondProfileDescription": "Duets pair two distinct saved profiles you can access. Create another profile to unlock synchronized two-chart playback and sharing the whole duet as a standalone audio file.",
       "profilesLoading": "Checking saved profiles…",
       "profilesLoadError": "Could not load your saved profiles.",
       "retry": "Retry",
@@ -1449,17 +1450,14 @@
       "profileBLabel": "Chart B (Blue ring)",
       "swapProfiles": "Swap charts",
       "play": "Play duet",
-      "preview15s": "Preview 15s",
-      "share15s": "Share 15s audio",
-      "sharing15s": "Preparing 15s audio…",
-      "modePreview": "15s preview",
+      "shareAudio": "Share duet audio",
+      "sharingAudio": "Preparing duet audio…",
       "progressLabel": "Duet sweep progress",
-      "excerptRegionLabel": "0:00–0:15 opening excerpt",
-      "shareTitle": "Natal Duet: {{a}} & {{b}} (15s)",
-      "shareText": "Opening 15-second natal chart duet for {{a}} and {{b}}.",
-      "shareSuccessShared": "Shared opening 15s audio ({{fileName}}) — plays anywhere without an account or link.",
-      "shareSuccessDownloaded": "Downloaded opening 15s audio ({{fileName}}) — ready to send as a standalone audio attachment with no account or link needed.",
-      "shareError": "Could not create the 15-second audio excerpt. Please try again.",
+      "shareTitle": "Natal Duet: {{a}} & {{b}}",
+      "shareText": "The whole natal chart duet for {{a}} and {{b}}.",
+      "shareSuccessShared": "Shared the duet audio ({{fileName}}) — plays anywhere without an account or link.",
+      "shareSuccessDownloaded": "Downloaded the duet audio ({{fileName}}) — ready to send as a standalone audio attachment with no account or link needed.",
+      "shareError": "Could not create the duet audio file. Please try again.",
       "natalAAccents": "{{a}} natal accents: {{count}}",
       "natalBAccents": "{{b}} natal accents: {{count}}",
       "crossChartAccents": "Cross-chart accents: {{count}}",
@@ -1835,10 +1833,10 @@
     "loadFailed": "The journal could not be opened right now.",
     "retry": "Try again",
     "timeline": {
-      "label": "Timeline of events and exact transits",
+      "label": "Timeline of events and transits",
       "events": "Your events",
       "transits": "Exact transits",
-      "layer": "Show exact transits",
+      "layer": "Show transits",
       "zoom": "Scale",
       "year": "Year",
       "week": "Week",
@@ -1857,11 +1855,40 @@
       "noTransitsWeek": "No exact transits this week.",
       "noEventsWeek": "No events this week.",
       "sharedDate": "Shared date",
-      "sharedDateLegend": "An event and an exact transit on the same day: a prompt to reflect, not a cause."
+      "sharedDateLegend": "An event and an exact transit on the same day: a prompt to reflect, not a cause.",
+      "periods": "Active periods",
+      "periodsYear": "Periods of Jupiter to Pluto",
+      "exactInPeriod": "Exact day",
+      "noPeriodsWeek": "No transit periods this week.",
+      "anglesRelocation": "Ascendant and Midheaven: relocated to {{place}}",
+      "anglesBirth": "Ascendant and Midheaven: birthplace {{place}}"
     },
     "occurrence": {
       "label": "{{body}} {{aspect}} natal {{target}}, {{time}}",
       "labelRetrograde": "{{body}} (retrograde ℞) {{aspect}} natal {{target}}, {{time}}"
+    },
+    "interval": {
+      "heading": "Transit period",
+      "name": "{{body}} {{aspect}} natal {{target}}",
+      "label": "{{name}}, active {{period}}, {{exacts}}",
+      "exacts": "exact {{dates}}",
+      "noExact": "no exact pass",
+      "span": "{{from}} – {{to}}",
+      "before": "before {{date}}",
+      "after": "after {{date}}",
+      "startedBeforeYear": "began before this year",
+      "endsAfterYear": "continues after this year",
+      "startedBeforeWeek": "began before this week",
+      "endsAfterWeek": "continues after this week",
+      "active": "Active",
+      "orb": "Orb",
+      "orbValue": "within {{orb}}° of exact",
+      "exactHeading": "Exact on",
+      "exactAt": "{{date}}, {{time}}",
+      "exactAtRetrograde": "{{date}}, {{time}} (retrograde ℞)",
+      "noExactLong": "The aspect does not become exact during this period.",
+      "prompt": "A period is a backdrop, not a cause and not a prediction. If you like, look back: what were you living through while it lasted?",
+      "close": "Close the period details"
     },
     "entry": {
       "newTitle": "Add an event",
@@ -1929,7 +1956,12 @@
       "heading": "On the same day",
       "intro_one": "{{count}} exact transit fell on this date:",
       "intro_other": "{{count}} exact transits fell on this date:",
-      "prompt": "A shared date is not a cause and not a prediction. If you like, use it as a prompt: does anything in these transits echo what you were living through then?"
+      "prompt": "A shared date is not a cause and not a prediction. If you like, use it as a prompt: does anything in these transits echo what you were living through then?",
+      "periodsHeading": "Periods active on this date",
+      "periodsIntro_one": "{{count}} transit period was active on this date:",
+      "periodsIntro_other": "{{count}} transit periods were active on this date:",
+      "period": "{{name}}: {{period}}",
+      "periodsPrompt": "A period that includes the date is a backdrop, not a cause and not a prediction. Does anything in it echo what you were living through?"
     }
   }
 }

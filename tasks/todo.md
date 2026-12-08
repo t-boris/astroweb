@@ -1,3 +1,81 @@
+## Transit calendar: plain words, colours and explanations (feat/transit-calendar, v2.38.0 -> v2.39.0)
+
+The owner (2026-12-08, screenshot of the week Dec 7-13 on v2.38.0) found the journal timeline impractical (glyph-only
+chips, ~20 rows of bars a week, 365 counters a year, no meaning). New MarkView feature
+`transit-calendar-plain-words-colours-and-explanations` (related to the journal), issue #65. Answers Q-001..Q-004 ->
+DEC-012 (tab = Calendar), DEC-013 (week = themes + days list, no bars), DEC-025 (colour = aspect character),
+DEC-026 (written explanations, no AI), DEC-027 (filters, Moon off; year = theme rows + events, no counters);
+requirements REQ-003, REQ-004, REQ-005. Journal DEC-011 and DEC-024 superseded.
+
+- [x] Spec: feature, questions with the owner's answers, decisions, requirements, issue #65, status implementing.
+- [ ] Texts (agent T): `calendar.*`, help texts, tab rename in EN/RU - contract below.
+- [ ] Code (agent U): model, week, year, explanation panel, filters, tab id, tests - contract below.
+- [ ] Integration: remove unused keys, full test/lint/build, local visual check with the mock backend.
+- [ ] Version 2.39.0, PR, CI green, merge, deploy, live walkthrough (read-only), criteria ticked, verified.
+
+### Contract (both agents read this; neither edits this file)
+
+Ownership: agent T owns only `web/public/locales/{en,ru}/translation.json`. Agent U owns `web/src/**` (journal
+components, `web/src/lib/calendarModel.ts` new, `web/src/lib/helpKeys.ts`, `web/src/pages/ProfileDetail.tsx`, tests).
+Server code, the spec under `docs/` and this file are not touched by agents. T adds keys and rewrites texts but removes
+nothing (the lead removes keys the code no longer uses at the end).
+
+Concepts:
+- Tier of a transiting body: `themes` = Jupiter, Saturn, Uranus, Neptune, Pluto; `planets` = Sun, Mercury, Venus,
+  Mars; `moon` = Moon.
+- Nature of an aspect: `harmonious` = trine, sextile (green #34d399 family); `tense` = square, opposition (red
+  #fb7185 family); `conjunction` = conjunction (gold #e8c969 family). The owner's events use sky blue (#7dd3fc), not gold.
+- Filters `{ themes: true, planets: true, moon: false }` by default, remembered in localStorage
+  `astroweb:calendar:filters:v1`; shown in the week view only, each with the count of its items in the week.
+- Tab: canonical `?tab=calendar`; `?tab=journal` is accepted and shows the calendar. `HELP_TABS` uses `calendar`.
+
+i18n keys (EN and RU; `{{...}}` are interpolation params the code passes):
+- `tabs.calendar`: "Calendar" / "Календарь"; `help.tabs.calendar`: what the tab is (events + transits explained).
+- `journal.eyebrow/title/subtitle` and any other user-visible text that names the tab "Journal"/«Дневник»: rewritten
+  to name the Calendar (T greps both files; events and notes keep their names).
+- `calendar.filters.label` ("Show"), `calendar.filters.{themes,planets,moon}` (chip labels: "Long themes", "Planets",
+  "Moon"), `calendar.filters.{themes,planets,moon}Hint` ("Jupiter to Pluto · weeks to months", "Sun to Mars · days",
+  "hours").
+- `calendar.nature.{harmonious,tense,conjunction}.label` ("Supportive", "Challenging", "Intensifying") and `.legend`
+  (one line: which aspects, what it feels like).
+- `calendar.title.{conjunction,sextile,square,trine,opposition}`: the transit's name. Params: `body` (the transiting
+  body's name, nominative), `target`, `targetDat`, `targetIns` (the natal point with "your", see below). EN e.g.
+  "{{body}} square {{target}}", "{{body}} opposite {{target}}", "{{body}} conjunct {{target}}"; RU e.g.
+  "{{body}} в квадрате к {{targetDat}}", "{{body}} в соединении с {{targetIns}}", "{{body}} в оппозиции к {{targetDat}}".
+- `calendar.targets.<T>.{name,your,dat,ins,area,short}` for T in Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn,
+  Uranus, Neptune, Pluto, ASC, MC: `name` plain ("Ascendant" / "Асцендент"); `your` nominative with possessive
+  ("your Ascendant" / "ваш Асцендент", «ваша Луна», «ваше Солнце», «ваша Середина неба»); `dat` (EN = your, RU
+  «вашему Асценденту», «вашей Луне»); `ins` (EN = your, RU «вашим Асцендентом», «вашей Луной»); `area` = what the
+  point stands for in a person's chart, a noun phrase that fits "{{target}} stands for {{area}}" / «{{target}}
+  отвечает за {{area}}» (RU accusative); `short` = 2-4 words for a card line ("feelings, home, needs").
+- `calendar.bodies.<B>.{brings,short}` for the ten bodies: `brings` fits "{{body}} brings {{brings}}" / «{{body}}
+  приносит {{brings}}» (RU accusative), e.g. Mars "energy, drive and haste"; `short` 2-4 words.
+- `calendar.aspects.<A>.how`: one sentence on how the aspect works as a transit (A in the five aspects).
+- `calendar.watch.<B>.<N>.{p1,p2,p3}`: exactly three short points "what to pay attention to" for each of the ten bodies
+  and three natures (90 strings per language): concrete, practical, about attention and choices, never "X will
+  happen".
+- `calendar.explain.heading` ("What this means"), `.what` ("What it is"), `.body` ("{{body}} brings {{brings}}."),
+  `.target` ("{{target}} stands for {{area}}." - params `target` (= `your` form), `area`), `.watch` ("What to pay
+  attention to"), `.areaLine` ("Notice where it shows up: {{area}}."), `.when` ("When"), `.active` ("Active
+  {{period}}"), `.exact` ("Exact: {{when}}" - `when` is one or more `.exactAt` joined by the code), `.exactAt` ("{{date}},
+  {{time}}"), `.noExact` (within the orb but not exact this time), `.retrograde` ("{{body}} is retrograde (℞): the
+  theme comes back for a second look."), `.duration` ("How long"), `.backdrop` (a transit is a backdrop for
+  reflection, not a cause and not a prediction), `.close` ("Close"), `.open` ("What does {{name}} mean?" - aria).
+- `calendar.duration.{Moon,Sun,Mercury,Venus,Mars}`: typical length of such a transit ("A few hours: a passing mood.",
+  "About two days.", ...); `calendar.duration.months_{one,few,many,other}` ("About {{count}} month(s): a background
+  theme."; RU plural forms), `calendar.duration.weeks_{one,few,many,other}` (for a slow theme shorter than two
+  months), `calendar.duration.passes_{one,few,many,other}` ("{{count}} exact pass(es)").
+- `calendar.week.themes` ("Themes of the week"), `.themesHint` (they last weeks or months), `.noThemes`,
+  `.exactThisWeek` ("Exact this week"), `.days` ("Days"), `.quietDay` ("Quiet day"), `.alsoActive` ("Also in effect
+  this week"), `.exactOn` ("exact {{date}}"), `.activeSpan` ("active {{period}}"), `.peak` ("Peak of a long theme"),
+  `.yourEvent` ("Your event").
+- `calendar.theme.line`: card line "{{brings}} · {{area}}" (params from `bodies.<B>.short`, `targets.<T>.short`).
+- `calendar.year.themes` ("Long themes of the year"), `.noThemes`, `.events` ("Your events"), `.openMonth` ("Open the
+  first week of {{month}}"), `.weekHint` ("Day-to-day transits are in the week view."), `.beganBefore`,
+  `.continuesAfter`.
+- `help.journal.{filters,colors,themes,days,alsoActive,yearThemes,explanation}` new, and `help.journal.{layer,zoom,
+  sharedDate}` rewritten for the new calendar (plain words, non-causal).
+
 ## Transit intervals, relocated angles and the whole-duet share (feat/journal-intervals-and-duet-share, v2.37.1 -> v2.38.0)
 
 Asked by the owner after the v2.37.1 walkthrough. Journal (#59): Q-009..Q-014 -> DEC-021 (active intervals with

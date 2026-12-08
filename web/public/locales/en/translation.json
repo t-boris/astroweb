@@ -285,7 +285,8 @@
     "transits": "Horoscopes",
     "interpretationPlaceholder": "Interpretations coming soon.",
     "astrologer": "✦ Daily Horoscope",
-    "places": "Places"
+    "places": "Places",
+    "journal": "Journal"
   },
   "ai": {
     "deepDive": "Dig Deeper",
@@ -1372,7 +1373,14 @@
       "compatibility": "Enter your partner's birth details for a two-chart relationship forecast covering the next three months. Pay directly, and stars apply automatically.",
       "astrologer": "Daily Horoscope subscription: personal astrologer letters on your schedule delivered in the app, by email, and via push. Each scheduled letter adds 1 star.",
       "premium": "Stars are the app's currency. They never expire, automatically lower the price of horoscopes and forecasts, and unlock full interpretations with PDF.",
-      "places": "Explore where around the world your natal chart or annual solar return aligns key planets with local chart angles. Compare Relocation and Birthday modes, inspect any city, and optionally check one-way birthday travel."
+      "places": "Explore where around the world your natal chart or annual solar return aligns key planets with local chart angles. Compare Relocation and Birthday modes, inspect any city, and optionally check one-way birthday travel.",
+      "journal": "A private journal of turning points for this profile. Record dated events with a note, answer a reflection question for each, and optionally compare the dates with exact transits to the natal chart."
+    },
+    "journal": {
+      "layer": "Shows the days when a transiting planet forms an exact conjunction, sextile, square, trine or opposition to a point of the natal chart. The year view counts them per day; the week view lists each one with its time in the journal's time zone.",
+      "zoom": "Switches the timeline between a whole year and one week. The focused date stays in focus, and events and transits keep their dates.",
+      "tailor": "The journal can write a question about this event from the text of your note. The text is sent only after you confirm it in a dialog, and the journal asks again whenever the text changes.",
+      "sharedDate": "An event and an exact transit fall on the same calendar day. It is a prompt for reflection, not a sign that one caused the other."
     },
     "chartMusic": {
       "single": "As the beam sweeps counter-clockwise from the left edge, each planet plays in its own timbre when crossed. Enabled aspects briefly sound both linked planets together at the later entry, and you can tap any planet to hear it solo.",
@@ -1809,6 +1817,120 @@
       "W": "W",
       "Z": "Zenith",
       "Nadir": "Nadir"
+    }
+  },
+  "journal": {
+    "eyebrow": "Journal",
+    "title": "Turning points",
+    "subtitle": "Mark the events that changed something for you, come back to them with a reflection question and, if you wish, see which exact transits fell on the same days.",
+    "private": "Only you can see this journal, on any device where you sign in.",
+    "timeZone": "Transit dates use this journal's time zone: {{zone}}",
+    "loading": "Opening the journal…",
+    "signedOut": {
+      "title": "Sign in to keep a private journal for this profile",
+      "text": "Events, notes and answers are saved to your account, so you can come back to them on any device.",
+      "action": "Sign in"
+    },
+    "denied": "This journal belongs to the account that owns this profile. Sign in with that account to open it.",
+    "loadFailed": "The journal could not be opened right now.",
+    "retry": "Try again",
+    "timeline": {
+      "label": "Timeline of events and exact transits",
+      "events": "Your events",
+      "transits": "Exact transits",
+      "layer": "Show exact transits",
+      "zoom": "Scale",
+      "year": "Year",
+      "week": "Week",
+      "previousYear": "Previous year",
+      "nextYear": "Next year",
+      "previousWeek": "Previous week",
+      "nextWeek": "Next week",
+      "today": "Today",
+      "eventMarker_one": "{{count}} event on {{date}}",
+      "eventMarker_other": "{{count}} events on {{date}}",
+      "transitMarker_one": "{{count}} exact transit on {{date}}",
+      "transitMarker_other": "{{count}} exact transits on {{date}}",
+      "transitsLoading": "Calculating exact transits…",
+      "transitsUnavailable": "Transit calculations are unavailable right now — your journal still works.",
+      "noTimeAngles": "Birth time unknown: aspects to the Ascendant and Midheaven are not shown.",
+      "noTransitsWeek": "No exact transits this week.",
+      "noEventsWeek": "No events this week.",
+      "sharedDate": "Shared date",
+      "sharedDateLegend": "An event and an exact transit on the same day: a prompt to reflect, not a cause."
+    },
+    "occurrence": {
+      "label": "{{body}} {{aspect}} natal {{target}}, {{time}}",
+      "labelRetrograde": "{{body}} (retrograde ℞) {{aspect}} natal {{target}}, {{time}}"
+    },
+    "entry": {
+      "newTitle": "Add an event",
+      "date": "Date",
+      "note": "What happened?",
+      "notePlaceholder": "For example: my first day at the new job",
+      "save": "Save event",
+      "saving": "Saving…",
+      "saveFailed": "Could not save. Your text is still here — try again.",
+      "journalFull": "The journal is full: it holds up to 1000 events.",
+      "notFound": "This event no longer exists. It may have been deleted on another device.",
+      "noteRequired": "Write a few words about the event.",
+      "dateInvalid": "Pick a date between 1900 and 2100.",
+      "selectHint": "Select an event on the timeline to reopen its note and question.",
+      "empty": "No events yet. Add the first turning point you want to remember.",
+      "sameDate": "Events on this date",
+      "edit": "Edit",
+      "cancel": "Cancel",
+      "saveChanges": "Save changes",
+      "delete": "Delete",
+      "deleteConfirm": "Delete this event with its note and answer? This cannot be undone.",
+      "deleteYes": "Delete event",
+      "deleteNo": "Keep it",
+      "deleting": "Deleting…",
+      "deleteFailed": "Could not delete the event. Try again.",
+      "answerLabel": "Your answer",
+      "answerPlaceholder": "Write whatever comes to mind…",
+      "saveAnswer": "Save answer",
+      "answerSaved": "Answer saved",
+      "unsaved": "Not saved yet"
+    },
+    "question": {
+      "heading": "Reflection question",
+      "general": "General question",
+      "tailored": "Question about your note",
+      "tailor": "Tailor the question to my note",
+      "tailorAgain": "Tailor a question for the new text",
+      "tailoring": "Writing a question…",
+      "saveNoteFirst": "Save the note first: a question can be tailored only to the saved text.",
+      "tooShort": "Write at least three words in the note to get a question about it.",
+      "noteChanged": "Your note has changed since this question was written.",
+      "declined": "Your note was not shared. Here is a general question.",
+      "tooLittleContext": "The note gives too little context for a question of its own, so here is a general one.",
+      "providerFailed": "A tailored question is not available right now, so here is a general one.",
+      "limitReached": "Today's {{limit}} tailored questions are used up. Here is a general one; you can tailor again tomorrow.",
+      "changed": "The note or the service has changed. Check the text and confirm again."
+    },
+    "general": {
+      "q0": "What did this moment change in the way you see yourself?",
+      "q1": "What helped you most in the first days after this event?",
+      "q2": "Looking back now, what would you tell yourself on that day?",
+      "q3": "What did this turn open up for you, and what did it close?"
+    },
+    "consent": {
+      "title": "Share this note to tailor the question?",
+      "intro": "To write a question about this event, the journal will send the text of this note to:",
+      "recipient": "{{provider}} — {{model}}",
+      "textLabel": "Exactly this text will be sent:",
+      "scope": "Only the text of this note is sent — no other notes, answers, profile or birth data. If you change the text later, the journal will ask you again.",
+      "free": "It costs no stars. Up to {{limit}} tailored questions a day.",
+      "send": "Send this note",
+      "dontSend": "Don't send",
+      "close": "Close"
+    },
+    "coincidence": {
+      "heading": "On the same day",
+      "intro_one": "{{count}} exact transit fell on this date:",
+      "intro_other": "{{count}} exact transits fell on this date:",
+      "prompt": "A shared date is not a cause and not a prediction. If you like, use it as a prompt: does anything in these transits echo what you were living through then?"
     }
   }
 }

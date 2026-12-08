@@ -21,6 +21,7 @@ import NatalChart from "@/components/chart/NatalChart";
 import ChartDuetSection from "@/components/chart/ChartDuetSection";
 import { ForecastView } from "@/components/chart/ForecastView";
 import { GlobalDestinationMapView } from "@/components/map/GlobalDestinationMapView";
+import { JournalView } from "@/components/journal/JournalView";
 import { PlanetsTable } from "@/components/chart/PlanetsTable";
 import { AspectsTable } from "@/components/chart/AspectsTable";
 import { AspectMatrix } from "@/components/chart/AspectMatrix";
@@ -150,7 +151,7 @@ export default function ProfileDetail() {
   const [relocationSaving, setRelocationSaving] = useState(false);
   const [relocationSaveError, setRelocationSaveError] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
-  const validTabs = ["chart", "planets", "aspects", "houses", "interpretation", "oracle", "compatibility", "transits", "places", "astrologer", "premium"];
+  const validTabs = ["chart", "planets", "aspects", "houses", "interpretation", "oracle", "compatibility", "transits", "places", "journal", "astrologer", "premium"];
   const tabParam = searchParams.get("tab");
   const directOrderParam = searchParams.get("directOrder");
   const checkoutParam = searchParams.get("checkout");
@@ -640,6 +641,7 @@ export default function ProfileDetail() {
               ["oracle", t("tabs.oracle", "Oracle")],
               ["transits", t("tabs.transits", "Transits")],
               ["places", t("tabs.places", "Places")],
+              ["journal", t("tabs.journal")],
               ["compatibility", t("tabs.compatibility")],
               ["astrologer", t("tabs.astrologer", "✦ Astrologer")],
             ].map(([v, label]) => (
@@ -887,6 +889,10 @@ export default function ProfileDetail() {
               profile={profile}
               ownerDeviceId={deviceId}
             />
+          </TabsContent>
+
+          <TabsContent value="journal">
+            <JournalView key={profile.id} profileId={profile.id} ownerDeviceId={deviceId} />
           </TabsContent>
 
           <TabsContent value="compatibility">

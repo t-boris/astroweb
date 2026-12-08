@@ -74,7 +74,7 @@ export function TransitExplanation({ id, transit, range, onClose }: TransitExpla
           aria-label={t("calendar.explain.close")}
           title={t("calendar.explain.close")}
           className={cn(
-            "inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground",
+            "inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
             FOCUS_RING,
           )}
         >

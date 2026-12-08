@@ -121,7 +121,7 @@ function CoincidenceItem({
         aria-label={t("calendar.explain.open", { name: title })}
         onClick={onSelect}
         className={cn(
-          "flex w-full items-start gap-2 rounded-lg border px-2 py-1.5 text-left text-sm transition-colors hover:bg-white/[0.04]",
+          "flex w-full items-start gap-2 rounded-lg border px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent",
           tone.border,
           expanded ? tone.soft : "bg-background/20",
           FOCUS_RING,

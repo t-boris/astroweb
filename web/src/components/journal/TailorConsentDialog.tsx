@@ -57,7 +57,7 @@ export function TailorConsentDialog({ open, noteText, dailyLimit, onConfirm, onD
         // The panel fills the dialog box, so only a click on the backdrop targets the dialog itself.
         if (event.target === event.currentTarget) onDecline();
       }}
-      className="m-auto max-h-[90dvh] w-[min(92vw,32rem)] overflow-hidden rounded-2xl border border-primary/35 bg-card p-0 text-foreground shadow-[0_24px_80px_rgba(0,0,0,0.75)] backdrop:bg-[#05070f]/80 backdrop:backdrop-blur-sm"
+      className="m-auto max-h-[90dvh] w-[min(92vw,32rem)] overflow-hidden rounded-sm border border-primary/35 bg-card p-0 text-foreground shadow-xl"
     >
       {open && (
         <div className="max-h-[90dvh] space-y-4 overflow-y-auto p-5 sm:p-6">
@@ -69,7 +69,7 @@ export function TailorConsentDialog({ open, noteText, dailyLimit, onConfirm, onD
               type="button"
               onClick={onDecline}
               aria-label={t("journal.consent.close")}
-              className="rounded-lg border border-border/60 p-1.5 text-muted-foreground transition-colors hover:border-primary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8fb6ff]"
+              className="rounded-lg border border-border/60 p-1.5 text-muted-foreground transition-colors hover:border-primary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <X className="size-4" aria-hidden="true" />
             </button>

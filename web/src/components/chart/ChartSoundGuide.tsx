@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Compass, Download, HelpCircle, Layers, Music, Play, Repeat, Sparkles, Square, Users, X } from "lucide-react";
+import { Compass, Download, Music, Play, Repeat, Square, Users, X } from "lucide-react";
 import {
   MUSIC_BACKGROUND_IDS,
   PLANET_GLYPHS,
@@ -15,7 +15,8 @@ import {
 } from "@astroweb/chart-core";
 import { createChartAudioController } from "@/lib/chartAudioPlayer";
 import type { ChartAudioController } from "@/lib/chartAudioTypes";
-import { cn } from "@/lib/utils";
+import { AtlasIcon } from "@/components/ui/atlas-icon";
+import "./sound-guide.css";
 
 export interface ChartSoundGuideProps {
   /** Whether the button sits on the single-chart bar or the two-chart duet section. */
@@ -67,9 +68,6 @@ const DEFAULT_TIMBRE_DESCRIPTIONS: Record<PlanetMusicId, string> = {
   Pluto: "Deep resonant gong — dark, mystical sub-bass undertone.",
 };
 
-const FOCUS_RING =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8fb6ff]";
-
 /** The backgrounds that make a sound ("No background" has nothing to hear). */
 const GUIDE_BACKGROUNDS = MUSIC_BACKGROUND_IDS.filter(
   (id): id is Exclude<MusicBackgroundId, "none"> => id !== "none",
@@ -89,7 +87,7 @@ function sampleScore(sample: GuideSample, scale: MusicalScaleId): BaseMusicalSco
 }
 
 /**
- * Visible "?" sound-guide button and accessible modal popup explaining the rules of every sound
+ * Sound-guide button and accessible modal popup explaining the rules of every sound
  * (sweeping beam timing, pitch, aspect accents, duet stereo/cross-chart accents, all 10 planet
  * timbres and the four backgrounds with instant click-to-audition samples, endless play and the MP3 download).
  */
@@ -105,6 +103,7 @@ export default function ChartSoundGuide({
   const pressedOutsideRef = useRef(false);
 
   const [open, setOpen] = useState(initialOpen);
+  const [chapter, setChapter] = useState<"voices" | "backgrounds" | "rules">(context === "duet" ? "rules" : "voices");
   const [playingSample, setPlayingSample] = useState<GuideSample | null>(null);
 
   useEffect(() => {
@@ -181,8 +180,7 @@ export default function ChartSoundGuide({
   const rules = [
     {
       id: "beam",
-      icon: Compass,
-      accent: "#e8c969",
+      icon: <Compass size={21} aria-hidden="true" />,
       title: t("chartMusic.guide.rules.beamTitle", "Sweeping beam & timing"),
       body: t(
         "chartMusic.guide.rules.beamBody",
@@ -191,8 +189,7 @@ export default function ChartSoundGuide({
     },
     {
       id: "pitch",
-      icon: Music,
-      accent: "#8fb6ff",
+      icon: <Music size={21} aria-hidden="true" />,
       title: t("chartMusic.guide.rules.pitchTitle", "Pitch & scale"),
       body: t(
         "chartMusic.guide.rules.pitchBody",
@@ -201,8 +198,7 @@ export default function ChartSoundGuide({
     },
     {
       id: "aspects",
-      icon: Sparkles,
-      accent: "#c084fc",
+      icon: <AtlasIcon name="aspect" />,
       title: t("chartMusic.guide.rules.aspectsTitle", "Aspect accents (paired voices)"),
       body: t(
         "chartMusic.guide.rules.aspectsBody",
@@ -211,8 +207,7 @@ export default function ChartSoundGuide({
     },
     {
       id: "duet",
-      icon: Users,
-      accent: "#34d399",
+      icon: <Users size={21} aria-hidden="true" />,
       title: t("chartMusic.guide.rules.duetTitle", "Duet stereo & cross-chart accents"),
       body: t(
         "chartMusic.guide.rules.duetBody",
@@ -231,13 +226,14 @@ export default function ChartSoundGuide({
         data-music-sound-guide={context}
         aria-label={triggerLabel}
         title={triggerLabel}
-        onClick={() => setOpen(true)}
-        className={cn(
-          "inline-flex min-h-[28px] items-center gap-1.5 rounded-full border border-[#8fb6ff]/35 bg-[#8fb6ff]/10 px-2.5 py-1 text-[11px] font-medium text-[#dbeafe] motion-safe:transition-colors hover:border-[#8fb6ff]/70 hover:bg-[#8fb6ff]/20 hover:text-white",
-          FOCUS_RING,
-        )}
+        aria-haspopup="dialog"
+        onClick={() => {
+          setChapter(context === "duet" ? "rules" : "voices");
+          setOpen(true);
+        }}
+        className="sound-guide-trigger"
       >
-        <HelpCircle className="h-3.5 w-3.5 shrink-0 text-[#8fb6ff]" aria-hidden="true" />
+        <AtlasIcon name="sound" />
         <span>{triggerShort}</span>
       </button>
 
@@ -256,253 +252,101 @@ export default function ChartSoundGuide({
           }
           pressedOutsideRef.current = false;
         }}
-        className="m-auto max-h-[86dvh] w-[min(94vw,44rem)] max-w-none flex-col overflow-hidden overscroll-contain rounded-2xl border border-white/15 bg-[#0c1122] p-0 text-foreground shadow-[0_24px_80px_rgba(0,0,0,0.75)] open:flex backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-[#05070f]/80 backdrop:backdrop-blur-sm"
+        className="sound-guide open:flex"
       >
         {open && (
           <>
-            {/* Header */}
-            <div className="flex items-start justify-between gap-3 border-b border-white/10 px-5 py-4">
-              <div className="min-w-0 space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#e8c969]/40 bg-[#e8c969]/12 text-[#e8c969]">
-                    <Layers className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <h1 id={titleId} className="font-serif text-lg font-semibold text-[#e8c969] sm:text-xl">
-                    {titleText}
-                  </h1>
-                </div>
-                <p className="text-xs text-white/70">
-                  {t(
-                    "chartMusic.guide.subtitle",
-                    "Every sound on the chart follows clear astrological rules. Tap any planet below to hear its voice.",
-                  )}
-                </p>
-              </div>
-              <button
-                type="button"
-                data-sound-guide-close=""
-                aria-label={closeLabel}
-                title={closeLabel}
-                onClick={handleClose}
-                className={cn(
-                  "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white/80 transition-colors hover:bg-white/15 hover:text-white",
-                  FOCUS_RING,
-                )}
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
+            <header className="sound-guide-heading">
+              <div className="sound-guide-emblem"><AtlasIcon name="sound" /></div>
+              <h2 id={titleId}>{titleText}</h2>
+              <button type="button" data-sound-guide-close="" aria-label={closeLabel}
+                onClick={handleClose} className="sound-guide-close"><X size={19} aria-hidden="true" /></button>
+            </header>
+            <div className="sound-guide-index" role="group" aria-labelledby={titleId}>
+              {(["voices", "backgrounds", "rules"] as const).map(id => (
+                <button key={id} type="button" aria-pressed={chapter === id} aria-controls={`${titleId}-${id}`}
+                  onClick={() => {
+                    if (chapter !== id) {
+                      controllerRef.current?.stop();
+                      setChapter(id);
+                    }
+                  }}>
+                  {t(`chartMusic.guide.chapters.${id}`)}
+                </button>
+              ))}
             </div>
-
-            {/* Scrollable body */}
-            <div className="space-y-5 overflow-y-auto px-5 py-4">
-              {/* Sound rules */}
-              <div className="space-y-2.5">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-[#8fb6ff]">
-                  {t("chartMusic.guide.rulesHeading", "How the chart becomes music")}
-                </h2>
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  {orderedRules.map((rule) => {
-                    const Icon = rule.icon;
-                    return (
-                      <div
-                        key={rule.id}
-                        data-sound-guide-rule={rule.id}
-                        className="rounded-xl border border-white/10 bg-white/[0.03] p-3"
-                      >
-                        <div className="flex items-center gap-2">
-                          <Icon
-                            className="h-4 w-4 shrink-0"
-                            style={{ color: rule.accent }}
-                            aria-hidden="true"
-                          />
-                          <h3 className="text-xs font-semibold text-white/95">{rule.title}</h3>
-                        </div>
-                        <p className="mt-1.5 text-xs leading-relaxed text-white/72">{rule.body}</p>
+            <section hidden={chapter !== "voices"} id={`${titleId}-voices`} className="sound-guide-page" aria-label={t("chartMusic.guide.planetsHeading")}>
+              <h3>{t("chartMusic.guide.planetsHeading")}</h3>
+              <p>{t("chartMusic.guide.tapToPreview")}</p>
+              <ul className="sound-guide-list">
+                {PLANET_MUSIC_IDS.map(planetId => {
+                  const planet = t(`natalChart.points.${planetId}`, planetId);
+                  const timbre = t(`chartMusic.timbres.${planetId}`, DEFAULT_TIMBRE_LABELS[planetId]);
+                  const register = registerOfPlanet(planetId);
+                  const sample: GuideSample = { kind: "planet", id: planetId };
+                  const active = sameSample(playingSample, sample);
+                  return (
+                    <li key={planetId} data-sound-guide-planet={planetId} data-playing={active}>
+                      <span className="sound-guide-glyph" aria-hidden="true">{PLANET_GLYPHS[planetId]}</span>
+                      <div>
+                        <h4>{planet} <span>· {timbre}</span></h4>
+                        <span className="sound-guide-register">{t(`chartMusic.guide.registers.${register}`, DEFAULT_REGISTER_LABELS[register])}</span>
+                        <p>{t(`chartMusic.guide.timbreDescriptions.${planetId}`, DEFAULT_TIMBRE_DESCRIPTIONS[planetId])}</p>
                       </div>
-                    );
-                  })}
-                </div>
+                      <button type="button" className="sound-guide-play" data-sound-sample={planetId}
+                        aria-pressed={active} aria-label={t("chartMusic.guide.playSampleAria", {planet, timbre})}
+                        onClick={() => handleAudition(sample)}>
+                        {active ? <Square aria-hidden="true" /> : <Play aria-hidden="true" />}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="sound-guide-note">{t("chartMusic.guide.soloTip")}</p>
+            </section>
+
+            <section hidden={chapter !== "backgrounds"} id={`${titleId}-backgrounds`} className="sound-guide-page"
+              data-sound-guide-backgrounds="" aria-label={t("chartMusic.guide.backgroundsHeading")}>
+              <h3>{t("chartMusic.guide.backgroundsHeading")}</h3>
+              <p>{t("chartMusic.guide.backgroundsNote")}</p>
+              <ul className="sound-guide-list">
+                {GUIDE_BACKGROUNDS.map(id => {
+                  const name = t(`chartMusic.backgrounds.${id}`);
+                  const sample: GuideSample = { kind: "background", id };
+                  const active = sameSample(playingSample, sample);
+                  return (
+                    <li key={id} data-sound-guide-background={id} data-playing={active}>
+                      <div><h4>{name}</h4><p>{t(`chartMusic.guide.backgrounds.${id}`)}</p></div>
+                      <button type="button" className="sound-guide-play" data-sound-sample-background={id}
+                        aria-label={t("chartMusic.guide.playBackgroundAria", {name})} aria-pressed={active} onClick={() => handleAudition(sample)}>
+                        {active ? <Square aria-hidden="true" /> : <Play aria-hidden="true" />}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+
+            <section hidden={chapter !== "rules"} id={`${titleId}-rules`} className="sound-guide-page"
+              aria-label={t("chartMusic.guide.rulesHeading")}>
+              <h3>{t("chartMusic.guide.rulesHeading")}</h3>
+              <p>{t("chartMusic.guide.subtitle")}</p>
+              <div className="sound-guide-rules">
+                {orderedRules.map(({id, title, body, icon}) => (
+                  <div key={id} data-sound-guide-rule={id}>
+                    {icon}
+                    <div><h4>{title}</h4><p>{body}</p></div>
+                  </div>
+                ))}
               </div>
-
-              {/* All 10 planet voices */}
-              <div className="space-y-2.5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className="text-xs font-semibold uppercase tracking-wider text-[#8fb6ff]">
-                    {t("chartMusic.guide.planetsHeading", "Each planet’s voice")}
-                  </h2>
-                  <span className="text-[11px] text-white/55">
-                    {t("chartMusic.guide.tapToPreview", "Tap ▶ to hear a sample")}
-                  </span>
-                </div>
-
-                <ul className="grid gap-2 sm:grid-cols-2" role="list">
-                  {PLANET_MUSIC_IDS.map((planetId) => {
-                    const timbre = PLANET_TIMBRES[planetId];
-                    const register = registerOfPlanet(planetId);
-                    const planetName = t(`natalChart.points.${planetId}`, planetId);
-                    const timbreName = t(`chartMusic.timbres.${planetId}`, DEFAULT_TIMBRE_LABELS[planetId]);
-                    const timbreDesc = t(
-                      `chartMusic.guide.timbreDescriptions.${planetId}`,
-                      DEFAULT_TIMBRE_DESCRIPTIONS[planetId],
-                    );
-                    const registerLabel = t(
-                      `chartMusic.guide.registers.${register}`,
-                      DEFAULT_REGISTER_LABELS[register],
-                    );
-                    const isSamplePlaying = sameSample(playingSample, { kind: "planet", id: planetId });
-                    const sampleAria = t("chartMusic.guide.playSampleAria", {
-                      planet: planetName,
-                      timbre: timbreName,
-                      defaultValue: `Play sample of ${planetName} (${timbreName})`,
-                    });
-
-                    return (
-                      <li
-                        key={planetId}
-                        data-sound-guide-planet={planetId}
-                        className={cn(
-                          "flex items-start justify-between gap-2.5 rounded-xl border p-2.5 transition-colors",
-                          isSamplePlaying
-                            ? "border-[#e8c969]/65 bg-[#e8c969]/12"
-                            : "border-white/10 bg-white/[0.025]",
-                        )}
-                      >
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span
-                              aria-hidden="true"
-                              className="font-serif text-base leading-none"
-                              style={{ color: timbre.color }}
-                            >
-                              {PLANET_GLYPHS[planetId]}
-                            </span>
-                            <span className="text-xs font-semibold text-white">{planetName}</span>
-                            <span className="text-[11px] font-medium text-[#e8c969]">
-                              · {timbreName}
-                            </span>
-                            <span className="rounded-full border border-white/12 bg-white/[0.04] px-1.5 py-0.5 text-[10px] text-white/65">
-                              {registerLabel}
-                            </span>
-                          </div>
-                          <p className="text-[11px] leading-snug text-white/70">{timbreDesc}</p>
-                        </div>
-
-                        <button
-                          type="button"
-                          data-sound-sample={planetId}
-                          aria-label={sampleAria}
-                          title={sampleAria}
-                          onClick={() => handleAudition({ kind: "planet", id: planetId })}
-                          className={cn(
-                            "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors",
-                            FOCUS_RING,
-                            isSamplePlaying
-                              ? "border-[#e8c969] bg-[#e8c969]/25 text-[#fff4cc]"
-                              : "border-white/15 bg-white/[0.04] text-white/80 hover:border-[#e8c969]/70 hover:text-[#f4de95]",
-                          )}
-                        >
-                          {isSamplePlaying ? (
-                            <Square className="h-3 w-3" aria-hidden="true" />
-                          ) : (
-                            <Play className="h-3.5 w-3.5 translate-x-[0.5px]" aria-hidden="true" />
-                          )}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+              <div data-sound-guide-endless="" className="sound-guide-notes">
+                <p><Repeat aria-hidden="true" />{t("chartMusic.guide.endless")}</p>
+                <p><Download aria-hidden="true" />{t("chartMusic.guide.download")}</p>
               </div>
-
-              {/* The four backgrounds, each with a sample */}
-              <div data-sound-guide-backgrounds="" className="space-y-2.5">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-[#8fb6ff]">
-                  {t("chartMusic.guide.backgroundsHeading")}
-                </h2>
-                <p className="text-xs leading-relaxed text-white/72">{t("chartMusic.guide.backgroundsNote")}</p>
-
-                <ul className="grid gap-2 sm:grid-cols-2" role="list">
-                  {GUIDE_BACKGROUNDS.map((backgroundId) => {
-                    const name = t(`chartMusic.backgrounds.${backgroundId}`);
-                    const isSamplePlaying = sameSample(playingSample, { kind: "background", id: backgroundId });
-                    const sampleAria = t("chartMusic.guide.playBackgroundAria", { name });
-                    return (
-                      <li
-                        key={backgroundId}
-                        data-sound-guide-background={backgroundId}
-                        className={cn(
-                          "flex items-start justify-between gap-2.5 rounded-xl border p-2.5 transition-colors",
-                          isSamplePlaying
-                            ? "border-[#e8c969]/65 bg-[#e8c969]/12"
-                            : "border-white/10 bg-white/[0.025]",
-                        )}
-                      >
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <span className="text-xs font-semibold text-white">{name}</span>
-                          <p className="text-[11px] leading-snug text-white/70">
-                            {t(`chartMusic.guide.backgrounds.${backgroundId}`)}
-                          </p>
-                        </div>
-
-                        <button
-                          type="button"
-                          data-sound-sample-background={backgroundId}
-                          aria-label={sampleAria}
-                          title={sampleAria}
-                          onClick={() => handleAudition({ kind: "background", id: backgroundId })}
-                          className={cn(
-                            "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors",
-                            FOCUS_RING,
-                            isSamplePlaying
-                              ? "border-[#e8c969] bg-[#e8c969]/25 text-[#fff4cc]"
-                              : "border-white/15 bg-white/[0.04] text-white/80 hover:border-[#e8c969]/70 hover:text-[#f4de95]",
-                          )}
-                        >
-                          {isSamplePlaying ? (
-                            <Square className="h-3 w-3" aria-hidden="true" />
-                          ) : (
-                            <Play className="h-3.5 w-3.5 translate-x-[0.5px]" aria-hidden="true" />
-                          )}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-
-              {/* Endless play and the MP3 download */}
-              <div data-sound-guide-endless="" className="space-y-1.5 rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                <p className="flex items-start gap-2 text-xs leading-relaxed text-white/72">
-                  <Repeat className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#e8c969]" aria-hidden="true" />
-                  <span>{t("chartMusic.guide.endless")}</span>
-                </p>
-                <p className="flex items-start gap-2 text-xs leading-relaxed text-white/72">
-                  <Download className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8fb6ff]" aria-hidden="true" />
-                  <span>{t("chartMusic.guide.download")}</span>
-                </p>
-              </div>
-
-              {/* Solo tip */}
-              <p className="rounded-xl border border-[#8fb6ff]/20 bg-[#8fb6ff]/8 px-3.5 py-2.5 text-xs leading-relaxed text-[#dbeafe]">
-                {t(
-                  "chartMusic.guide.soloTip",
-                  "Tip: click any planet pill under the chart wheel to listen to that single planet in solo mode, then click Full ensemble to bring all voices back.",
-                )}
-              </p>
-            </div>
-
-            {/* Footer */}
-            <div className="flex justify-end border-t border-white/10 px-5 py-3">
-              <button
-                type="button"
-                onClick={handleClose}
-                className={cn(
-                  "inline-flex min-h-[34px] items-center rounded-full border border-[#e8c969]/60 bg-[#e8c969]/15 px-4 py-1.5 text-xs font-semibold text-[#f4de95] transition-colors hover:border-[#e8c969] hover:bg-[#e8c969]/25",
-                  FOCUS_RING,
-                )}
-              >
-                {t("chartMusic.guide.gotIt", "Got it")}
-              </button>
-            </div>
+            </section>
+            <footer className="sound-guide-footer">
+              <button type="button" onClick={handleClose} className="atlas-dial">{t("chartMusic.guide.gotIt")}</button>
+            </footer>
           </>
         )}
       </dialog>

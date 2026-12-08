@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { Download, Loader2, Share2 } from "lucide-react";
 import type { BaseMusicalScore } from "@astroweb/chart-core";
 import { HelpBubble } from "@/components/HelpBubble";
-import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/utils";
 import {
   MUSIC_DOWNLOAD_FORMS,
@@ -17,26 +16,6 @@ import {
 
 /** How long the "saved" or "shared" line stays. */
 const DONE_VISIBLE_MS = 8000;
-
-const FOCUS_RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8fb6ff]";
-
-const STYLES = {
-  chart: {
-    button: `inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-white/80 motion-safe:transition-colors hover:border-white/35 hover:text-white aria-expanded:border-white/35 aria-disabled:cursor-default aria-disabled:opacity-70 aria-disabled:hover:border-white/15 disabled:cursor-default disabled:opacity-40 ${FOCUS_RING}`,
-    choice: `inline-flex min-h-[30px] items-center rounded-full border border-[#e8c969]/45 bg-[#e8c969]/10 px-2.5 py-1 text-xs font-medium text-[#f4de95] motion-safe:transition-colors hover:border-[#e8c969] hover:bg-[#e8c969]/20 ${FOCUS_RING}`,
-    done: "text-[11px] text-emerald-300",
-    error: "rounded-lg border border-rose-400/35 bg-rose-500/10 px-3 py-2 text-xs text-rose-200",
-  },
-  duet: {
-    button: cn(
-      buttonVariants({ variant: "outline", size: "sm" }),
-      "border-[#8fb6ff]/40 text-[#8fb6ff] hover:bg-[#8fb6ff]/10 hover:text-[#b4ceff] aria-disabled:cursor-default aria-disabled:opacity-80",
-    ),
-    choice: cn(buttonVariants({ variant: "outline", size: "sm" }), "border-[#8fb6ff]/40 text-[#dbeafe] hover:bg-[#8fb6ff]/10"),
-    done: "text-xs text-emerald-300",
-    error: "text-xs text-destructive",
-  },
-} as const;
 
 export interface ChartMusicDownloadProps {
   /** The single chart's music (downloaded) or the duet (shared where the device can share files, else downloaded). */
@@ -89,7 +68,6 @@ export default function ChartMusicDownload({
     return () => window.clearTimeout(timer);
   }, [status]);
 
-  const styles = STYLES[kind];
   const preparing = status.kind === "preparing";
   const label = kind === "duet" ? t("chartMusic.duet.shareAudio") : t("chartMusic.download.button");
   const Icon = preparing ? Loader2 : kind === "duet" ? Share2 : Download;
@@ -121,7 +99,7 @@ export default function ChartMusicDownload({
       aria-expanded={open}
       aria-controls={open ? choicesId : undefined}
       onClick={toggleChoices}
-      className={styles.button}
+      className="music-key"
     >
       <Icon className={cn("h-3.5 w-3.5", preparing && "animate-spin")} aria-hidden="true" />
       <span>{preparing ? t("chartMusic.download.preparing", { percent: status.percent }) : label}</span>
@@ -163,7 +141,7 @@ export default function ChartMusicDownload({
                 type="button"
                 data-music-download-form={form}
                 onClick={() => start(form)}
-                className={styles.choice}
+                className="music-key"
               >
                 {t(`chartMusic.download.${form}`, { duration: formatMusicTime(downloadLengthSec(cycleSec, form)) })}
               </button>
@@ -172,12 +150,12 @@ export default function ChartMusicDownload({
         )}
       </div>
       {doneText && (
-        <p role="status" data-music-download-done="" className={styles.done}>
+        <p role="status" data-music-download-done="" className="text-sm text-foreground">
           {doneText}
         </p>
       )}
       {status.kind === "error" && (
-        <p role="alert" data-music-download-error="" className={styles.error}>
+        <p role="alert" data-music-download-error="" className="text-sm text-destructive">
           {kind === "duet" ? t("chartMusic.duet.shareError") : t("chartMusic.download.error")}
         </p>
       )}

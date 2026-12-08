@@ -73,7 +73,7 @@ export function AspectsList({ aspects }: AspectsListProps) {
                 <td>{status ? t(`natalChart.aspects.${status}`) : "—"}</td>
                 <td>
                   <div className="flex items-center gap-2">
-                    <div className="h-2 w-16 overflow-hidden rounded-full" style={{ background: "rgba(140,165,235,0.18)" }}>
+                    <div className="h-2 w-16 overflow-hidden rounded-full bg-secondary">
                       <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: aspectColor }} />
                     </div>
                     <span className="text-xs text-muted-foreground">{pct}%</span>

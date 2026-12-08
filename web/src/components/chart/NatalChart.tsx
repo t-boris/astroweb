@@ -411,7 +411,7 @@ export default function NatalChart({ chart, allowImageDownload = false, birthSky
           aria-label={t("natalWheel.maximize")}
           title={t("natalWheel.maximize")}
           data-wheel-maximize
-          className="absolute right-0 top-0 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white/80 backdrop-blur-sm transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8fb6ff]"
+          className="absolute right-0 top-0 z-20 inline-flex h-10 w-10 items-center justify-center rounded-sm border border-border bg-card text-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <Maximize2 className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -486,7 +486,7 @@ export default function NatalChart({ chart, allowImageDownload = false, birthSky
             </MaximizedWheel>
 
             {estimated && (
-              <p role="note" data-wheel-note="time-estimated" className="mt-3 text-center text-xs text-amber-200/80">
+              <p role="note" data-wheel-note="time-estimated" className="mt-3 text-center text-xs text-brass">
                 {t("natalWheel.timeEstimatedNote")}
               </p>
             )}
@@ -534,8 +534,8 @@ export default function NatalChart({ chart, allowImageDownload = false, birthSky
             aria-pressed={showSymbols}
             onClick={() => setShowSymbols((value) => !value)}
             className={cn(
-              "rounded-full border px-3 py-1.5 text-xs font-medium text-white/80 transition-all duration-200",
-              showSymbols ? "border-white/40" : "border-white/10 opacity-50",
+              "music-key",
+              showSymbols ? "border-brass" : "border-border",
             )}
           >
             {t("natalWheel.aspectSymbols")}

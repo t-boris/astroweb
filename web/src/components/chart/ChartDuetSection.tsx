@@ -41,7 +41,7 @@ import { Button } from "@/components/ui/button";
 import { HelpBubble } from "@/components/HelpBubble";
 import ChartSoundGuide from "./ChartSoundGuide";
 import ChartMusicDownload from "./ChartMusicDownload";
-import { DUET_CHIP_CLASS, MusicBackgroundPicker, MusicRepeatToggle } from "./ChartMusicOptions";
+import { MusicBackgroundPicker, MusicRepeatToggle } from "./ChartMusicOptions";
 import { formatMusicTime, type MusicDownloadForm } from "./chartMusicModel";
 import WheelSvg from "./WheelSvg";
 import { buildWheelModel } from "./wheelModel";
@@ -470,14 +470,13 @@ export function ChartDuetSection({
       : undefined;
 
   const playbackControls = (
-    <div className="space-y-3 rounded-xl border border-border/60 bg-background/50 p-3.5 sm:p-4">
+    <div className="space-y-3 rounded-sm border border-border/60 bg-background/50 p-3.5 sm:p-4">
       {/* Background under both charts (off by default; the chip that suits the pair is marked) */}
       <MusicBackgroundPicker
         value={background}
         suggestion={backgroundSuggestion}
         onSelect={(next) => updateMusicPrefs({ background: next })}
         scope="duet"
-        tone="duet"
       />
 
       <div className="flex flex-wrap items-center gap-2">
@@ -487,7 +486,7 @@ export function ChartDuetSection({
           disabled={!canPlay}
           onClick={handlePlay}
           data-duet-play
-          className="bg-[#e8c969] font-semibold text-[#1a1606] hover:bg-[#f2dd9a]"
+          className="music-key music-transport"
         >
           {isPlaying ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
           {isPlaying
@@ -507,12 +506,12 @@ export function ChartDuetSection({
           {t("chartMusic.stop", "Stop")}
         </Button>
 
-        <MusicRepeatToggle loop={loop} onToggle={() => updateMusicPrefs({ loop: !loop })} tone="duet" />
+        <MusicRepeatToggle loop={loop} onToggle={() => updateMusicPrefs({ loop: !loop })} />
 
         <span data-duet-clock className="ml-auto text-xs tabular-nums text-muted-foreground">
           {formatMusicTime(cyclePosSec)} / {formatMusicTime(fullCycleSec)}
           {loop && (
-            <span data-music-endless="" className="ml-1 text-[#e8c969]">
+            <span data-music-endless="" className="ml-1 text-brass">
               <span aria-hidden="true">∞</span>
               <span className="sr-only">{t("chartMusic.endless")}</span>
             </span>
@@ -523,7 +522,7 @@ export function ChartDuetSection({
       {/* Synchronized sweep progress bar over the cycle; the shared file holds one cycle or the long version */}
       <div className="space-y-1">
         <div
-          className="relative h-2.5 w-full overflow-hidden rounded-full bg-white/10"
+          className="relative h-2.5 w-full overflow-hidden rounded-full bg-accent"
           role="progressbar"
           aria-label={t("chartMusic.duet.progressLabel", "Duet sweep progress")}
           aria-valuemin={0}
@@ -531,7 +530,7 @@ export function ChartDuetSection({
           aria-valuenow={Math.round(cyclePosSec * 10) / 10}
         >
           <div
-            className="relative h-full rounded-full bg-gradient-to-r from-[#e8c969] to-[#8fb6ff] transition-[width] duration-75"
+            className="relative h-full rounded-full bg-brass transition-[width] duration-75"
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -571,7 +570,7 @@ export function ChartDuetSection({
         <div className="min-w-[min(100%,16rem)] flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <HelpBubble helpKey="chartMusic.duet" label={t("chartMusic.duet.title", "Duet of Two Charts")}>
-              <h3 className="flex items-center gap-2 font-serif text-xl text-[#e8c969]">
+              <h3 className="flex items-center gap-2 font-serif text-xl text-brass">
                 <Music className="h-5 w-5 shrink-0" aria-hidden="true" />
                 <span>{t("chartMusic.duet.title", "Duet of Two Charts")}</span>
               </h3>
@@ -600,7 +599,7 @@ export function ChartDuetSection({
                 aria-pressed={active}
                 data-duet-scale={scaleId}
                 onClick={() => setScale(scaleId)}
-                className={DUET_CHIP_CLASS}
+                className="music-key"
               >
                 {t(`chartMusic.scales.${scaleId}`, SCALE_DEFAULTS[scaleId])}
               </button>
@@ -613,10 +612,10 @@ export function ChartDuetSection({
         <div className="space-y-4">
           <div
             data-duet-need-second-profile
-            className="flex flex-col items-start justify-between gap-4 rounded-xl border border-[#e8c969]/35 bg-[#e8c969]/8 p-4 sm:flex-row sm:items-center"
+            className="flex flex-col items-start justify-between gap-4 rounded-sm border border-brass/35 bg-brass/8 p-4 sm:flex-row sm:items-center"
           >
             <div className="space-y-1">
-              <p className="font-serif text-base text-[#e8c969]">
+              <p className="font-serif text-base text-brass">
                 {t(
                   "chartMusic.duet.needSecondProfileTitle",
                   "Add a second saved profile to play a duet",
@@ -654,7 +653,7 @@ export function ChartDuetSection({
             <Link
               to="/profile/new"
               data-duet-create-profile
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-[#e8c969] px-4 py-2 text-sm font-semibold text-[#1a1606] transition-colors hover:bg-[#f2dd9a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e8c969]"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-brass px-4 py-2 text-sm font-semibold text-[#193334] transition-colors hover:bg-brass/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass"
             >
               <UserPlus className="h-4 w-4" aria-hidden="true" />
               {t("chartMusic.duet.createSecondProfile", "Create second profile")}
@@ -742,7 +741,7 @@ export function ChartDuetSection({
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span
                 data-duet-count="natal-A"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#e8c969]/35 bg-[#e8c969]/10 px-2.5 py-1 text-[#e8c969]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-brass/35 bg-brass/10 px-2.5 py-1 text-brass"
               >
                 {t("chartMusic.duet.natalAAccents", {
                   a: profileA.name,
@@ -752,7 +751,7 @@ export function ChartDuetSection({
               </span>
               <span
                 data-duet-count="natal-B"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#8fb6ff]/35 bg-[#8fb6ff]/10 px-2.5 py-1 text-[#8fb6ff]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-primary/35 bg-primary/10 px-2.5 py-1 text-primary"
               >
                 {t("chartMusic.duet.natalBAccents", {
                   b: profileB.name,
@@ -762,7 +761,7 @@ export function ChartDuetSection({
               </span>
               <span
                 data-duet-count="cross-chart"
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-2.5 py-1 text-foreground"
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-foreground"
               >
                 {t("chartMusic.duet.crossChartAccents", {
                   count: accentCounts.crossChart,
@@ -776,7 +775,7 @@ export function ChartDuetSection({
                   <span
                     key={accent.key}
                     data-duet-active-cross-aspect={accent.aspectType}
-                    className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium shadow-xs"
+                    className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium"
                     style={{
                       borderColor: color,
                       color,
@@ -803,7 +802,7 @@ export function ChartDuetSection({
           <div className="grid gap-5 md:grid-cols-2">
             <div
               data-duet-ring="A"
-              className="space-y-3 rounded-xl border border-[#e8c969]/25 bg-black/25 p-3.5"
+              className="space-y-3 rounded-sm border border-brass/25 bg-background p-3.5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
@@ -812,14 +811,14 @@ export function ChartDuetSection({
                     style={{ backgroundColor: RING_A_BEAM_COLOR }}
                     aria-hidden="true"
                   />
-                  <span className="truncate font-serif text-base text-[#e8c969]">
+                  <span className="truncate font-serif text-base text-brass">
                     {profileA?.name ?? t("chartMusic.duet.ringALabel", "Chart A")}
                   </span>
                 </div>
                 {modelA && (
                   <span
                     data-duet-left-edge="A"
-                    className="rounded-full border border-[#e8c969]/30 bg-[#e8c969]/10 px-2.5 py-0.5 text-[11px] text-[#e8c969]"
+                    className="rounded-full border border-brass/30 bg-brass/10 px-2.5 py-0.5 text-[11px] text-brass"
                   >
                     {t("chartMusic.duet.leftEdge", "Left edge")}: {formatLeftEdge(modelA.rotation)}
                   </span>
@@ -860,7 +859,7 @@ export function ChartDuetSection({
 
             <div
               data-duet-ring="B"
-              className="space-y-3 rounded-xl border border-[#8fb6ff]/25 bg-black/25 p-3.5"
+              className="space-y-3 rounded-sm border border-primary/25 bg-background p-3.5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
@@ -869,14 +868,14 @@ export function ChartDuetSection({
                     style={{ backgroundColor: RING_B_BEAM_COLOR }}
                     aria-hidden="true"
                   />
-                  <span className="truncate font-serif text-base text-[#8fb6ff]">
+                  <span className="truncate font-serif text-base text-primary">
                     {profileB?.name ?? t("chartMusic.duet.ringBLabel", "Chart B")}
                   </span>
                 </div>
                 {modelB && (
                   <span
                     data-duet-left-edge="B"
-                    className="rounded-full border border-[#8fb6ff]/30 bg-[#8fb6ff]/10 px-2.5 py-0.5 text-[11px] text-[#8fb6ff]"
+                    className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[11px] text-primary"
                   >
                     {t("chartMusic.duet.leftEdge", "Left edge")}: {formatLeftEdge(modelB.rotation)}
                   </span>

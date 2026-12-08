@@ -39,7 +39,7 @@ const request = (data: Record<string, unknown>, uid: string | null = "uid-1") =>
   rawRequest: { headers: { origin: "https://natalmystic.com" } },
 });
 
-describe("checkout metadata carries the analytics state (REQ-002)", () => {
+describe("checkout sessions", () => {
   beforeEach(() => {
     h.fake = createFakeFirestore();
     h.create = vi.fn().mockResolvedValue({ url: "https://checkout.stripe.test/s" });
@@ -70,6 +70,20 @@ describe("checkout metadata carries the analytics state (REQ-002)", () => {
   it("star pack: a client that sends no analytics object (old bundle) is treated as not consented", async () => {
     await (createCheckoutSession as unknown as Callable).run(request({ profileId: "p1", ownerDeviceId: "dev1", packId: "pair" }));
     expect(h.create.mock.calls[0][0].metadata.ga_consent).toBe("denied");
+  });
+
+  it.each([
+    ["daily", "monthly", "month", 3000],
+    ["every_2_days", "monthly", "month", 1500],
+    ["weekly", "monthly", "month", 750],
+    ["daily", "annual", "year", 17982],
+    ["every_2_days", "annual", "year", 13500],
+    ["weekly", "annual", "year", 6750],
+  ])("quotes %s with %s billing in Stripe Checkout", async (cadence, billingPeriod, interval, cents) => {
+    await (subscribeAstrologer as unknown as Callable).run(request({ profileId: "p1", cadence, billingPeriod }));
+    expect(h.create.mock.calls[0][0].line_items).toMatchObject([
+      { price_data: { currency: "usd", unit_amount: cents, recurring: { interval } }, quantity: 1 },
+    ]);
   });
 
   it("subscription: analytics state is written to BOTH session and subscription_data metadata", async () => {

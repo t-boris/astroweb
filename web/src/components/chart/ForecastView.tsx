@@ -1,3 +1,4 @@
+import { AtlasIcon } from "@/components/ui/atlas-icon";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Calendar, CheckCircle2, RefreshCw, Sparkles, ArrowRight, History } from "lucide-react";
@@ -244,7 +245,6 @@ export function ForecastView({
         <div
           className="ds-card space-y-4 p-4 sm:p-6"
           data-testid={`horoscope-result-${periodType}`}
-          style={{ background: "linear-gradient(120deg, rgba(91,141,239,0.12), rgba(232,201,105,0.06))" }}
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -430,7 +430,7 @@ export function ForecastView({
           data-testid="period-card-day"
           className={`rounded-2xl border p-4 text-left transition-all ${
             selectedPeriod === "day"
-              ? "border-primary bg-primary/15 shadow-[0_0_24px_-10px_rgba(91,141,239,0.65)]"
+              ? "border-primary bg-primary/15"
               : "border-border/60 bg-background/40 hover:border-primary/60"
           }`}
         >
@@ -455,7 +455,7 @@ export function ForecastView({
           data-testid="period-card-month"
           className={`rounded-2xl border p-4 text-left transition-all ${
             selectedPeriod === "month"
-              ? "border-brass-ink bg-brass/12 shadow-[0_0_24px_-10px_rgba(232,201,105,0.55)]"
+              ? "border-brass-ink bg-brass/12"
               : "border-border/60 bg-background/40 hover:border-brass-ink/60"
           }`}
         >
@@ -486,7 +486,7 @@ export function ForecastView({
           data-testid="period-card-year"
           className={`rounded-2xl border p-4 text-left transition-all ${
             selectedPeriod === "year"
-              ? "border-brass-ink bg-brass/12 shadow-[0_0_24px_-10px_rgba(232,201,105,0.55)]"
+              ? "border-brass-ink bg-brass/12"
               : "border-border/60 bg-background/40 hover:border-brass-ink/60"
           }`}
         >
@@ -541,11 +541,10 @@ export function ForecastView({
           {!loading && !error && text && (
             <div
               className="ds-card space-y-3 p-4 sm:p-6"
-              style={{ background: "linear-gradient(120deg, rgba(91,141,239,0.12), rgba(140,165,235,0.04))" }}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-3">
-                  <span className="text-3xl">🌙</span>
+                  <AtlasIcon name="forecast" className="size-9 text-brass-ink" />
                   <div>
                     <HelpBubble helpKey="transits.today">
                       <h3 className="font-serif text-xl text-primary">
@@ -568,7 +567,7 @@ export function ForecastView({
           )}
 
           {/* Clear distinction between free horoscope for today and recurring daily subscription (REQ-004 AC #1) */}
-          <div className="rounded-2xl border border-brass-ink/25 bg-gradient-to-r from-[#5b8def]/10 to-[#e8c969]/[0.07] p-4 sm:flex sm:items-center sm:justify-between sm:gap-4">
+          <div className="rounded-sm border-l-2 border-brass-ink bg-secondary/60 p-4 sm:flex sm:items-center sm:justify-between sm:gap-4">
             <div className="space-y-1">
               <p className="text-sm font-medium text-foreground">
                 {t("horoscopes.dailySubBannerTitle", "Хотите подробные персональные письма каждый день?")}

@@ -214,10 +214,10 @@ export default function AstrologerPanel({ profileId, profileName, onOpenFreeToda
   // ---- Subscribed: status card ----------------------------------------------
   if (sub && sub.status !== "canceled") {
     return (
-      <div className="relative overflow-hidden rounded-2xl border border-brass-ink/30 bg-gradient-to-b from-[#e8c969]/[0.06] to-transparent p-6 shadow-[0_0_40px_-12px_rgba(232,201,105,0.25)]">
+      <div className="ds-card relative border-t-2 border-t-brass-ink p-6">
         {error && <p className="mb-3 text-sm text-destructive">{error}</p>}
         <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-brass/10 ring-1 ring-[#e8c969]/40 text-2xl text-brass-ink shadow-[0_0_20px_rgba(232,201,105,0.25)]">
+          <div className="flex h-14 w-14 flex-none items-center justify-center rounded-full border-4 border-double border-brass-ink/50 bg-brass/15 text-2xl text-brass-ink">
             ✦
           </div>
           <div>
@@ -226,7 +226,7 @@ export default function AstrologerPanel({ profileId, profileName, onOpenFreeToda
               <HelpBubble helpKey="astrologer.status">
                 <span className="text-primary">{statusLabel(sub.status)}</span>
               </HelpBubble>{" "}
-              · {t(`hub.cad${cadKey(sub.cadence)}`)} · {t(`hub.${sub.billingPeriod}`)}
+              · {t(`hub.cad${cadKey(sub.cadence)}`)} · {t(sub.billingPeriod === "annual" ? "hub.annualPlain" : "hub.monthly")}
               {profileName ? ` · ${profileName}` : ""}
             </p>
           </div>
@@ -351,14 +351,14 @@ export default function AstrologerPanel({ profileId, profileName, onOpenFreeToda
   // ---- Not subscribed: Daily Horoscope Subscription offer (REQ-004, DEC-005) ----
   return (
     <div
-      className="relative overflow-hidden rounded-2xl border border-brass-ink/25 bg-gradient-to-b from-[#5b8def]/[0.05] via-transparent to-[#e8c969]/[0.04] p-6 shadow-[0_0_50px_-16px_rgba(91,141,239,0.35)]"
+      className="ds-card relative border-t-2 border-t-brass-ink p-6"
       data-testid="daily-subscription-offer"
     >
       {error && <p className="mb-3 text-sm text-destructive">{error}</p>}
 
       {/* Hero */}
       <div className="flex items-start gap-4">
-        <div className="flex h-16 w-16 flex-none items-center justify-center rounded-2xl bg-gradient-to-br from-[#5b8def]/30 to-[#e8c969]/20 ring-1 ring-[#8fb6ff]/30 text-3xl text-primary shadow-[0_0_24px_rgba(91,141,239,0.35)]">
+        <div className="flex h-16 w-16 flex-none items-center justify-center rounded-full border-4 border-double border-brass-ink/50 bg-brass/15 text-3xl text-primary">
           ✦
         </div>
         <div>
@@ -448,7 +448,7 @@ export default function AstrologerPanel({ profileId, profileName, onOpenFreeToda
                 data-testid={`cadence-${c.value}`}
                 className={`relative rounded-xl border p-3 text-left transition-all ${
                   active
-                    ? "border-primary bg-primary/15 shadow-[0_0_20px_-8px_rgba(91,141,239,0.6)]"
+                    ? "border-primary bg-primary/15"
                     : "border-border/50 hover:border-primary/60 hover:bg-primary/5"
                 }`}
               >

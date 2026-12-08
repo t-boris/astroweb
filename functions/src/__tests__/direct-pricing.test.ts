@@ -18,11 +18,14 @@ describe("daily horoscope subscription pricing (REQ-004, DEC-005)", () => {
     expect(stripeInterval("annual")).toBe("year");
   });
 
-  it("leaves non-daily cadence pricing unchanged", () => {
-    expect(monthlyPriceCents("every_2_days")).toBe(999);
-    expect(priceCents("every_2_days", "annual")).toBe(8991);
-    expect(monthlyPriceCents("weekly")).toBe(266);
-    expect(priceCents("weekly", "annual")).toBe(2394);
+  it.each([
+    ["every_2_days", 1500, 13500],
+    ["weekly", 750, 6750],
+    ["every_5_days", 400, 3600],
+    ["every_2_weeks", 133, 1197],
+  ] as const)("charges the listed monthly and annual prices for %s", (cadence, monthly, annual) => {
+    expect(priceCents(cadence, "monthly")).toBe(monthly);
+    expect(priceCents(cadence, "annual")).toBe(annual);
   });
 });
 

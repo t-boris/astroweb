@@ -49,7 +49,7 @@ export default function MaximizedWheel({ open, onClose, label, closeLabel, child
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="m-0 h-dvh max-h-none w-dvw max-w-none items-center justify-center bg-transparent p-0 text-white open:flex backdrop:bg-[#05070f]/95 backdrop:backdrop-blur-sm"
+      className="m-0 h-dvh max-h-none w-dvw max-w-none items-center justify-center bg-[#102e32] p-0 text-foreground open:flex"
     >
       {open && children}
       <button
@@ -57,7 +57,7 @@ export default function MaximizedWheel({ open, onClose, label, closeLabel, child
         onClick={onClose}
         aria-label={closeLabel}
         title={closeLabel}
-        className="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white/90 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8fb6ff]"
+        className="absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-sm border border-border bg-card text-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <X className="h-5 w-5" aria-hidden="true" />
       </button>

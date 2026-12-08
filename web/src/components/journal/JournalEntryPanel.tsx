@@ -322,10 +322,10 @@ function SelectedEntry({
                 aria-pressed={e.id === entry.id}
                 onClick={() => onSelectEntry(e.id)}
                 className={cn(
-                  "max-w-full truncate rounded-full border px-3 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8fb6ff]",
+                  "max-w-full truncate rounded-full border px-3 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   e.id === entry.id
                     ? "border-[#7dd3fc] bg-[#7dd3fc]/20 text-foreground"
-                    : "border-border/60 text-muted-foreground hover:border-[#7dd3fc]/70 hover:text-foreground",
+                    : "border-border/60 text-muted-foreground hover:border-primary hover:text-foreground",
                 )}
               >
                 {excerpt(e.note, 48)}

@@ -212,13 +212,13 @@ function FilterChips({
             >
               <span className="flex items-center gap-1.5 text-sm font-medium">
                 <span
-                  className={cn("flex size-3.5 items-center justify-center rounded-[4px] border", on ? "border-primary bg-primary text-[#070a14]" : "border-border")}
+                  className={cn("flex size-3.5 items-center justify-center rounded-[4px] border", on ? "border-primary bg-primary text-primary-foreground" : "border-border")}
                   aria-hidden="true"
                 >
                   {on && <Check className="size-3" strokeWidth={3} />}
                 </span>
                 {t(calendarFilterKey(tier, "label"))}
-                <span className="rounded-full bg-white/10 px-1.5 text-[11px] tabular-nums leading-4">{counts[tier]}</span>
+                <span className="rounded-full bg-secondary px-1.5 text-[11px] tabular-nums leading-4">{counts[tier]}</span>
               </span>
               <span className="text-[11px] leading-tight text-muted-foreground">{t(calendarFilterKey(tier, "hint"))}</span>
             </button>
@@ -260,7 +260,7 @@ function ThemeCard({ t, language, interval, week, expanded, onSelect, onClose }:
         aria-label={t("calendar.explain.open", { name: title })}
         onClick={onSelect}
         className={cn(
-          "flex w-full gap-3 rounded-xl border bg-background/30 p-3 text-left transition-colors hover:bg-white/[0.04]",
+          "flex w-full gap-3 rounded-xl border bg-background/30 p-3 text-left transition-colors hover:bg-accent",
           tone.border,
           // Closed cards share a grid row and match its height; an open card spans the row alone and must leave room
           // for its explanation inside the same list item.
@@ -349,7 +349,7 @@ function DayRow({
           {...(isToday ? { "aria-current": "date" as const } : {})}
           onClick={() => onFocusDate(day.date)}
           className={cn(
-            "flex items-baseline gap-1.5 rounded-md px-1 py-0.5 text-left transition-colors hover:bg-white/5",
+            "flex items-baseline gap-1.5 rounded-md px-1 py-0.5 text-left transition-colors hover:bg-accent",
             FOCUS_RING,
             isToday ? "text-primary" : "text-foreground/90",
           )}
@@ -445,7 +445,7 @@ function DayItem({ t, language, item, week, expanded, onSelect, onClose }: ItemP
         aria-label={t("calendar.explain.open", { name: title })}
         onClick={onSelect}
         className={cn(
-          "flex w-full items-start gap-2 rounded-lg border px-2 py-1.5 text-left transition-colors hover:bg-white/[0.04]",
+          "flex w-full items-start gap-2 rounded-lg border px-2 py-1.5 text-left transition-colors hover:bg-accent",
           tone.border,
           expanded ? tone.soft : "bg-background/20",
           FOCUS_RING,
@@ -492,7 +492,7 @@ function AlsoActiveItem({ t, language, interval, week, expanded, onSelect, onClo
         aria-label={t("calendar.explain.open", { name: title })}
         onClick={onSelect}
         className={cn(
-          "flex w-full items-start gap-2 rounded-lg border px-2 py-1.5 text-left transition-colors hover:bg-white/[0.04]",
+          "flex w-full items-start gap-2 rounded-lg border px-2 py-1.5 text-left transition-colors hover:bg-accent",
           tone.border,
           expanded ? tone.soft : "bg-background/20",
           FOCUS_RING,

@@ -430,3 +430,7 @@ On the live browser walkthrough of `Play your natal chart` in MarkView's embedde
 ## All `docs/` updates go to `main` without asking
 
 Owner rule (Boris, 2026-12-07): uncommitted documentation under `docs/` (`docs/features/`, `docs/bugs/`, `docs/handoffs/`) should be committed and shipped to `main` (via branch + PR) without stopping to ask.
+
+## HTML5 `<input type="number" min={1} step={10}>` silently rejects round numbers like `500`
+
+HTML5 anchors `step` to `min`, so `min={1} step={10}` only validates `1, 11, 21, …, 491, 501` and blocks form submission with `stepMismatch` on the default value `500`. Use `step="any"` (or `step={1}`) whenever `min` is `1` and users enter arbitrary budgets or quantities, and verify form submission in a real browser click walkthrough.

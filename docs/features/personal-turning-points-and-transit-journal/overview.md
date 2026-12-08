@@ -2,7 +2,7 @@
 type: feature
 id: personal-turning-points-and-transit-journal
 title: Personal turning points and transit journal
-status: ready
+status: implementing
 owner: Boris Tsekinovsky
 created: 2026-12-07
 provenance: Created by an AI agent through MarkView from Выбрано владельцем AstroWeb в чате 7 декабря 2026 года, идея №5 «Транзиты + дневник поворотных моментов».
@@ -32,6 +32,7 @@ understanding_notes:
   Dependencies: Текущий сервис вычисляет аспекты на заданный момент и делает выборки дат для прогноза. Для шкалы дневника нужен расчёт дат, на которые приходятся точные аспекты. [Сервис транзитов](/Users/boris/github.com/astroweb/functions/src/services/transits.ts:39)
   Acceptance Criteria: REQ-001 включает проверку входа и владения профилем. Для посетителя без входа выбран показ приглашения войти. REQ-002 уже задаёт проверяемое поведение синхронных шкал.
 questions_left: 0
+issues: [59]
 ---
 
 # Personal turning points and transit journal

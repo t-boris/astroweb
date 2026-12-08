@@ -5,7 +5,8 @@ import { authorizeJournal, ensureJournal } from "../services/journalStore";
 import { resolveOwnedChart } from "../services/chartResolver";
 import { computeJournalTransits, natalTargetsFromChart } from "../services/journalTransits";
 import { isValidDate } from "../validation/profile";
-import type { TransitOccurrence } from "../types/journal";
+import type { JournalAngles, JournalTransitsResult } from "../types/journal";
+import type { Profile } from "../types";
 
 /** Longest requested range, counted in calendar days from start to end inclusive. */
 export const MAX_TRANSIT_RANGE_DAYS = 400;
@@ -13,12 +14,19 @@ export const MAX_TRANSIT_RANGE_DAYS = 400;
 const MIN_DATE = "1900-01-01";
 const MAX_DATE = "2100-12-31";
 
-export interface JournalTransitsResult {
-  /** The journal's stored zone that dated every occurrence (DEC-014). */
-  timeZone: string;
-  /** False when the birth time is unknown; then there are no ASC or MC targets (DEC-015). */
-  timeKnown: boolean;
-  occurrences: TransitOccurrence[];
+export type { JournalTransitsResult };
+
+const inRange = (value: unknown, limit: number): value is number =>
+  typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= limit;
+
+/**
+ * DEC-022: the switched-on new place of residence of the stored profile, or null for the birthplace. Read on the
+ * server only, so every device gets the same angles. Coordinates outside the valid range count as no relocation,
+ * as `resolveOwnedChart` would fall back to the birthplace for them.
+ */
+export function relocationOf(profile: Profile): { lat: number; lng: number; place: string } | null {
+  if (profile.relocationEnabled !== true || !inRange(profile.currentLat, 90) || !inRange(profile.currentLng, 180)) return null;
+  return { lat: profile.currentLat, lng: profile.currentLng, place: profile.currentPlace ?? "" };
 }
 
 function readDate(value: unknown, field: string): string {
@@ -40,9 +48,11 @@ function readRange(data: Record<string, unknown> | undefined): { start: string; 
 }
 
 /**
- * Exact transit-to-natal aspects for the journal's transit layer (API contract item 5, REQ-002). Owner only; the
- * dates come from the journal's stored time zone, created with the caller's zone on the first call (DEC-018).
- * Any failure after access and input checks answers `unavailable` so the journal stays usable without the layer.
+ * Exact transit-to-natal aspects and their active intervals for the journal's transit layer (REQ-002, DEC-021).
+ * Owner only; the dates come from the journal's stored time zone, created with the caller's zone on the first call
+ * (DEC-018). ASC and MC come from the chart relocated to the profile's stored new place of residence when it is
+ * switched on (DEC-022); the planets do not depend on place. Any failure after access and input checks answers
+ * `unavailable` so the journal stays usable without the layer.
  */
 export const getJournalTransits = onCall(async (request): Promise<JournalTransitsResult> => {
   let checked = false;
@@ -52,14 +62,23 @@ export const getJournalTransits = onCall(async (request): Promise<JournalTransit
     checked = true;
     const journal = await ensureJournal(profileId, request.data?.timeZone);
     const timeKnown = !profile.timeUnknown;
-    const { chart } = await resolveOwnedChart({ profileId, uid });
-    const occurrences = computeJournalTransits({
+    // Without a birth time there are no angles, and the planets do not depend on place.
+    const relocation = timeKnown ? relocationOf(profile) : null;
+    const { chart } = await resolveOwnedChart(
+      relocation ? { profileId, uid, relocationLat: relocation.lat, relocationLng: relocation.lng } : { profileId, uid },
+    );
+    const { occurrences, intervals } = computeJournalTransits({
       targets: natalTargetsFromChart(chart, timeKnown),
       timeZone: journal.timeZone,
       start,
       end,
     });
-    return { timeZone: journal.timeZone, timeKnown, occurrences };
+    const angles: JournalAngles | null = !timeKnown
+      ? null
+      : relocation
+        ? { source: "relocation", place: relocation.place }
+        : { source: "birth", place: profile.birthPlace ?? "" };
+    return { timeZone: journal.timeZone, timeKnown, occurrences, intervals, angles };
   } catch (err) {
     if (!checked && err instanceof HttpsError) throw err;
     logger.error("getJournalTransits failed", {

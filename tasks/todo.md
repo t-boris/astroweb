@@ -8,10 +8,13 @@ account per UTC day), Q-007 -> DEC-017 (Journal tab, `?tab=journal`). Proposed: 
 - [x] Spec answers written back (Q-005..Q-007, DEC-015..DEC-019, REQ-001/REQ-002), GitHub issue #59 created and linked.
 - [x] Shared server types `functions/src/types/journal.ts` and store `functions/src/services/journalStore.ts`
       (`authorizeJournal`, `ensureJournal`, `normalizeTimeZone`, `deleteJournal`, refs).
-- [ ] I-4 exact-transit solver + `getJournalTransits` callable (agent A).
-- [ ] I-1 + I-3 server: entries CRUD, tailoring with per-note confirmation, AI task `journalQuestion`, delete cascade (agent B).
-- [ ] I-2 + I-3 + I-5 web: Journal tab, entry editor, consent dialog, synchronized year/week timelines (agent C).
-- [ ] Integration: `functions/src/index.ts` exports, full test + build, version bump 2.37.0, PR, CI, merge, deploy, live check.
+- [x] I-4 exact-transit solver + `getJournalTransits` callable (agent A): 19 tests, ~1,700 passes/yr in ~270 ms (commit 7bcf974).
+- [x] I-1 + I-3 server: entries CRUD, tailoring with per-note confirmation, AI task `journalQuestion`, delete cascade (agent B):
+      48 journal tests, functions suite 683/683, lint clean (commit 72e2310, incl. `index.ts` exports).
+- [x] I-2 + I-3 + I-5 web: Journal tab, entry editor, consent dialog, synchronized year/week timelines (agent C):
+      44 new tests, web suite 534/534, build green, 0 px page overflow at 375 px (commit a0342ab).
+- [x] `functions/src/index.ts` exports all five callables; version bump 2.37.0.
+- [ ] PR, CI, merge, deploy, live check.
 
 ### API contract (all callables: signed-in owner only via `authorizeJournal`; errors are HttpsError)
 

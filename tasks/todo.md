@@ -1,3 +1,57 @@
+## Chart music: backgrounds, endless play and MP3 download (feat/chart-music-background, v2.40.0 -> v2.41.0)
+
+The owner (2026-12-08): optional background for the chart music, several backgrounds that match the chart's play,
+download of the chart music, endless play; with repeat and a background on it "should be music". New MarkView feature
+`chart-music-backgrounds-endless-play-and-mp3-download` (related to `play-your-natal-chart`), issue #71. Answers
+Q-001..Q-004 -> DEC-001 (synthesized, chart key/tempo, chords at the angles), DEC-002 (Cosmos/Pulse/Star harp/Tide, off
+by default, element hint), DEC-003 (MP3, new encoder approved), DEC-004 (seamless loop, background A/B variants).
+AI proposals: DEC-005 (`@breezystack/lamejs` LGPL-3.0 lazy chunk, 192 kbps, One cycle / Long 5 cycles, duet
+attachment MP3), DEC-006 (duet same controls, prefs in localStorage, free). Requirements REQ-003, REQ-004, REQ-005.
+
+- [x] Spec: feature, questions with the owner's answers, decisions, requirements, issue #71, status implementing.
+- [ ] Engine (agent E): chart-core background score + forms, synth voices + circular render, player loop, MP3 module.
+- [ ] UI (agent U): music bar + duet controls, download menu, sound-guide backgrounds, prefs, EN/RU texts and help.
+- [ ] Integration, full CI sequence, render/encode timing, version 2.41.0, PR, CI, merge, deploy, live read-only
+      check (play, repeat, backgrounds, download), criteria ticked, verified.
+
+### Contract (agents E and U)
+
+chart-core (`chartMusic.ts`, exported from the package index), owned by E:
+- `type MusicBackgroundId = "none" | "cosmos" | "pulse" | "harp" | "tide"`; `MUSIC_BACKGROUND_IDS` (that order);
+  `BACKGROUND_ELEMENTS: Record<Exclude<MusicBackgroundId,"none">, Element>` = cosmos earth, pulse fire, harp air,
+  tide water.
+- `suggestedBackground(charts: readonly ChartResult[]): { background: Exclude<MusicBackgroundId,"none">; element:
+  Element } | null` - the element with the most of the 10 music planets (all given charts together); null on a tie
+  for first place.
+- `ChartMusicSettings` gains `background: MusicBackgroundId` (default "none").
+- `type ScoreForm = "once" | "loop" | "long"`; `LONG_VERSION_CYCLES = 5`; `SingleChartScoreOptions` and
+  `DuetScoreOptions` gain `form?: ScoreForm` (default "once").
+- `BaseMusicalScore` gains `form: ScoreForm`, `loop: boolean` (form === "loop": render circularly, no end fade) and
+  `backgroundEvents: readonly BackgroundNoteEvent[]`; `fullCycleDurationSec` stays one cycle; `durationSec` is one
+  cycle for "once", one cycle (no background) or two cycles (background: variant A then B) for "loop", and
+  5 cycles plus a ring-out tail for "long". Planet `events` are repeated per cycle in the buffer (ids suffixed).
+- `interface BackgroundNoteEvent { id; voice: "pad" | "pulse" | "bass" | "harp" | "tide"; timeSec; durationSec;
+  frequencyHz; velocity; pan; variant: "A" | "B" }`.
+- `cyclePositionSec(score, timeSec): number` - time within the current cycle for display (mod cycle).
+- `getPlaybackVisualState` keeps working for all forms (beam from the position within the cycle).
+- `buildBackgroundSampleScore(background, scale): BaseMusicalScore` - about 6 s of the background alone (two bars,
+  two chords) for the sound guide's preview.
+
+web/src/lib, owned by E:
+- `renderScoreToPcm` renders planet and background events; circular when `score.loop`; soft fades for "long".
+- `ChartAudioController.play/updateScore` loop the buffer when `score.loop` (never finish by themselves; snapshot
+  `currentTimeSec` in [0, durationSec)); `updateScore` keeps the position (mod the new duration).
+- New `chartAudioMp3.ts`: `MP3_BITRATE_KBPS = 192`; `chartMusicFileName(kind: "chart" | "duet", form: "once" |
+  "long")` -> `natal-chart-music.mp3`, `natal-chart-music-long.mp3`, `natal-duet.mp3`, `natal-duet-long.mp3`;
+  `encodeMp3(pcm, { onProgress?, signal? })` (lazy `import("@breezystack/lamejs")`, chunked, yields to the UI);
+  `downloadChartMusic(score, { fileName, onProgress?, signal? }, deps?)` -> `{ method: "download"; fileName }`;
+  `shareOrDownloadChartMusic(score, { title, text, fileName, onProgress?, signal? }, deps?)` -> `DuetShareResult`
+  (replaces `shareOrDownloadDuetAudio`; the WAV path goes when nothing uses it).
+
+UI, owned by U: `ChartMusicBar.tsx`, `ChartDuetSection.tsx`, `NatalChart.tsx`, `ChartSoundGuide.tsx`, a new
+download component, new `web/src/lib/chartMusicPrefs.ts` (`{ background, loop }`, key
+`astroweb:chartMusic:prefs:v1`), `helpKeys.ts`, EN/RU locales, component tests.
+
 ## Remove ticket search from the destination map (feat/remove-ticket-search, v2.39.0 -> v2.40.0)
 
 The owner (2026-12-08): «Лучше вообще удали поиск билетов» - the flight provider (Amadeus) was never configured, so

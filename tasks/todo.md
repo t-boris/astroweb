@@ -8,9 +8,13 @@ DEC-026 (written explanations, no AI), DEC-027 (filters, Moon off; year = theme 
 requirements REQ-003, REQ-004, REQ-005. Journal DEC-011 and DEC-024 superseded.
 
 - [x] Spec: feature, questions with the owner's answers, decisions, requirements, issue #65, status implementing.
-- [ ] Texts (agent T): `calendar.*`, help texts, tab rename in EN/RU - contract below.
-- [ ] Code (agent U): model, week, year, explanation panel, filters, tab id, tests - contract below.
-- [ ] Integration: remove unused keys, full test/lint/build, local visual check with the mock backend.
+- [x] Texts (agent T): `calendar.*`, help texts, tab rename in EN/RU - contract below (260 EN / 266 RU keys; 90
+      watch points; RU titles checked for all 12 points).
+- [x] Code (agent U): model, week, year, explanation panel, filters, tab id, tests - contract below (web 601/601).
+- [x] Integration: "The Sun/The Moon" subject form for sentences; removed 33 unused journal keys; fixed an open
+      theme card overlapping the next items (`h-full` on the card button only while closed); static renders of the
+      week (EN/RU, open theme and day item), the year and a 380 px column with a 2026 fixture of a fictional chart,
+      checked in headless Chrome (no overflow). REQ-005 AC7 worded for the app's help bubble.
 - [ ] Version 2.39.0, PR, CI green, merge, deploy, live walkthrough (read-only), criteria ticked, verified.
 
 ### Contract (both agents read this; neither edits this file)

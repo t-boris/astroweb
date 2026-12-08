@@ -18,7 +18,8 @@ import { normalizeLanguage } from "../services/prompts";
 /**
  * Callables of the personal turning points journal (contract items 1-4 in tasks/todo.md). Each starts with
  * `authorizeJournal`: a signed-in account that owns the profile, never a device id (DEC-005). Every input is
- * checked before anything is written, so a refused request leaves no trace.
+ * checked before anything is written, so a refused request leaves no trace. No response names the AI provider or
+ * model: AI settings are for the admin only (DEC-020).
  */
 
 /** Unexpected failures become `internal` with a log line; HttpsErrors pass through unchanged. */
@@ -32,7 +33,7 @@ async function guarded<T>(name: string, request: CallableRequest, run: () => Pro
   }
 }
 
-/** `{ profileId, timeZone }` -> `{ journal, entries, tailoring, tailorQuota }`; creates the journal on the first open. */
+/** `{ profileId, timeZone }` -> `{ journal, entries, tailorQuota }`; creates the journal on the first open. */
 export const getJournal = onCall((request) =>
   guarded("getJournal", request, async () => {
     const { uid, profileId } = await authorizeJournal(request);
@@ -77,9 +78,10 @@ export const deleteJournalEntry = onCall((request) =>
 );
 
 /**
- * `{ profileId, entryId, noteText, provider, confirmed, language }` -> `{ outcome, entry }`. Sends the saved note
- * of that entry, and nothing else, to the provider the owner confirmed (DEC-012, DEC-019). Free, stored with the
- * entry and limited to 20 requests per account and UTC day (DEC-016).
+ * `{ profileId, entryId, noteText, confirmed, language }` -> `{ outcome, entry }`. Sends the saved note of that
+ * entry, and nothing else, to the AI service the admin configured, once the owner confirmed that exact text
+ * (DEC-012, DEC-019, DEC-020). A `provider` a client may still send is ignored. Free, stored with the entry and
+ * limited to 20 requests per account and UTC day (DEC-016).
  */
 export const tailorJournalQuestion = onCall({ timeoutSeconds: 120, secrets: AI_SECRETS }, (request) =>
   guarded("tailorJournalQuestion", request, async () => {
@@ -90,7 +92,6 @@ export const tailorJournalQuestion = onCall({ timeoutSeconds: 120, secrets: AI_S
       profileId,
       entryId,
       noteText: request.data?.noteText,
-      provider: request.data?.provider,
       confirmed: request.data?.confirmed,
       language: normalizeLanguage(request.data?.language),
     });

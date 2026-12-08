@@ -607,7 +607,7 @@ export const AI_TASKS: readonly AiTaskSpec[] = [
     id: "journalQuestion",
     label: "Journal reflection question",
     description:
-      "Turning points journal: one reflection question tailored to a journal note, sent only after the owner confirms sharing that exact note (free, stored with the entry, at most 20 per account per day). Only the note text is sent. In a test run the Question input stands for the note.",
+      "Turning points journal: one reflection question tailored to a journal note, sent only after the owner confirms sharing that exact note (free, stored with the entry, at most 20 per account per day). Only the note text is sent. Users are told only that the note goes to an external AI service: the provider and model chosen here are never shown to them. In a test run the Question input stands for the note.",
     languages: ["en", "ru"],
     parts: [
       {

@@ -17,6 +17,7 @@
   font-size: .82rem;
 }
 .sky-launch svg { width: 23px; height: 23px; color: #e9cb89; }
+.sky-tooltip-entry { position: static; width: 100%; }
 .sky-launch:hover { background: #264d48; }
 .atlas-chart-grid:has([data-sky-open]) { grid-template-columns: minmax(0, 1fr); }
 .atlas-wheel[data-sky-open] { padding: 0; background: transparent; border: 0; }
@@ -55,7 +56,7 @@
 }
 .sky-imprint span + span { border-left: 1px solid var(--sky-rule); padding-left: .7rem; }
 .sky-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; padding: clamp(.7rem, 2vw, 1.6rem); }
-.sky-plate { min-width: 0; align-self: start; overflow: hidden; background: #102e32; border: 1px solid #274442; border-radius: 3px; color: #e1eadd; }
+.sky-plate { min-width: 0; align-self: start; background: #102e32; border: 1px solid #274442; border-radius: 3px; color: #e1eadd; }
 .sky-viewport { position: relative; max-width: 640px; margin-inline: auto; }
 .sky-legend {
   display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1rem;

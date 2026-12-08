@@ -178,7 +178,7 @@ function BigThree({ chart }: { chart: ChartResult }) {
     <div className="grid grid-cols-3 gap-2 sm:gap-3">
       {items.map((it) => {
         const el = signElement(it.sign);
-        const c = el ? ELEMENT_COLORS[el].ink : "#8fb6ff";
+        const c = el ? ELEMENT_COLORS[el].ink : "var(--primary)";
         return (
           <div
             key={it.label}
@@ -217,13 +217,13 @@ function ProgressRing({ done, total, label }: { done: number; total: number; lab
       <div className="flex items-center gap-2">
         <div className="relative h-11 w-11">
           <svg viewBox="0 0 40 40" className="h-11 w-11 -rotate-90">
-            <circle cx="20" cy="20" r={radius} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="3" />
+            <circle cx="20" cy="20" r={radius} fill="none" stroke="var(--border)" strokeWidth="3" />
             <circle
               cx="20"
               cy="20"
               r={radius}
               fill="none"
-              stroke="#e8c969"
+              stroke="var(--brass-ink)"
               strokeWidth="3"
               strokeLinecap="round"
               strokeDasharray={circumference}
@@ -907,10 +907,6 @@ export function InterpretationView({
 
       {mode !== "interpretation" && (
       <div className="ds-card relative overflow-hidden p-4 space-y-3 sm:p-6">
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-20"
-          style={{ background: "linear-gradient(180deg, rgba(232,201,105,0.10) 0%, transparent 100%)" }}
-        />
         <div className="relative flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
             <div className="flex h-10 w-10 flex-none items-center justify-center rounded-full border border-brass-ink/40 bg-brass/10 text-lg text-brass-ink">
@@ -989,7 +985,7 @@ export function InterpretationView({
         <div className="flex flex-col">
           <HelpBubble helpKey="oracle.question" actionable label={t("a11y.oracleQuestion")} side="top">
             <textarea
-              className="w-full min-h-24 rounded-md border bg-background px-3 py-2 text-sm leading-relaxed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#e8c969]"
+              className="w-full min-h-24 rounded-md border bg-background px-3 py-2 text-sm leading-relaxed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               value={oracleQuestion}
               onChange={(e) => {
                 setOracleQuestion(e.target.value);
@@ -1199,13 +1195,9 @@ export function InterpretationView({
         return (
           <article
             key={blockId}
-            className="relative overflow-hidden rounded-2xl border bg-[var(--surface)] p-4 sm:p-6"
-            style={{ borderColor: hexToRgba(accent, 0.25) }}
+            className="ds-card relative overflow-hidden p-4 sm:p-6"
+            style={{ borderInlineStart: `3px solid ${accent}` }}
           >
-            <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-24"
-              style={{ background: `linear-gradient(180deg, ${hexToRgba(accent, 0.16)} 0%, transparent 100%)` }}
-            />
             <span
               aria-hidden
               className="pointer-events-none absolute -right-3 -bottom-7 select-none font-serif text-[130px] leading-none opacity-[0.06]"
@@ -1268,13 +1260,9 @@ export function InterpretationView({
         return (
           <article
             key={blockId}
-            className="relative overflow-hidden rounded-2xl border bg-[var(--surface)] p-4 sm:p-6"
-            style={{ borderColor: hexToRgba(accent, 0.25) }}
+            className="ds-card relative overflow-hidden p-4 sm:p-6"
+            style={{ borderInlineStart: `3px solid ${accent}` }}
           >
-            <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-24"
-              style={{ background: `linear-gradient(180deg, ${hexToRgba(accent, 0.16)} 0%, transparent 100%)` }}
-            />
             <span
               aria-hidden
               className="pointer-events-none absolute -right-3 -bottom-7 select-none font-serif text-[130px] leading-none opacity-[0.06]"

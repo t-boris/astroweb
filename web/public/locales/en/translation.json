@@ -1531,9 +1531,14 @@
     },
     "guide": {
       "openButton": "What do the sounds mean?",
+      "chapters": {
+        "voices": "Voices",
+        "backgrounds": "Backgrounds",
+        "rules": "How it works"
+      },
       "openButtonShort": "Sounds",
       "title": "What each sound means",
-      "subtitle": "Every sound on the chart follows clear astrological rules. Tap ▶ to hear any planet or background.",
+      "subtitle": "The chart sets when each voice enters, which note it plays and which planets sound together.",
       "close": "Close sound guide",
       "gotIt": "Got it",
       "rulesHeading": "How the chart becomes music",

@@ -925,7 +925,7 @@ export default function ProfileDetail() {
           <TabsContent value="premium">
             <Card className="ds-card border-brass-ink/40 p-5 sm:p-7">
               <div className="text-center">
-                <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-brass/10 ring-2 ring-[#e8c969]/50 shadow-[0_0_30px_rgba(232,201,105,0.2)]">
+                <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-brass/10 ring-2 ring-brass-ink/50">
                   <span className="text-3xl text-brass-ink">✦</span>
                 </div>
                 <HelpBubble helpKey={tabHelpKey("premium")}>
@@ -952,7 +952,7 @@ export default function ProfileDetail() {
               </div>
 
               {window.location.search.includes("checkout=success") && (
-                <div className="mt-5 rounded-md border border-green-500/30 bg-green-500/20 px-4 py-3 text-center text-sm text-green-400">
+                <div className="mt-5 rounded-md border border-green-500/30 bg-green-500/20 px-4 py-3 text-center text-sm text-emerald-800">
                   {t("premium.success", "Purchase successful! Your premium features have been updated.")}
                 </div>
               )}
@@ -963,7 +963,7 @@ export default function ProfileDetail() {
                     type="button"
                     onClick={() => handleBuyPack("reading")}
                     disabled={checkoutLoading !== null}
-                    className="mt-5 flex w-full items-center gap-3 rounded-2xl border border-brass-ink/60 bg-gradient-to-r from-[#e8c969]/15 to-transparent p-4 text-left transition-colors hover:from-[#e8c969]/25"
+                    className="mt-5 flex w-full items-center gap-3 rounded-sm border border-brass-ink/60 bg-brass/10 p-4 text-left transition-colors hover:bg-brass/20"
                   >
                     <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-brass/20 text-xl">🎁</span>
                     <span className="min-w-0 flex-1">
@@ -987,7 +987,7 @@ export default function ProfileDetail() {
                       key={pack.id}
                       className={`relative flex flex-col rounded-2xl border p-4 ${
                         pack.popular
-                          ? "border-brass-ink/60 bg-brass/[0.07] shadow-[0_0_30px_-12px_rgba(232,201,105,0.5)] sm:col-span-2"
+                          ? "border-brass-ink/60 bg-brass/[0.07] sm:col-span-2"
                           : "border-border/60 bg-background/30"
                       }`}
                     >
@@ -1049,7 +1049,7 @@ export default function ProfileDetail() {
                         disabled={checkoutLoading !== null}
                         className={`mt-3 ${
                           pack.popular
-                            ? "bg-brass text-[#1a1606] shadow-[0_0_15px_rgba(232,201,105,0.5)] hover:bg-brass/80"
+                            ? "bg-brass text-[#1a1606] hover:bg-brass/80"
                             : "bg-brass/15 text-brass-ink border border-brass-ink/40 hover:bg-brass/25"
                         }`}
                       >

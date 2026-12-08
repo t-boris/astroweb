@@ -12,7 +12,7 @@ export const TEXTAREA_CLASS =
 export const DATE_INPUT_CLASS = "w-full [color-scheme:dark] sm:w-48";
 
 /** Keyboard focus of the calendar's own buttons. */
-export const FOCUS_RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8fb6ff]";
+export const FOCUS_RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /** Glyph of a transiting body or a natal target; ASC and MC are written as letters. */
 export function journalPointGlyph(id: JournalTargetId): string {

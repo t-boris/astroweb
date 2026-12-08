@@ -58,7 +58,7 @@ function usePanelWidth() {
 function cardStyle(profile: Profile) {
   if (!profile.subscription) return undefined;
   const colour = SUBSCRIPTION_COLOURS[profile.subscription.state];
-  return { borderColor: `${colour}66`, background: `linear-gradient(135deg, ${colour}14, transparent 60%)` };
+  return { borderColor: `${colour}66`, borderInlineStart: `3px solid ${colour}` };
 }
 
 /**

@@ -182,7 +182,7 @@ export function DestinationCityCard({
               </span>
             )}
             {(city.isCurrentCity || sameAsCurrent) && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/45 bg-cyan-500/15 px-2 py-0.5 text-[11px] font-medium text-cyan-200">
+              <span className="inline-flex items-center gap-1 rounded-full border border-primary/45 bg-secondary/15 px-2 py-0.5 text-[11px] font-medium text-primary">
                 <MapPin className="size-3" aria-hidden="true" />
                 {t("destinationMap.card.currentCityBadge")}
               </span>
@@ -471,7 +471,7 @@ export function DestinationCityCard({
             {t("destinationMap.card.noCurrentCityNote")}
           </p>
         ) : sameAsCurrent ? (
-          <p className="rounded-xl border border-cyan-400/30 bg-cyan-500/10 p-3 text-xs text-cyan-100">
+          <p className="rounded-xl border border-primary/30 bg-secondary/10 p-3 text-xs text-foreground">
             {t("destinationMap.card.viewingCurrentCityNote")}
           </p>
         ) : (
@@ -489,7 +489,7 @@ export function DestinationCityCard({
                     <th scope="col" className="px-3 py-2 font-medium text-foreground">
                       {name}
                     </th>
-                    <th scope="col" className="px-3 py-2 font-medium text-cyan-200">
+                    <th scope="col" className="px-3 py-2 font-medium text-primary">
                       {localizedCityTitle(currentCityResult, lang).name}
                     </th>
                   </tr>

@@ -451,7 +451,7 @@ export function HouseAreasView({ chart }: HouseAreasViewProps) {
         )}
       </div>
 
-      <Card className="glass-card">
+      <Card className="ds-card">
         <CardHeader>
           <CardTitle>{t("houseAreas.allHouses.title")}</CardTitle>
           <p className="text-sm text-muted-foreground">
@@ -513,7 +513,7 @@ export function HouseAreasView({ chart }: HouseAreasViewProps) {
         </CardContent>
       </Card>
 
-      <Card className="glass-card">
+      <Card className="ds-card">
         <CardHeader>
           <CardTitle>{t("houseAreas.people.title")}</CardTitle>
         </CardHeader>
@@ -582,7 +582,7 @@ export function HouseAreasView({ chart }: HouseAreasViewProps) {
       </Card>
 
       {areas.map((area, areaIndex) => (
-        <Card key={area.key} className="glass-card">
+        <Card key={area.key} className="ds-card">
           <CardHeader>
             <CardTitle>{t(`houseAreas.sections.${area.key}`)}</CardTitle>
           </CardHeader>

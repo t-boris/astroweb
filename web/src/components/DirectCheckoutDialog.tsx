@@ -290,7 +290,7 @@ function DirectCheckoutDialogOpen({
       {...({ closedby: submitting ? "none" : "any" } as Record<string, string>)}
       onClose={handleNativeClose}
       onCancel={handleNativeCancel}
-      className="ds-dialog m-auto w-[min(92vw,30rem)] max-h-[90dvh] overflow-y-auto rounded-2xl border border-brass-ink/40 bg-card p-5 text-foreground shadow-[0_24px_80px_rgba(0,0,0,0.75)] sm:p-6"
+      className="ds-dialog m-auto w-[min(92vw,30rem)] max-h-[90dvh] overflow-y-auto rounded-sm border border-brass-ink/40 bg-card p-5 text-foreground shadow-xl sm:p-6"
       data-testid="direct-checkout-dialog"
     >
       <div className="flex items-start justify-between gap-3">

@@ -418,6 +418,15 @@ describe("ChartSoundGuide popup and sound rules", () => {
       tagsWith(duetHtml, "div", "data-sound-guide-rule").map((d) => d["data-sound-guide-rule"])[0],
     ).toBe("duet");
 
+    for (const [markup, expected] of [[enHtml, "voices"], [duetHtml, "rules"]]) {
+      const selected = tagsWith(markup, "button", "aria-controls").filter(button => button["aria-pressed"] === "true");
+      expect(selected).toHaveLength(1);
+      const pageId = selected[0]["aria-controls"];
+      expect(pageId.endsWith(`-${expected}`)).toBe(true);
+      const pages = tagsWith(markup, "section", "id");
+      expect(pages.filter(page => !("hidden" in page)).map(page => page.id)).toEqual([pageId]);
+    }
+
     // Russian translations render cleanly with zero raw keys
     await i18next.changeLanguage("ru");
     try {

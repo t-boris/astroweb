@@ -106,7 +106,7 @@ export function CalendarYear(props: CalendarYearProps) {
                   title={t("calendar.year.openMonth", { month: longName, date: formatJournalDate(m.first, language) })}
                   onClick={() => props.onOpenWeek(m.first)}
                   className={cn(
-                    "min-w-0 truncate rounded-md border-l border-border/30 px-0.5 py-1 text-center text-[11px] font-medium text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground sm:text-xs",
+                    "min-w-0 truncate rounded-md border-l border-border/30 px-0.5 py-1 text-center text-[11px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:text-xs",
                     FOCUS_RING,
                   )}
                 >
@@ -235,7 +235,7 @@ function EventsTrack({
         <span className={cn("size-2.5 rounded-full", EVENT_TONE.solid)} aria-hidden="true" />
         {t("calendar.year.events")}
       </span>
-      <div className="relative h-8 rounded-md bg-white/[0.02]" role="group" aria-label={t("calendar.year.events")} onKeyDown={moveWithinTrack}>
+      <div className="relative h-8 rounded-md bg-secondary/55" role="group" aria-label={t("calendar.year.events")} onKeyDown={moveWithinTrack}>
         <TrackBackdrop columns={columns} year={year} today={today} />
         {dates.map((date) => {
           const dayEntries = byDate.get(date) ?? [];
@@ -261,11 +261,11 @@ function EventsTrack({
               <span
                 aria-hidden="true"
                 className={cn(
-                  "flex items-center justify-center rounded-full text-[8.5px] font-bold leading-none text-[#06141c] shadow-[0_0_8px_rgba(125,211,252,0.55)]",
+                  "flex items-center justify-center rounded-full text-[8.5px] font-bold leading-none text-foreground",
                   EVENT_TONE.solid,
                   dayEntries.length > 1 ? "size-3.5" : "size-2.5",
                   isShared && "ring-2 ring-white/80",
-                  holdsSelected && "outline-2 outline-offset-2 outline-[#bae6fd]",
+                  holdsSelected && "outline-2 outline-offset-2 outline-ring",
                 )}
               >
                 {dayEntries.length > 1 ? dayEntries.length : ""}
@@ -327,7 +327,7 @@ function ThemeRow({
         aria-controls={panelId}
         aria-label={t("calendar.explain.open", { name: title })}
         onClick={onSelect}
-        className={cn(ROW_GRID, "w-full rounded-lg px-1 py-1 text-left transition-colors hover:bg-white/[0.04]", expanded && tone.soft, FOCUS_RING)}
+        className={cn(ROW_GRID, "w-full rounded-lg px-1 py-1 text-left transition-colors hover:bg-accent", expanded && tone.soft, FOCUS_RING)}
       >
         <span className="min-w-0">
           <span className="flex items-start gap-1.5 text-sm leading-snug text-foreground">
@@ -356,7 +356,7 @@ function ThemeRow({
             <span
               key={o.id}
               data-exact-date={o.date}
-              className="absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[1px] bg-white shadow-[0_0_4px_rgba(255,255,255,0.8)]"
+              className="absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[1px] bg-white"
               style={{ left: percent(axisPoint(o.date, year)) }}
             />
           ))}

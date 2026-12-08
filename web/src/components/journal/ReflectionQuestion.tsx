@@ -97,7 +97,7 @@ export function ReflectionQuestion({ entry, quota, noteDirty, onTailor }: Reflec
 
   return (
     <section
-      className="space-y-3 rounded-xl border border-primary/25 bg-gradient-to-br from-[#8fb6ff]/[0.08] to-transparent p-4"
+      className="space-y-3 rounded-sm border-l-2 border-primary/50 bg-secondary/55 p-4"
       aria-labelledby={`question-${entry.id}`}
       data-question={showGeneral ? "general" : "tailored"}
     >

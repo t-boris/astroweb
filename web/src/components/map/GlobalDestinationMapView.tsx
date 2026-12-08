@@ -110,11 +110,11 @@ function goalAccentClasses(goal: DestinationGoal, active: boolean): string {
   }
   switch (goal) {
     case "public-role":
-      return "border-brass-ink/70 bg-brass/12 text-foreground shadow-[0_0_24px_-12px_rgba(232,201,105,0.65)]";
+      return "border-brass-ink/70 bg-brass/12 text-foreground";
     case "partnership":
-      return "border-[#f48fb1]/70 bg-[#f48fb1]/12 text-foreground shadow-[0_0_24px_-12px_rgba(244,143,177,0.65)]";
+      return "border-rose-700/70 bg-rose-700/12 text-foreground";
     case "home-family":
-      return "border-primary/70 bg-primary/12 text-foreground shadow-[0_0_24px_-12px_rgba(143,182,255,0.65)]";
+      return "border-primary/70 bg-primary/12 text-foreground";
   }
 }
 
@@ -1246,10 +1246,10 @@ export function GlobalDestinationMapView({
           <section className="ds-card space-y-4 p-5">
             {/* Current-city quick comparison banner (REQ-001 AC5) */}
             {currentCityResult && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-400/30 bg-cyan-500/8 px-4 py-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-secondary/8 px-4 py-3 text-xs">
                 <div className="flex flex-wrap items-center gap-2">
                   <MapPin
-                    className="size-4 shrink-0 text-cyan-300"
+                    className="size-4 shrink-0 text-primary"
                     aria-hidden="true"
                   />
                   <span className="font-medium text-foreground">
@@ -1258,17 +1258,17 @@ export function GlobalDestinationMapView({
                       ? currentCityResult.nameRu
                       : currentCityResult.nameEn}
                   </span>
-                  <span className="font-mono font-semibold tabular-nums text-cyan-200">
+                  <span className="font-mono font-semibold tabular-nums text-primary">
                     {formatSep(currentCityResult.nominalSeparationDeg, lang)}
                   </span>
-                  <span className="rounded-full border border-cyan-400/35 bg-background/50 px-2 py-0.5 text-[11px] text-cyan-100">
+                  <span className="rounded-full border border-primary/35 bg-background/50 px-2 py-0.5 text-[11px] text-foreground">
                     {t(`destinationMap.bands.${currentCityResult.band}`)}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedCityId(currentCityResult.cityId)}
-                  className="font-medium text-cyan-200 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   {t("destinationMap.currentCityBar.inspectButton")}
                 </button>

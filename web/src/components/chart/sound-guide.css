@@ -1,0 +1,75 @@
+.sound-guide-trigger {
+  display: inline-flex; align-items: center; gap: .4rem; min-height: 38px;
+  padding: .3rem .65rem; border: 1px solid var(--border); border-radius: 3px;
+  background: var(--card); color: var(--foreground); font-size: .85rem;
+}
+.sound-guide-trigger svg { width: 19px; height: 19px; }
+.sound-guide-trigger:hover { background: var(--accent); }
+.sound-guide {
+  --guide-line: #bfc6b7;
+  --guide-muted: #4b6056;
+  --ring: #a6442b;
+  color-scheme: light;
+  width: min(45rem, calc(100% - 1.5rem)); max-width: none;
+  height: min(47rem, 88dvh); max-height: calc(100dvh - 1.5rem);
+  margin: auto; padding: 0; flex-direction: column; overflow: hidden;
+  background: #faf7ef; color: #193333; border: 1px solid #76897c; border-radius: 5px;
+  box-shadow: 0 14px 60px #102d3240;
+}
+.sound-guide::backdrop { background: #112f32a8; }
+.sound-guide-heading {
+  display: flex; align-items: center; gap: .8rem; flex: none;
+  padding: 1.15rem clamp(.85rem, 3vw, 2rem);
+  color: #fcf8e9; background: #173c3c; border-bottom: 3px double #baa978;
+}
+.sound-guide-heading h2 { flex: 1; font: 400 clamp(1.5rem, 4vw, 2.45rem)/1.1 var(--font-serif); letter-spacing: -.04em; }
+.sound-guide-emblem { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 3px double #bda976; border-radius: 50%; color: #e4cf97; }
+.sound-guide-close, .sound-guide-play { display: grid; flex: none; place-items: center; width: 42px; height: 42px; }
+.sound-guide-close { border: 1px solid #81968c; border-radius: 3px; }
+.sound-guide-close:hover { background: #2b524c; }
+.sound-guide-index { display: flex; flex: none; padding-inline: clamp(.5rem, 3vw, 2rem); border-bottom: 1px solid var(--guide-line); }
+.sound-guide-index button { padding: .5rem .8rem; min-height: 44px; color: var(--guide-muted); font-size: .88rem; }
+.sound-guide-index button[aria-pressed="true"] { box-shadow: inset 0 -3px #a6442b; color: #193333; font-weight: 650; }
+.sound-guide-page { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1rem clamp(.85rem, 3vw, 2rem); scrollbar-color: #a7b3a5 #faf7ef; }
+.sound-guide-page h3 { font: 400 clamp(1.3rem, 2.3vw, 1.8rem)/1.2 var(--font-serif); letter-spacing: -.025em; }
+.sound-guide-page p { color: var(--guide-muted); font-size: .9rem; line-height: 1.45; }
+.sound-guide-page h3 + p { margin: .3rem 0 .85rem; }
+.sound-guide-list, .sound-guide-rules { border-top: 1px solid var(--guide-line); }
+.sound-guide-list li, .sound-guide-rules > div { display: flex; align-items: center; gap: .85rem; border-bottom: 1px solid var(--guide-line); padding: .75rem .2rem; }
+.sound-guide-list h4, .sound-guide-rules h4 { font-family: var(--font-serif); font-size: 1.1rem; font-weight: 600; }
+.sound-guide-list h4 span { font-weight: 400; }
+.sound-guide-list li[data-playing="true"] { background: #e2e9dd; box-shadow: inset 3px 0 #a6442b; }
+.sound-guide-glyph {
+  width: 35px; height: 35px; flex: none; display: grid; place-items: center; background: #e9e8d9;
+  border-radius: 50%; font: 1.2rem Georgia, serif; font-variant-emoji: text;
+}
+.sound-guide-register { display: inline-block; color: #765622; font: .68rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: .07em; }
+.sound-guide-play { margin-left: auto; color: #1c4440; border: 1px solid #8d9d8d; border-radius: 50%; }
+.sound-guide-play svg { width: 15px; height: 15px; fill: currentColor; }
+.sound-guide-play:hover, .sound-guide-play[aria-pressed="true"] { background: #214641; color: #f8f2db; }
+.sound-guide-notes, .sound-guide-page .sound-guide-note { padding: .8rem; margin-top: .85rem; background: #edeadd; border-left: 2px solid #917344; }
+.sound-guide-rules > div { align-items: start; }
+.sound-guide-rules svg, .sound-guide-notes svg { flex: none; color: #765622; width: 20px; margin-top: .15rem; }
+.sound-guide-notes p { display: flex; gap: .7rem; }
+.sound-guide-notes p + p { margin-top: .5rem; }
+.sound-guide-footer { display: flex; justify-content: flex-end; padding: .45rem clamp(.85rem, 3vw, 2rem); border-top: 1px solid var(--guide-line); }
+@media (max-width: 420px) {
+  .sound-guide-heading { gap: .5rem; padding-block: .75rem; }
+  .sound-guide-emblem { width: 32px; height: 32px; }
+  .sound-guide-emblem svg { width: 19px; height: 19px; }
+  .sound-guide-index button { padding-inline: .55rem; }
+  .sound-guide-list li { gap: .45rem; }
+  .sound-guide-glyph { width: 26px; height: 26px; }
+}
+
+/* The same instrument keys operate the single-chart player and the duet. */
+.music-key {
+  display: inline-flex; justify-content: center; align-items: center; gap: .35rem;
+  min-height: 36px; padding: .3rem .65rem; border: 1px solid var(--border); border-radius: 3px;
+  background: var(--card); color: var(--foreground); font-size: .8rem; line-height: 1.25;
+}
+.music-key:hover { background: var(--accent); }
+.music-key[aria-pressed="true"], .music-key[aria-expanded="true"] { border-color: var(--brass); box-shadow: inset 0 -2px var(--brass); }
+.music-key.music-transport { background: var(--brass); color: #193334; border-color: var(--brass); font-weight: 650; }
+.music-key:disabled, .music-key[aria-disabled="true"] { opacity: .55; }
+@media (pointer: coarse) { .music-key, .sound-guide-trigger { min-height: 44px; } }

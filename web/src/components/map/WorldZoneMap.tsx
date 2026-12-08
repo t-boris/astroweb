@@ -440,9 +440,9 @@ export function WorldZoneMap({
                 aria-pressed={active}
                 onClick={() => setViewBox(REGION_PRESETS[presetKey])}
                 className={cn(
-                  "min-h-7 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                  "min-h-9 rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                   active
-                    ? "border-primary bg-primary/20 text-[#8fb6ff]"
+                    ? "border-primary bg-primary text-primary-foreground"
                     : "border-border/50 bg-transparent text-muted-foreground hover:border-primary/60 hover:text-foreground",
                 )}
               >
@@ -460,7 +460,7 @@ export function WorldZoneMap({
           <button
             type="button"
             onClick={handleFocusZone}
-            className="inline-flex min-h-7 items-center gap-1 rounded-full border border-border/50 px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-border/50 px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <Focus className="size-3.5" aria-hidden="true" />
             <span>{t("destinationMap.map.focusZone")}</span>
@@ -470,7 +470,7 @@ export function WorldZoneMap({
             <button
               type="button"
               onClick={handleCenterOnSelected}
-              className="inline-flex min-h-7 items-center gap-1 rounded-full border border-border/50 px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-border/50 px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <Crosshair className="size-3.5" aria-hidden="true" />
               <span>{t("destinationMap.map.centerSelected")}</span>
@@ -580,7 +580,7 @@ export function WorldZoneMap({
                 y1={y}
                 x2={WORLD_MAP_WIDTH}
                 y2={y}
-                stroke="#8fb6ff"
+                stroke="#9fbfad"
                 strokeOpacity={y === 180 ? 0.2 : 0.1}
                 strokeWidth={y === 180 ? 0.8 : 0.5}
                 strokeDasharray={y === 180 ? undefined : "3 3"}
@@ -594,7 +594,7 @@ export function WorldZoneMap({
                 y1={0}
                 x2={x}
                 y2={WORLD_MAP_HEIGHT}
-                stroke="#8fb6ff"
+                stroke="#9fbfad"
                 strokeOpacity={x === 360 ? 0.2 : 0.1}
                 strokeWidth={x === 360 ? 0.8 : 0.5}
                 strokeDasharray={x === 360 ? undefined : "3 3"}
@@ -607,7 +607,7 @@ export function WorldZoneMap({
           <g
             data-layer="countries"
             fill="#315550"
-            stroke="#8fb6ff"
+            stroke="#9fbfad"
             strokeOpacity={0.26}
             strokeWidth={0.55}
             strokeLinejoin="round"
@@ -765,7 +765,7 @@ export function WorldZoneMap({
                           : palette.dotOuter
                     }
                     fillOpacity={0.96}
-                    stroke="#070c1b"
+                    stroke="#102e32"
                     strokeWidth={1.1}
                     vectorEffect="non-scaling-stroke"
                   />
@@ -875,7 +875,7 @@ export function WorldZoneMap({
                   fill={
                     selectedCity.band === "outside" ? "#fb7185" : "#ffffff"
                   }
-                  stroke="#070c1b"
+                  stroke="#102e32"
                   strokeWidth={1.3}
                   vectorEffect="non-scaling-stroke"
                 />
@@ -902,7 +902,7 @@ export function WorldZoneMap({
                 <text
                   x={selectedTag.boxX + selectedTag.padX}
                   y={selectedTag.boxY + selectedTag.boxH * 0.68}
-                  fill="#eaf0ff"
+                  fill="#f2f0df"
                   fontSize={selectedTag.fontSize}
                   fontWeight={600}
                   fontFamily="Hanken Grotesk, system-ui, sans-serif"

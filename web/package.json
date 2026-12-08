@@ -1,7 +1,7 @@
 {
   "name": "web",
   "private": true,
-  "version": "2.40.0",
+  "version": "2.41.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@astroweb/chart-core": "*",
+    "@breezystack/lamejs": "^1.2.7",
     "@tailwindcss/vite": "^4.1.18",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

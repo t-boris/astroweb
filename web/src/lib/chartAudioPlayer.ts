@@ -1,34 +1,13 @@
 /**
- * Web Audio playback controller and standalone duet WAV share/download helpers
- * for Play Your Natal Chart (REQ-001, REQ-002, DEC-002, DEC-008, DEC-009).
+ * Web Audio playback controller for Play Your Natal Chart (REQ-001, REQ-002, DEC-002, DEC-008, DEC-009) and its
+ * endless play (chart music backgrounds REQ-004, DEC-004): a "loop" score's buffer loops seamlessly until Stop
+ * or Pause. The MP3 download and share live in `chartAudioMp3.ts`.
  */
-import type { BaseMusicalScore, DuetMusicalScore } from "@astroweb/chart-core";
-import type {
-  ChartAudioController,
-  DuetShareOptions,
-  DuetShareResult,
-  PlaybackSnapshot,
-} from "./chartAudioTypes";
-import {
-  DEFAULT_SAMPLE_RATE,
-  DUET_AUDIO_FILENAME,
-  encodeWavPcm16,
-  parseWavHeader,
-  renderDuetWav,
-  renderScoreToPcm,
-} from "./chartAudioSynth";
+import type { BaseMusicalScore } from "@astroweb/chart-core";
+import type { ChartAudioController, PlaybackSnapshot } from "./chartAudioTypes";
+import { DEFAULT_SAMPLE_RATE, renderScoreToPcm } from "./chartAudioSynth";
 
-export {
-  DEFAULT_SAMPLE_RATE,
-  DUET_AUDIO_FILENAME,
-  encodeWavPcm16,
-  parseWavHeader,
-  renderDuetWav,
-  renderScoreToPcm,
-};
-
-/** How long a downloaded WAV blob URL stays valid before revocation (matches rasterize.ts). */
-export const AUDIO_BLOB_URL_LIFETIME_MS = 60_000;
+export { DEFAULT_SAMPLE_RATE, renderScoreToPcm };
 
 /** Minimal stereo buffer surface required by the playback controller; `AudioBuffer` satisfies it. */
 export interface AudioBufferLike {
@@ -43,6 +22,10 @@ export interface AudioBufferLike {
 export interface AudioBufferSourceNodeLike {
   buffer: AudioBufferLike | null;
   onended: (() => void) | null;
+  /** Loop the buffer between `loopStart` and `loopEnd` (seconds) until stopped. */
+  loop?: boolean;
+  loopStart?: number;
+  loopEnd?: number;
   connect(destination: unknown): unknown;
   start(when?: number, offset?: number): void;
   stop(when?: number): void;
@@ -70,16 +53,6 @@ export interface ChartAudioPlayerDeps {
   nowMs?: () => number;
   /** Maximum wait for AudioContext.resume() before continuing synchronously (ms). */
   resumeTimeoutMs?: number;
-}
-
-/** Injectable browser services for `shareOrDownloadDuetAudio`. */
-export interface DuetShareDeps {
-  canShareFiles?: (file: File) => boolean;
-  shareFile?: (file: File, title: string, text: string) => Promise<void>;
-  createObjectURL?: (blob: Blob) => string;
-  revokeObjectURL?: (url: string) => void;
-  defer?: (callback: () => void, ms: number) => void;
-  download?: (url: string, fileName: string) => void;
 }
 
 function defaultCreateAudioContext(): AudioContextLike | null {
@@ -121,6 +94,24 @@ function defaultCreateAudioContext(): AudioContextLike | null {
         set onended(handler: (() => void) | null) {
           source.onended = handler;
         },
+        get loop() {
+          return source.loop;
+        },
+        set loop(value: boolean) {
+          source.loop = value;
+        },
+        get loopStart() {
+          return source.loopStart;
+        },
+        set loopStart(value: number) {
+          source.loopStart = value;
+        },
+        get loopEnd() {
+          return source.loopEnd;
+        },
+        set loopEnd(value: number) {
+          source.loopEnd = value;
+        },
         connect: (destination: unknown) => source.connect(destination as AudioNode),
         start: (when?: number, offset?: number) => source.start(when, offset),
         stop: (when?: number) => source.stop(when),
@@ -154,6 +145,23 @@ function defaultNowMs(): number {
 
 const DEFAULT_RESUME_TIMEOUT_MS = 120;
 
+/** `value` wrapped into [0, period). */
+function wrapPosition(value: number, period: number): number {
+  if (!(period > 0)) return 0;
+  const wrapped = value % period;
+  return wrapped < 0 ? wrapped + period : wrapped;
+}
+
+/**
+ * Where playback continues in `score` from position `timeSec` of the previous score: the same position, wrapped
+ * into the new buffer when it is past its end (a loop of two cycles to one cycle keeps the place in the cycle).
+ */
+function carryPosition(timeSec: number, durationSec: number): number {
+  if (!(durationSec > 0) || !Number.isFinite(timeSec)) return 0;
+  const position = Math.max(0, timeSec);
+  return position < durationSec ? position : wrapPosition(position, durationSec);
+}
+
 function formatErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message.trim().length > 0) {
     return error.message;
@@ -182,6 +190,10 @@ export function createChartAudioController(deps: ChartAudioPlayerDeps = {}): Cha
   let playStartedAtCtxTime = 0;
   let playStartedAtWallMs = 0;
   let playStartOffsetSec = 0;
+  /** Length of the buffer the active source plays. */
+  let playDurationSec = 0;
+  /** True while the active source loops a "loop" score: playback never finishes by itself. */
+  let playingLoop = false;
   let inFlightPlayOffset: number | null = null;
   let playbackToken = 0;
   let disposed = false;
@@ -211,6 +223,7 @@ export function createChartAudioController(deps: ChartAudioPlayerDeps = {}): Cha
 
   function stopActiveSource(): void {
     clearRaf();
+    playingLoop = false;
     if (activeSource !== null) {
       const source = activeSource;
       activeSource = null;
@@ -238,7 +251,10 @@ export function createChartAudioController(deps: ChartAudioPlayerDeps = {}): Cha
       ctx.state === "running"
         ? ctxElapsed
         : Math.max(ctxElapsed, Math.max(0, (nowMs() - playStartedAtWallMs) / 1000));
-    return Math.min(snapshot.durationSec, playStartOffsetSec + elapsed);
+    if (playingLoop) {
+      return wrapPosition(playStartOffsetSec + elapsed, playDurationSec);
+    }
+    return Math.min(playDurationSec, playStartOffsetSec + elapsed);
   }
 
   function ensureContext(): AudioContextLike {
@@ -291,7 +307,7 @@ export function createChartAudioController(deps: ChartAudioPlayerDeps = {}): Cha
         return;
       }
       const currentTimeSec = computeCurrentTime();
-      if (currentTimeSec >= durationSec) {
+      if (!playingLoop && currentTimeSec >= durationSec) {
         finishCycle(durationSec);
         return;
       }
@@ -314,7 +330,9 @@ export function createChartAudioController(deps: ChartAudioPlayerDeps = {}): Cha
 
     const durationSec = Math.max(0, score.durationSec);
     const safeStart = Number.isFinite(startTimeSec) ? startTimeSec : 0;
-    const offset = Math.max(0, Math.min(durationSec, safeStart));
+    const loop = score.loop === true;
+    // A loop starts anywhere in its buffer; one pass starts no later than its end.
+    const offset = loop ? wrapPosition(safeStart, durationSec) : Math.max(0, Math.min(durationSec, safeStart));
 
     if (durationSec <= 0 || offset >= durationSec) {
       inFlightPlayOffset = null;
@@ -337,12 +355,20 @@ export function createChartAudioController(deps: ChartAudioPlayerDeps = {}): Cha
       const buffer = getOrRenderBuffer(audioCtx, score);
       const source = audioCtx.createBufferSource();
       source.buffer = buffer;
+      if (loop) {
+        // The buffer is rendered circularly, so looping it has no gap and no click (DEC-004).
+        source.loop = true;
+        source.loopStart = 0;
+        source.loopEnd = buffer.length / buffer.sampleRate;
+      }
       source.connect(audioCtx.destination);
 
       playStartOffsetSec = offset;
+      playDurationSec = durationSec;
       playStartedAtCtxTime = audioCtx.currentTime;
       playStartedAtWallMs = nowMs();
       activeSource = source;
+      playingLoop = loop;
       inFlightPlayOffset = null;
 
       source.onended = () => {
@@ -451,21 +477,22 @@ export function createChartAudioController(deps: ChartAudioPlayerDeps = {}): Cha
     }
 
     const durationSec = Math.max(0, score.durationSec);
-    const clampedPos = Math.max(0, Math.min(durationSec, currentPos));
+    // Keep the position (wrapped into the new buffer): switching repeat, background or scale never jumps.
+    const nextPos = carryPosition(currentPos, durationSec);
 
     if (wasPlaying) {
-      if (durationSec <= 0 || clampedPos >= durationSec) {
+      if (durationSec <= 0) {
         stop();
         return;
       }
-      await play(score, clampedPos);
+      await play(score, nextPos);
       return;
     }
 
     if (snapshot.status === "paused") {
       emit({
         status: "paused",
-        currentTimeSec: clampedPos,
+        currentTimeSec: nextPos,
         durationSec,
         errorMessage: null,
       });
@@ -474,7 +501,7 @@ export function createChartAudioController(deps: ChartAudioPlayerDeps = {}): Cha
 
     emit({
       status: snapshot.status,
-      currentTimeSec: snapshot.status === "idle" ? 0 : clampedPos,
+      currentTimeSec: snapshot.status === "idle" ? 0 : nextPos,
       durationSec,
       errorMessage: snapshot.errorMessage,
     });
@@ -516,111 +543,4 @@ export function createChartAudioController(deps: ChartAudioPlayerDeps = {}): Cha
     getSnapshot,
     dispose,
   };
-}
-
-function defaultCanShareFiles(file: File): boolean {
-  if (typeof navigator === "undefined") return false;
-  if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") {
-    return false;
-  }
-  // Embedded or background WebKit views report canShare() === true, then hang forever in share().
-  // Only offer the native OS share sheet when the document is visible and focused; otherwise download.
-  if (
-    typeof document !== "undefined" &&
-    (document.visibilityState !== "visible" || (typeof document.hasFocus === "function" && !document.hasFocus()))
-  ) {
-    return false;
-  }
-  try {
-    return navigator.canShare({ files: [file] });
-  } catch {
-    return false;
-  }
-}
-
-async function defaultShareFile(file: File, title: string, text: string): Promise<void> {
-  await navigator.share({ files: [file], title, text });
-}
-
-function defaultCreateObjectURL(blob: Blob): string {
-  return URL.createObjectURL(blob);
-}
-
-function defaultRevokeObjectURL(url: string): void {
-  URL.revokeObjectURL(url);
-}
-
-function defaultDefer(callback: () => void, ms: number): void {
-  if (typeof window !== "undefined") {
-    window.setTimeout(callback, ms);
-  } else {
-    setTimeout(callback, ms);
-  }
-}
-
-function defaultDownload(url: string, fileName: string): void {
-  if (typeof document === "undefined") {
-    throw new Error("Audio file download is unavailable outside a browser environment.");
-  }
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-}
-
-function isAbortError(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "name" in error &&
-    (error as { name?: unknown }).name === "AbortError"
-  );
-}
-
-/**
- * Render the whole duet cycle as a standalone WAV file and share it via the Web Share API when
- * supported, or fall back to downloading the `.wav` attachment (DEC-002, DEC-009).
- */
-export async function shareOrDownloadDuetAudio(
-  duetScore: DuetMusicalScore,
-  options: DuetShareOptions,
-  deps: DuetShareDeps = {},
-): Promise<DuetShareResult> {
-  const fileName = options.fileName?.trim() || DUET_AUDIO_FILENAME;
-  const { wavBytes, blob } = renderDuetWav(duetScore);
-  const file = new File([wavBytes], fileName, { type: "audio/wav" });
-
-  const canShareFiles = deps.canShareFiles ?? defaultCanShareFiles;
-  const shareFile = deps.shareFile ?? defaultShareFile;
-
-  if (canShareFiles(file)) {
-    try {
-      await shareFile(file, options.title, options.text);
-      return { method: "share", fileName };
-    } catch (error) {
-      if (isAbortError(error)) {
-        return { method: "canceled" };
-      }
-      // Non-abort share errors (e.g. NotAllowedError in desktop browsers) fall through to download.
-    }
-  }
-
-  const createObjectURL = deps.createObjectURL ?? defaultCreateObjectURL;
-  const revokeObjectURL = deps.revokeObjectURL ?? defaultRevokeObjectURL;
-  const defer = deps.defer ?? defaultDefer;
-  const download = deps.download ?? defaultDownload;
-
-  const url = createObjectURL(blob);
-  try {
-    download(url, fileName);
-  } catch (error) {
-    revokeObjectURL(url);
-    throw error;
-  }
-
-  // Keep the blob URL alive while Safari/Firefox read the downloaded WAV file, then revoke after 60s.
-  defer(() => revokeObjectURL(url), AUDIO_BLOB_URL_LIFETIME_MS);
-  return { method: "download", fileName };
 }

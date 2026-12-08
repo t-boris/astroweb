@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import type { ComponentProps } from "react";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
@@ -9,19 +10,30 @@ import {
   CHART_LAYOUT,
   DEFAULT_ASPECT_TYPES,
   MUSICAL_SCALE_IDS,
+  MUSIC_BACKGROUND_IDS,
   PLANET_GLYPHS,
   PLANET_MUSIC_IDS,
   buildSingleChartScore,
+  cyclePositionSec,
   getPlaybackVisualState,
+  suggestedBackground,
 } from "@astroweb/chart-core";
 import { loadFixtures, type FixtureName } from "@astroweb/chart-core/test-fixtures";
 import { buildWheelModel } from "@/components/chart/wheelModel";
 import WheelSvg from "@/components/chart/WheelSvg";
 import WheelMusicOverlay from "@/components/chart/WheelMusicOverlay";
 import ChartMusicBar from "@/components/chart/ChartMusicBar";
+import ChartMusicDownload from "@/components/chart/ChartMusicDownload";
 import ChartSoundGuide from "@/components/chart/ChartSoundGuide";
 import NatalChart from "@/components/chart/NatalChart";
 import type { WheelMusicOverlayData } from "@/lib/chartAudioTypes";
+
+// Static renders never encode: the MP3 work is replaced, the file names stay the engine's own.
+vi.mock("@/lib/chartAudioMp3", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/chartAudioMp3")>()),
+  downloadChartMusic: vi.fn(),
+  shareOrDownloadChartMusic: vi.fn(),
+}));
 
 const { charts } = loadFixtures();
 const { cx, cy, outerRadius } = CHART_LAYOUT;
@@ -63,8 +75,37 @@ function tagsWith(html: string, tag: string, attr: string): Attrs[] {
 
 const noop = () => {};
 
+const defaultFilters = new Set(DEFAULT_ASPECT_TYPES);
+
+/** The bar of chart A in its first state: idle, ensemble, no background, endless play off. */
+function barProps(overrides: Partial<ComponentProps<typeof ChartMusicBar>> = {}): ComponentProps<typeof ChartMusicBar> {
+  return {
+    status: "idle",
+    currentTimeSec: 0,
+    durationSec: 24,
+    scale: "lydian",
+    soloPlanetId: null,
+    background: "none",
+    backgroundSuggestion: null,
+    loop: false,
+    onPlayPause: noop,
+    onStop: noop,
+    onSelectScale: noop,
+    onSelectSolo: noop,
+    onSelectBackground: noop,
+    onToggleLoop: noop,
+    buildDownloadScore: (form) => buildSingleChartScore(charts.A, defaultFilters, { form }),
+    ...overrides,
+  };
+}
+
+/** Text of an element found by its start tag, with the tags inside removed. */
+function textOfElement(html: string, tag: string, attr: string): string | null {
+  const m = html.match(new RegExp(`<${tag}\\b[^>]*\\b${attr}(?:="[^"]*")?[^>]*>([\\s\\S]*?)</${tag}>`));
+  return m ? m[1].replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim() : null;
+}
+
 describe("WheelMusicOverlay", () => {
-  const defaultFilters = new Set(DEFAULT_ASPECT_TYPES);
   const modelA = buildWheelModel(charts.A, defaultFilters);
 
   it("places the beam at 0° on the left (9 o'clock) axis and at 90° at the bottom (6 o'clock)", () => {
@@ -211,19 +252,7 @@ describe("WheelSvg musicOverlay integration", () => {
 
 describe("ChartMusicBar", () => {
   it("renders ensemble mode with all 10 planet pills, scale options, and proper ARIA", () => {
-    const html = renderToStaticMarkup(
-      <ChartMusicBar
-        status="idle"
-        currentTimeSec={0}
-        durationSec={24}
-        scale="lydian"
-        soloPlanetId={null}
-        onPlayPause={noop}
-        onStop={noop}
-        onSelectScale={noop}
-        onSelectSolo={noop}
-      />,
-    );
+    const html = renderToStaticMarkup(<ChartMusicBar {...barProps()} />);
 
     expect(html).not.toContain("chartMusic.");
     expect(html).not.toContain("NaN");
@@ -277,17 +306,7 @@ describe("ChartMusicBar", () => {
 
   it("renders solo mode with active solo status pill, return-to-ensemble button, and updated aria-pressed", () => {
     const html = renderToStaticMarkup(
-      <ChartMusicBar
-        status="playing"
-        currentTimeSec={6.4}
-        durationSec={24}
-        scale="nocturne"
-        soloPlanetId="Venus"
-        onPlayPause={noop}
-        onStop={noop}
-        onSelectScale={noop}
-        onSelectSolo={noop}
-      />,
+      <ChartMusicBar {...barProps({ status: "playing", currentTimeSec: 6.4, scale: "nocturne", soloPlanetId: "Venus" })} />,
     );
 
     expect(html).not.toContain("chartMusic.");
@@ -318,34 +337,13 @@ describe("ChartMusicBar", () => {
 
   it("renders Resume label when paused and an accessible alert banner on audio error", () => {
     const pausedHtml = renderToStaticMarkup(
-      <ChartMusicBar
-        status="paused"
-        currentTimeSec={11}
-        durationSec={24}
-        scale="pentatonic"
-        soloPlanetId={null}
-        onPlayPause={noop}
-        onStop={noop}
-        onSelectScale={noop}
-        onSelectSolo={noop}
-      />,
+      <ChartMusicBar {...barProps({ status: "paused", currentTimeSec: 11, scale: "pentatonic" })} />,
     );
     expect(pausedHtml).toContain("Resume");
     expect(pausedHtml).toContain("0:11 / 0:24");
 
     const errorHtml = renderToStaticMarkup(
-      <ChartMusicBar
-        status="error"
-        currentTimeSec={0}
-        durationSec={24}
-        errorMessage="Web Audio blocked"
-        scale="lydian"
-        soloPlanetId={null}
-        onPlayPause={noop}
-        onStop={noop}
-        onSelectScale={noop}
-        onSelectSolo={noop}
-      />,
+      <ChartMusicBar {...barProps({ status: "error", errorMessage: "Web Audio blocked" })} />,
     );
     expect(errorHtml).toContain('role="alert"');
     expect(errorHtml).toContain("data-music-error");
@@ -432,6 +430,248 @@ describe("ChartSoundGuide popup and sound rules", () => {
       expect(ruHtml).toContain("Золотой горн");
       expect(ruHtml).toContain("Глубокий гонг");
       expect(ruHtml).not.toContain("chartMusic.");
+    } finally {
+      await i18next.changeLanguage("en");
+    }
+  });
+});
+
+describe("Background, endless play and the MP3 download in the music bar (chart music REQ-003..REQ-005)", () => {
+  const pressedOf = (chips: Attrs[]) =>
+    chips.filter((c) => c["aria-pressed"] === "true").map((c) => c["data-music-background-option"]);
+
+  it("offers No background, Cosmos, Pulse, Star harp and Tide, with No background pressed by default", () => {
+    const html = renderToStaticMarkup(<ChartMusicBar {...barProps()} />);
+    const chips = tagsWith(html, "button", "data-music-background-option");
+    expect(chips.map((c) => c["data-music-background-option"])).toEqual([...MUSIC_BACKGROUND_IDS]);
+    expect(chips.map((c) => c["data-music-background-option"])).toEqual(["none", "cosmos", "pulse", "harp", "tide"]);
+    expect(pressedOf(chips)).toEqual(["none"]);
+    expect(textOfElement(html, "button", 'data-music-background-option="none"')).toBe("No background");
+    expect(textOfElement(html, "button", 'data-music-background-option="harp"')).toBe("Star harp");
+    expect(html).toContain(">Background<");
+    // The chips look like the scale chips.
+    const scaleChip = tagsWith(html, "button", "data-music-scale-option")[0];
+    expect(chips[0].class).toBe(scaleChip.class);
+    // Without a suggestion nothing is marked.
+    expect(html).not.toContain("data-music-background-suggested");
+    expect(html).not.toContain("data-music-background-suggestion");
+    expect(html).not.toContain("✦");
+
+    const chosen = renderToStaticMarkup(<ChartMusicBar {...barProps({ background: "pulse" })} />);
+    expect(pressedOf(tagsWith(chosen, "button", "data-music-background-option"))).toEqual(["pulse"]);
+  });
+
+  it("marks the background whose element leads the chart with the reason, and switches nothing on (DEC-002)", () => {
+    // Chart C has 4 of the 10 music planets in water signs, more than in any other element.
+    const suggestion = suggestedBackground([charts.C]);
+    expect(suggestion).toEqual({ background: "tide", element: "water" });
+    const html = renderToStaticMarkup(<ChartMusicBar {...barProps({ backgroundSuggestion: suggestion })} />);
+    const chips = tagsWith(html, "button", "data-music-background-option");
+    expect(chips.filter((c) => "data-music-background-suggested" in c).map((c) => c["data-music-background-option"])).toEqual([
+      "tide",
+    ]);
+    expect(textOfElement(html, "button", 'data-music-background-option="tide"')).toBe("Tide✦");
+    expect(pressedOf(chips)).toEqual(["none"]);
+    expect(textOfElement(html, "p", "data-music-background-suggestion")).toBe(
+      "✦ Suits your chart · Most of your planets are in Water signs",
+    );
+    // The marked chip points screen readers to the reason.
+    const tide = chips.find((c) => c["data-music-background-option"] === "tide")!;
+    expect(tide["aria-describedby"]).toBeTruthy();
+    expect(html).toContain(`id="${tide["aria-describedby"]}"`);
+  });
+
+  it("marks nothing when two elements share the lead", () => {
+    // Chart A has 4 planets in fire signs and 4 in air signs.
+    expect(suggestedBackground([charts.A])).toBeNull();
+    const html = renderToStaticMarkup(<NatalChart chart={charts.A} />);
+    expect(html).toContain("data-music-background-option");
+    expect(html).not.toContain("data-music-background-suggested");
+    expect(html).not.toContain("data-music-background-suggestion");
+    expect(html).not.toContain("✦");
+  });
+
+  it("puts the repeat toggle next to Play and shows the endless marker while it is on (DEC-004)", () => {
+    const off = renderToStaticMarkup(<ChartMusicBar {...barProps()} />);
+    const toggleOff = tagsWith(off, "button", "data-music-repeat")[0];
+    expect(toggleOff["aria-pressed"]).toBe("false");
+    expect(textOfElement(off, "button", "data-music-repeat")).toBe("Play without stopping");
+    expect(off).not.toContain("data-music-endless");
+    expect(off).not.toContain("∞");
+    // Play, Stop and the toggle sit together in the transport row.
+    expect(off.indexOf("data-music-play")).toBeLessThan(off.indexOf("data-music-repeat"));
+    expect(off.indexOf("data-music-stop")).toBeLessThan(off.indexOf("data-music-repeat"));
+    expect(off.indexOf("data-music-repeat")).toBeLessThan(off.indexOf("data-music-progress"));
+
+    // While repeating, the time is the position within the cycle and carries the endless marker.
+    const on = renderToStaticMarkup(<ChartMusicBar {...barProps({ status: "playing", currentTimeSec: 6.5, loop: true })} />);
+    expect(tagsWith(on, "button", "data-music-repeat")[0]["aria-pressed"]).toBe("true");
+    expect(on).toContain("data-music-endless");
+    expect(textOfElement(on, "span", "data-music-time")).toBe("0:06 / 0:24∞");
+    expect(on).toContain("repeats without stopping");
+    const progress = tagsWith(on, "div", "role").find((d) => d.role === "progressbar")!;
+    expect(progress["aria-valuemax"]).toBe("24");
+    expect(progress["aria-valuenow"]).toBe("7");
+  });
+
+  it("shows the position within the cycle while an endless score plays its second cycle", () => {
+    const score = buildSingleChartScore(charts.C, defaultFilters, { settings: { background: "cosmos" }, form: "loop" });
+    // Two cycles in the buffer (variant A, then B); the clock counts each from 0:00.
+    expect(score.durationSec).toBeCloseTo(2 * score.fullCycleDurationSec, 6);
+    expect(cyclePositionSec(score, score.fullCycleDurationSec + 5.2)).toBeCloseTo(5.2, 6);
+  });
+
+  it("renders the background row, the repeat toggle and the download in the chart's panel", () => {
+    const html = renderToStaticMarkup(<NatalChart chart={charts.C} />);
+    expect(pressedOf(tagsWith(html, "button", "data-music-background-option"))).toEqual(["none"]);
+    expect(tagsWith(html, "button", "data-music-background-option").find((c) => "data-music-background-suggested" in c)?.[
+      "data-music-background-option"
+    ]).toBe("tide");
+    expect(tagsWith(html, "button", "data-music-repeat")[0]["aria-pressed"]).toBe("false");
+    expect(textOfElement(html, "button", "data-music-download")).toBe("Download MP3");
+    expect(textOfElement(html, "span", "data-music-time")).toBe("0:00 / 0:24");
+    expect(html).not.toContain("chartMusic.");
+    expect(html).not.toContain("NaN");
+  });
+});
+
+describe("ChartMusicDownload (chart music REQ-005, DEC-005)", () => {
+  const build = (form: "once" | "long") => buildSingleChartScore(charts.A, defaultFilters, { form });
+
+  it("is one button that opens two lengths, One cycle and the Long version, labelled from the cycle", () => {
+    const closed = renderToStaticMarkup(<ChartMusicDownload kind="chart" cycleSec={24} buildScore={build} />);
+    const closedButton = tagsWith(closed, "button", "data-music-download")[0];
+    expect(closedButton["data-music-download"]).toBe("chart");
+    expect(closedButton["aria-expanded"]).toBe("false");
+    expect(textOfElement(closed, "button", "data-music-download")).toBe("Download MP3");
+    expect(closed).not.toContain("data-music-download-choices");
+
+    const open = renderToStaticMarkup(<ChartMusicDownload kind="chart" cycleSec={24} buildScore={build} initialOpen />);
+    const openButton = tagsWith(open, "button", "data-music-download")[0];
+    expect(openButton["aria-expanded"]).toBe("true");
+    expect(open).toContain(`id="${openButton["aria-controls"]}"`);
+    expect(tagsWith(open, "button", "data-music-download-form").map((b) => b["data-music-download-form"])).toEqual([
+      "once",
+      "long",
+    ]);
+    expect(textOfElement(open, "button", 'data-music-download-form="once"')).toBe("One cycle · 0:24");
+    expect(textOfElement(open, "button", 'data-music-download-form="long"')).toBe("Long version · ~2:00");
+
+    // The lengths come from the score's cycle, not from fixed texts.
+    const longer = renderToStaticMarkup(<ChartMusicDownload kind="chart" cycleSec={30} buildScore={build} initialOpen />);
+    expect(textOfElement(longer, "button", 'data-music-download-form="once"')).toBe("One cycle · 0:30");
+    expect(textOfElement(longer, "button", 'data-music-download-form="long"')).toBe("Long version · ~2:30");
+  });
+
+  it("shows the progress in the button while the file is prepared and offers no second start", () => {
+    const html = renderToStaticMarkup(
+      <ChartMusicDownload
+        kind="chart"
+        cycleSec={24}
+        buildScore={build}
+        initialOpen
+        initialStatus={{ kind: "preparing", form: "long", percent: 45 }}
+      />,
+    );
+    const button = tagsWith(html, "button", "data-music-download")[0];
+    expect(textOfElement(html, "button", "data-music-download")).toBe("Preparing MP3… 45%");
+    expect(button["aria-disabled"]).toBe("true");
+    expect(button["aria-busy"]).toBe("true");
+    // Focus stays on the button: it is aria-disabled, not disabled.
+    expect(button.disabled).toBeUndefined();
+    expect(html).not.toContain("data-music-download-choices");
+    expect(html).not.toContain('role="alert"');
+  });
+
+  it("says when the file is saved and shows a plain alert when it fails, in English and Russian", async () => {
+    const done = renderToStaticMarkup(
+      <ChartMusicDownload
+        kind="chart"
+        cycleSec={24}
+        buildScore={build}
+        initialStatus={{ kind: "done", method: "download", fileName: "natal-chart-music.mp3" }}
+      />,
+    );
+    expect(textOfElement(done, "p", "data-music-download-done")).toBe("Saved natal-chart-music.mp3");
+    expect(done).toContain('role="status"');
+
+    const failed = renderToStaticMarkup(
+      <ChartMusicDownload kind="chart" cycleSec={24} buildScore={build} initialStatus={{ kind: "error" }} />,
+    );
+    expect(failed).toContain('role="alert"');
+    expect(textOfElement(failed, "p", "data-music-download-error")).toBe("Could not prepare the MP3. Please try again.");
+    // The button is ready for the next try.
+    expect(textOfElement(failed, "button", "data-music-download")).toBe("Download MP3");
+
+    await i18next.changeLanguage("ru");
+    try {
+      const ruOpen = renderToStaticMarkup(<ChartMusicDownload kind="chart" cycleSec={24} buildScore={build} initialOpen />);
+      expect(textOfElement(ruOpen, "button", "data-music-download")).toBe("Скачать MP3");
+      expect(textOfElement(ruOpen, "button", 'data-music-download-form="once"')).toBe("Один круг · 0:24");
+      expect(textOfElement(ruOpen, "button", 'data-music-download-form="long"')).toBe("Длинная версия · ~2:00");
+      const ruPreparing = renderToStaticMarkup(
+        <ChartMusicDownload
+          kind="chart"
+          cycleSec={24}
+          buildScore={build}
+          initialStatus={{ kind: "preparing", form: "once", percent: 45 }}
+        />,
+      );
+      expect(textOfElement(ruPreparing, "button", "data-music-download")).toBe("Готовлю MP3… 45%");
+      const ruFailed = renderToStaticMarkup(
+        <ChartMusicDownload kind="chart" cycleSec={24} buildScore={build} initialStatus={{ kind: "error" }} />,
+      );
+      expect(textOfElement(ruFailed, "p", "data-music-download-error")).toBe("Не удалось подготовить MP3. Попробуйте ещё раз.");
+      const ruBar = renderToStaticMarkup(
+        <ChartMusicBar {...barProps({ loop: true, backgroundSuggestion: suggestedBackground([charts.unknownTime]) })} />,
+      );
+      expect(textOfElement(ruBar, "button", "data-music-repeat")).toBe("Без остановки");
+      expect(textOfElement(ruBar, "button", 'data-music-background-option="none"')).toBe("Без фона");
+      expect(textOfElement(ruBar, "button", 'data-music-background-option="harp"')).toBe("Звёздная арфа");
+      expect(textOfElement(ruBar, "p", "data-music-background-suggestion")).toBe(
+        "✦ Подходит вашей карте · Больше всего планет в знаках Земли",
+      );
+      expect(ruBar).toContain(">Фон<");
+      expect(ruBar).not.toContain("chartMusic.");
+    } finally {
+      await i18next.changeLanguage("en");
+    }
+  });
+});
+
+describe("ChartSoundGuide backgrounds, endless play and download (chart music REQ-003)", () => {
+  it("explains each background with its element and a sample, the angles, endless play and the MP3 (EN and RU)", async () => {
+    const en = renderToStaticMarkup(<ChartSoundGuide context="single" scale="nocturne" initialOpen />);
+    expect(en).toContain("data-sound-guide-backgrounds");
+    expect(tagsWith(en, "li", "data-sound-guide-background").map((li) => li["data-sound-guide-background"])).toEqual([
+      "cosmos",
+      "pulse",
+      "harp",
+      "tide",
+    ]);
+    const samples = tagsWith(en, "button", "data-sound-sample-background");
+    expect(samples.map((b) => b["data-sound-sample-background"])).toEqual(["cosmos", "pulse", "harp", "tide"]);
+    expect(samples[2]["aria-label"]).toBe("Play sample of the Star harp background");
+    expect(en).toContain(">Backgrounds<");
+    for (const element of ["Earth", "Fire", "Air", "Water"]) expect(en).toContain(`Suits charts strong in ${element}.`);
+    expect(en).toContain("It follows your chart’s angles");
+    expect(en).toContain("Play without stopping repeats the music");
+    expect(en).toContain("Download MP3 saves exactly what you hear");
+    expect(en).not.toContain("chartMusic.");
+
+    await i18next.changeLanguage("ru");
+    try {
+      const ru = renderToStaticMarkup(<ChartSoundGuide context="duet" scale="lydian" initialOpen />);
+      expect(ru).toContain(">Фоны<");
+      expect(ru).toContain("Подходит картам с сильной Землёй.");
+      expect(ru).toContain("Подходит картам с сильным Огнём.");
+      expect(ru).toContain("Подходит картам с сильным Воздухом.");
+      expect(ru).toContain("Подходит картам с сильной Водой.");
+      expect(ru).toContain("Он следует углам вашей карты");
+      expect(ru).toContain("«Без остановки» повторяет музыку");
+      expect(ru).toContain("«Скачать MP3» сохраняет ровно то, что вы слышите");
+      expect(tagsWith(ru, "button", "data-sound-sample-background")[0]["aria-label"]).toBe("Послушать фон «Космос»");
+      expect(ru).not.toContain("chartMusic.");
     } finally {
       await i18next.changeLanguage("en");
     }

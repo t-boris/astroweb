@@ -42,6 +42,25 @@ export type DuetShareResult =
   | { readonly method: "download"; readonly fileName: string }
   | { readonly method: "canceled" };
 
+export type ChartMusicDownloadResult = Extract<DuetShareResult, { readonly method: "download" }>;
+
+/** Progress and cancellation of preparing a chart music file. */
+export interface ChartMusicFileProgressOptions {
+  /** Called with the fraction done, from 0 to 1. */
+  readonly onProgress?: (fraction: number) => void;
+  /** Aborting it stops the work: the call rejects with an AbortError and nothing is saved or shared. */
+  readonly signal?: AbortSignal;
+}
+
+export interface ChartMusicDownloadOptions extends ChartMusicFileProgressOptions {
+  readonly fileName: string;
+}
+
+export interface ChartMusicShareOptions extends ChartMusicDownloadOptions {
+  readonly title: string;
+  readonly text: string;
+}
+
 export interface ChartAudioController {
   /** Start playing `score` from `startTimeSec` (default 0). */
   play(score: BaseMusicalScore, startTimeSec?: number): Promise<void>;
@@ -57,10 +76,4 @@ export interface ChartAudioController {
   getSnapshot(): PlaybackSnapshot;
   /** Release AudioContext & animation frames. */
   dispose(): void;
-}
-
-export interface DuetShareOptions {
-  readonly title: string;
-  readonly text: string;
-  readonly fileName?: string;
 }

@@ -1,33 +1,28 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   ALL_ASPECT_TYPES,
+  BEATS_PER_CYCLE,
   DEFAULT_ASPECT_TYPES,
   FULL_CYCLE_DURATION_SEC,
+  LONG_VERSION_CYCLES,
+  MUSIC_BACKGROUND_IDS,
   PLANET_MUSIC_IDS,
   PLANET_TIMBRES,
+  buildBackgroundSampleScore,
   buildDuetScore,
   buildPlanetSampleScore,
   buildSingleChartScore,
   type BaseMusicalScore,
+  type MusicBackgroundStyleId,
   type ScheduledNoteEvent,
 } from "@astroweb/chart-core";
 import { loadFixtures } from "@astroweb/chart-core/test-fixtures";
+import { DEFAULT_SAMPLE_RATE, LONG_FADE_OUT_SEC, renderScoreToPcm } from "@/lib/chartAudioSynth";
 import {
-  DEFAULT_SAMPLE_RATE,
-  DUET_AUDIO_FILENAME,
-  encodeWavPcm16,
-  parseWavHeader,
-  renderDuetWav,
-  renderScoreToPcm,
-} from "@/lib/chartAudioSynth";
-import {
-  AUDIO_BLOB_URL_LIFETIME_MS,
   createChartAudioController,
-  shareOrDownloadDuetAudio,
   type AudioBufferLike,
   type AudioBufferSourceNodeLike,
   type AudioContextLike,
-  type DuetShareDeps,
 } from "@/lib/chartAudioPlayer";
 import type { PlaybackSnapshot, RenderedPcm } from "@/lib/chartAudioTypes";
 
@@ -81,17 +76,17 @@ function typedArraysIdentical(
   return true;
 }
 
-describe("chartAudioSynth: determinism, distinct timbres, and WAV validity", () => {
-  it("renders single and duet scores deterministically to byte-identical WAV bytes", () => {
+function pcmIdentical(a: RenderedPcm, b: RenderedPcm): boolean {
+  return a.sampleRate === b.sampleRate && typedArraysIdentical(a.left, b.left) && typedArraysIdentical(a.right, b.right);
+}
+
+describe("chartAudioSynth: determinism, distinct timbres, and the whole cycle", () => {
+  it("renders single and duet scores deterministically to identical PCM", () => {
     const single = buildSingleChartScore(charts.A, new Set(DEFAULT_ASPECT_TYPES));
-    const singleWav1 = encodeWavPcm16(renderScoreToPcm(single, 22050));
-    const singleWav2 = encodeWavPcm16(renderScoreToPcm(single, 22050));
-    expect(typedArraysIdentical(singleWav2, singleWav1)).toBe(true);
+    expect(pcmIdentical(renderScoreToPcm(single, 22050), renderScoreToPcm(single, 22050))).toBe(true);
 
     const duet = buildDuetScore(charts.A, charts.B, new Set(DEFAULT_ASPECT_TYPES));
-    const duetWav1 = renderDuetWav(duet, 22050);
-    const duetWav2 = renderDuetWav(duet, 22050);
-    expect(typedArraysIdentical(duetWav2.wavBytes, duetWav1.wavBytes)).toBe(true);
+    expect(pcmIdentical(renderScoreToPcm(duet, 22050), renderScoreToPcm(duet, 22050))).toBe(true);
   });
 
   it("synthesizes 10 distinct, non-silent planet timbres without clipping", () => {
@@ -113,12 +108,15 @@ describe("chartAudioSynth: determinism, distinct timbres, and WAV validity", () 
         pan: 0,
       };
       const score: BaseMusicalScore = {
-        settings: { cycleDurationSec: 24, scale: "lydian" },
+        settings: { cycleDurationSec: 24, scale: "lydian", background: "none" },
+        form: "once",
+        loop: false,
         durationSec: 1.0,
         fullCycleDurationSec: 24,
         planets: [],
         events: [note],
         accents: [],
+        backgroundEvents: [],
       };
       const pcm = renderScoreToPcm(score, sampleRate);
       expect(windowRms(pcm, 0, 0.8), planetId).toBeGreaterThan(0.02);
@@ -137,46 +135,18 @@ describe("chartAudioSynth: determinism, distinct timbres, and WAV validity", () 
     expect(new Set(signatures).size).toBe(PLANET_MUSIC_IDS.length);
   });
 
-  it("produces a valid 44.1kHz 16-bit stereo RIFF/WAVE file of the whole 24-second cycle with non-zero RMS and zero end-click", () => {
+  it("renders the whole 24-second duet cycle at 44.1 kHz stereo with non-zero RMS and zero end-click", () => {
     const duet = buildDuetScore(charts.A, charts.B, new Set(DEFAULT_ASPECT_TYPES));
-    const result = renderDuetWav(duet);
+    const pcm = renderScoreToPcm(duet);
 
-    expect(result.durationSec).toBeCloseTo(FULL_CYCLE_DURATION_SEC, 3);
-    expect(result.blob.type).toBe("audio/wav");
-    expect(result.blob.size).toBe(result.wavBytes.byteLength);
-
-    const header = parseWavHeader(result.wavBytes);
-    expect(header.riff).toBe("RIFF");
-    expect(header.wave).toBe("WAVE");
-    expect(header.channels).toBe(2);
-    expect(header.sampleRate).toBe(DEFAULT_SAMPLE_RATE);
-    expect(header.bitsPerSample).toBe(16);
-    expect(header.durationSec).toBeCloseTo(24.0, 3);
-    // 24 s x 44100 frames/s x 2 channels x 2 bytes + 44-byte header.
-    expect(header.dataBytes).toBe(24 * DEFAULT_SAMPLE_RATE * 4);
-    expect(result.wavBytes.byteLength).toBe(44 + header.dataBytes);
-    expect(result.wavBytes.byteLength).toBe(4_233_644);
-
-    // Compute RMS across decoded PCM16 samples and verify non-zero energy and zero final frame.
-    const view = new DataView(
-      result.wavBytes.buffer,
-      result.wavBytes.byteOffset,
-      result.wavBytes.byteLength,
-    );
-    const numFrames = header.dataBytes / 4;
-    let sumSq = 0;
-    for (let i = 0; i < numFrames; i += 1) {
-      const l = view.getInt16(44 + i * 4, true) / 32767;
-      const r = view.getInt16(44 + i * 4 + 2, true) / 32767;
-      sumSq += l * l + r * r;
-    }
-    const rms = Math.sqrt(sumSq / (numFrames * 2));
-    expect(rms).toBeGreaterThan(0.03);
-
-    const lastL = view.getInt16(44 + (numFrames - 1) * 4, true);
-    const lastR = view.getInt16(44 + (numFrames - 1) * 4 + 2, true);
-    expect(lastL).toBe(0);
-    expect(lastR).toBe(0);
+    expect(pcm.sampleRate).toBe(DEFAULT_SAMPLE_RATE);
+    expect(pcm.durationSec).toBeCloseTo(FULL_CYCLE_DURATION_SEC, 6);
+    expect(pcm.left.length).toBe(24 * DEFAULT_SAMPLE_RATE);
+    expect(pcm.right.length).toBe(24 * DEFAULT_SAMPLE_RATE);
+    expect(windowRms(pcm, 0, 24)).toBeGreaterThan(0.03);
+    expect(maxAbsPeak(pcm)).toBeLessThanOrEqual(1);
+    expect(Math.abs(pcm.left[pcm.left.length - 1])).toBe(0);
+    expect(Math.abs(pcm.right[pcm.right.length - 1])).toBe(0);
   });
 });
 
@@ -260,43 +230,7 @@ describe("chartAudioSynth: REQ-001 audio verification (onsets, aspect toggles, s
   });
 });
 
-/** Decode the interleaved 16-bit stereo frames of an encoded WAV into separate channel arrays. */
-function decodeWavPcm16(bytes: Uint8Array): { left: Int16Array; right: Int16Array } {
-  const header = parseWavHeader(bytes);
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const numFrames = header.dataBytes / 4;
-  const left = new Int16Array(numFrames);
-  const right = new Int16Array(numFrames);
-  for (let i = 0; i < numFrames; i += 1) {
-    left[i] = view.getInt16(44 + i * 4, true);
-    right[i] = view.getInt16(44 + i * 4 + 2, true);
-  }
-  return { left, right };
-}
-
-function quantizePcm16(samples: Float32Array): Int16Array {
-  return Int16Array.from(samples, (v) => Math.round(Math.max(-1, Math.min(1, v)) * 32767) || 0);
-}
-
-describe("chartAudioSynth: REQ-002 the shared WAV holds the whole duet cycle that playback plays (DEC-008, DEC-009)", () => {
-  it("encodes every sample of full duet playback from 0:00 to the end of the cycle, fade included", () => {
-    const sampleRate = 22050;
-    const fullDuet = buildDuetScore(charts.A, charts.B, new Set(DEFAULT_ASPECT_TYPES));
-    const playbackPcm = renderScoreToPcm(fullDuet, sampleRate);
-    const sharedWav = renderDuetWav(fullDuet, sampleRate);
-
-    const header = parseWavHeader(sharedWav.wavBytes);
-    expect(header.sampleRate).toBe(sampleRate);
-    expect(header.durationSec).toBeCloseTo(fullDuet.durationSec, 6);
-    expect(sharedWav.durationSec).toBeCloseTo(fullDuet.durationSec, 6);
-
-    const decoded = decodeWavPcm16(sharedWav.wavBytes);
-    expect(decoded.left.length).toBe(Math.round(fullDuet.durationSec * sampleRate));
-    expect(decoded.left.length).toBe(playbackPcm.left.length);
-    expect(typedArraysIdentical(decoded.left, quantizePcm16(playbackPcm.left))).toBe(true);
-    expect(typedArraysIdentical(decoded.right, quantizePcm16(playbackPcm.right))).toBe(true);
-  });
-
+describe("chartAudioSynth: REQ-002 the duet file holds the whole duet cycle that playback plays (DEC-008, DEC-009)", () => {
   it("matches the audio buffer the playback controller loads for the duet, sample for sample", async () => {
     const env = createFakeAudioEnv("running");
     const controller = createChartAudioController({
@@ -311,12 +245,12 @@ describe("chartAudioSynth: REQ-002 the shared WAV holds the whole duet cycle tha
     expect(controller.getSnapshot().durationSec).toBe(fullDuet.durationSec);
 
     const playbackBuffer = env.createdBuffers[0];
-    const sharedWav = renderDuetWav(fullDuet, playbackBuffer.sampleRate);
-    const decoded = decodeWavPcm16(sharedWav.wavBytes);
+    const filePcm = renderScoreToPcm(fullDuet, playbackBuffer.sampleRate);
 
-    expect(decoded.left.length).toBe(playbackBuffer.length);
-    expect(typedArraysIdentical(decoded.left, quantizePcm16(playbackBuffer.getChannelData(0)))).toBe(true);
-    expect(typedArraysIdentical(decoded.right, quantizePcm16(playbackBuffer.getChannelData(1)))).toBe(true);
+    expect(filePcm.left.length).toBe(playbackBuffer.length);
+    expect(filePcm.left.length).toBe(Math.round(fullDuet.durationSec * playbackBuffer.sampleRate));
+    expect(typedArraysIdentical(filePcm.left, playbackBuffer.getChannelData(0))).toBe(true);
+    expect(typedArraysIdentical(filePcm.right, playbackBuffer.getChannelData(1))).toBe(true);
 
     controller.dispose();
   });
@@ -331,13 +265,7 @@ describe("chartAudioSynth: REQ-002 the shared WAV holds the whole duet cycle tha
     expect(triggered.some((a) => a.scope === "cross-chart" && a.accentTimeSec >= 15)).toBe(true);
     expect(triggered.some((a) => a.scope !== "cross-chart" && a.accentTimeSec >= 15)).toBe(true);
 
-    const decoded = decodeWavPcm16(renderDuetWav(fullDuet, sampleRate).wavBytes);
-    const sharedPcm: RenderedPcm = {
-      sampleRate,
-      left: Float32Array.from(decoded.left, (v) => v / 32767),
-      right: Float32Array.from(decoded.right, (v) => v / 32767),
-      durationSec: decoded.left.length / sampleRate,
-    };
+    const sharedPcm = renderScoreToPcm(fullDuet, sampleRate);
 
     const withoutTypePcm = new Map<string, RenderedPcm>();
     for (const accent of triggered) {
@@ -382,156 +310,6 @@ describe("chartAudioSynth: REQ-002 the shared WAV holds the whole duet cycle tha
     const t0 = crossAccent!.accentTimeSec;
     expect(windowDiffRms(fullPcm, filteredPcm, t0, t0 + 0.35)).toBeGreaterThan(0.01);
     expect(windowRms(filteredPcm, t0, t0 + 0.35)).toBeGreaterThan(0.02);
-  });
-});
-
-describe("chartAudioPlayer: shareOrDownloadDuetAudio sharing and download fallback", () => {
-  const duetScore = buildDuetScore(charts.A, charts.B, new Set(DEFAULT_ASPECT_TYPES));
-  const baseOptions = {
-    title: "Natal Duet",
-    text: "Listen to our natal chart duet.",
-  };
-
-  function makeFakeShareDeps(overrides: Partial<DuetShareDeps> = {}) {
-    const calls = {
-      sharedFiles: [] as Array<{ file: File; title: string; text: string }>,
-      createdBlobs: [] as Blob[],
-      downloaded: [] as Array<{ url: string; fileName: string }>,
-      revoked: [] as string[],
-      deferred: [] as Array<{ callback: () => void; ms: number }>,
-    };
-    const deps: DuetShareDeps = {
-      canShareFiles: () => false,
-      shareFile: async (file, title, text) => {
-        calls.sharedFiles.push({ file, title, text });
-      },
-      createObjectURL: (blob) => {
-        calls.createdBlobs.push(blob);
-        return "blob:duet-wav-url";
-      },
-      revokeObjectURL: (url) => {
-        calls.revoked.push(url);
-      },
-      defer: (callback, ms) => {
-        calls.deferred.push({ callback, ms });
-      },
-      download: (url, fileName) => {
-        calls.downloaded.push({ url, fileName });
-      },
-      ...overrides,
-    };
-    return { deps, calls };
-  }
-
-  it("names the attachment natal-duet.wav, with no mention of 15 seconds", () => {
-    expect(DUET_AUDIO_FILENAME).toBe("natal-duet.wav");
-    expect(DUET_AUDIO_FILENAME).not.toMatch(/15/);
-  });
-
-  it("shares a valid audio/wav File of the whole duet cycle via the Web Share API when supported", async () => {
-    const { deps, calls } = makeFakeShareDeps({
-      canShareFiles: () => true,
-    });
-
-    const result = await shareOrDownloadDuetAudio(duetScore, baseOptions, deps);
-
-    expect(result).toEqual({ method: "share", fileName: DUET_AUDIO_FILENAME });
-    expect(calls.sharedFiles).toHaveLength(1);
-    expect(calls.downloaded).toHaveLength(0);
-
-    const { file, title, text } = calls.sharedFiles[0];
-    expect(title).toBe(baseOptions.title);
-    expect(text).toBe(baseOptions.text);
-    expect(file.name).toBe(DUET_AUDIO_FILENAME);
-    expect(file.type).toBe("audio/wav");
-
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const header = parseWavHeader(bytes);
-    expect(header.riff).toBe("RIFF");
-    expect(header.wave).toBe("WAVE");
-    expect(header.durationSec).toBeCloseTo(duetScore.durationSec, 3);
-    expect(header.durationSec).toBeCloseTo(24.0, 3);
-    // The shared file is byte-identical to the whole-cycle render.
-    expect(typedArraysIdentical(bytes, renderDuetWav(duetScore).wavBytes)).toBe(true);
-  });
-
-  it("returns canceled cleanly on AbortError without triggering download fallback", async () => {
-    const abortError = Object.assign(new Error("User canceled share"), { name: "AbortError" });
-    const { deps, calls } = makeFakeShareDeps({
-      canShareFiles: () => true,
-      shareFile: async () => {
-        throw abortError;
-      },
-    });
-
-    const result = await shareOrDownloadDuetAudio(duetScore, baseOptions, deps);
-
-    expect(result).toEqual({ method: "canceled" });
-    expect(calls.downloaded).toHaveLength(0);
-    expect(calls.revoked).toHaveLength(0);
-  });
-
-  it("falls back to downloading the WAV attachment on non-abort share errors", async () => {
-    const notAllowedError = Object.assign(new Error("Share blocked by desktop browser"), {
-      name: "NotAllowedError",
-    });
-    const { deps, calls } = makeFakeShareDeps({
-      canShareFiles: () => true,
-      shareFile: async () => {
-        throw notAllowedError;
-      },
-    });
-
-    const result = await shareOrDownloadDuetAudio(
-      duetScore,
-      { ...baseOptions, fileName: "custom-duet.wav" },
-      deps,
-    );
-
-    expect(result).toEqual({ method: "download", fileName: "custom-duet.wav" });
-    expect(calls.downloaded).toEqual([{ url: "blob:duet-wav-url", fileName: "custom-duet.wav" }]);
-    expect(calls.revoked).toEqual([]);
-    expect(calls.deferred).toHaveLength(1);
-    expect(calls.deferred[0].ms).toBe(AUDIO_BLOB_URL_LIFETIME_MS);
-  });
-
-  it("downloads directly and revokes the blob URL after 60 seconds when file sharing is unavailable", async () => {
-    const { deps, calls } = makeFakeShareDeps({
-      canShareFiles: () => false,
-    });
-
-    const result = await shareOrDownloadDuetAudio(duetScore, baseOptions, deps);
-
-    expect(result).toEqual({ method: "download", fileName: DUET_AUDIO_FILENAME });
-    expect(calls.createdBlobs).toHaveLength(1);
-    expect(calls.createdBlobs[0].type).toBe("audio/wav");
-    // The downloaded attachment holds the whole 24-second cycle as well.
-    const downloadedHeader = parseWavHeader(new Uint8Array(await calls.createdBlobs[0].arrayBuffer()));
-    expect(downloadedHeader.durationSec).toBeCloseTo(24.0, 3);
-    expect(calls.downloaded).toEqual([
-      { url: "blob:duet-wav-url", fileName: DUET_AUDIO_FILENAME },
-    ]);
-    // Blob URL remains valid during download start and is revoked after 60_000 ms.
-    expect(calls.revoked).toEqual([]);
-    expect(calls.deferred).toHaveLength(1);
-    expect(calls.deferred[0].ms).toBe(60_000);
-    calls.deferred[0].callback();
-    expect(calls.revoked).toEqual(["blob:duet-wav-url"]);
-  });
-
-  it("revokes the blob URL immediately when triggering the download click throws", async () => {
-    const { deps, calls } = makeFakeShareDeps({
-      canShareFiles: () => false,
-      download: () => {
-        throw new Error("download blocked");
-      },
-    });
-
-    await expect(shareOrDownloadDuetAudio(duetScore, baseOptions, deps)).rejects.toThrow(
-      "download blocked",
-    );
-    expect(calls.revoked).toEqual(["blob:duet-wav-url"]);
-    expect(calls.deferred).toEqual([]);
   });
 });
 
@@ -754,16 +532,15 @@ describe("chartAudioPlayer: createChartAudioController lifecycle", () => {
     expect(controller.getSnapshot().status).toBe("playing");
     expect(controller.getSnapshot().currentTimeSec).toBeCloseTo(6.4, 5);
 
-    // Advance to 17.4s and switch to a score shorter than that position -> clamped cleanly to idle at 0.
+    // Advance to 17.4s and switch to a score shorter than that position -> the position wraps into it.
     env.advance(11.0); // 17.4s
     const shortScore = buildPlanetSampleScore("Venus");
     await controller.updateScore(shortScore);
-    expect(controller.getSnapshot()).toEqual({
-      status: "idle",
-      currentTimeSec: 0,
-      durationSec: shortScore.durationSec,
-      errorMessage: null,
-    });
+    const wrapped = 17.4 % shortScore.durationSec;
+    expect(controller.getSnapshot().status).toBe("playing");
+    expect(controller.getSnapshot().durationSec).toBe(shortScore.durationSec);
+    expect(controller.getSnapshot().currentTimeSec).toBeCloseTo(wrapped, 5);
+    expect(env.createdSources.at(-1)!.startedAt[0].offset).toBeCloseTo(wrapped, 5);
 
     controller.dispose();
   });
@@ -892,3 +669,270 @@ describe("chartAudioPlayer: createChartAudioController lifecycle", () => {
     controller.dispose();
   });
 });
+
+describe("chartAudioPlayer: endless play loops the buffer seamlessly (REQ-004, DEC-004)", () => {
+  const loopScore = buildSingleChartScore(charts.A, new Set(DEFAULT_ASPECT_TYPES), {
+    settings: { background: "cosmos" },
+    form: "loop",
+  });
+  const onceScore = buildSingleChartScore(charts.A, new Set(DEFAULT_ASPECT_TYPES), {
+    settings: { background: "cosmos" },
+  });
+
+  function makeController(env: ReturnType<typeof createFakeAudioEnv>) {
+    return createChartAudioController({
+      createAudioContext: () => env.audioContext,
+      requestAnimationFrame: env.requestAnimationFrame,
+      cancelAnimationFrame: env.cancelAnimationFrame,
+    });
+  }
+
+  it("loops the source over the whole buffer and never finishes by itself", async () => {
+    const env = createFakeAudioEnv("running");
+    const controller = makeController(env);
+    expect(loopScore.durationSec).toBe(2 * FULL_CYCLE_DURATION_SEC);
+
+    await controller.play(loopScore);
+    const source = env.createdSources[0];
+    expect(source.loop).toBe(true);
+    expect(source.loopStart).toBe(0);
+    expect(source.loopEnd).toBeCloseTo(loopScore.durationSec, 6);
+    expect(source.startedAt).toEqual([{ when: 0, offset: 0 }]);
+
+    env.advance(30);
+    expect(controller.getSnapshot().status).toBe("playing");
+    expect(controller.getSnapshot().currentTimeSec).toBeCloseTo(30, 5);
+    // Past the end of the buffer the position wraps instead of finishing.
+    env.advance(25);
+    expect(controller.getSnapshot().status).toBe("playing");
+    expect(controller.getSnapshot().currentTimeSec).toBeCloseTo(7, 5);
+    env.advance(48 * 3);
+    expect(controller.getSnapshot().status).toBe("playing");
+    expect(controller.getSnapshot().currentTimeSec).toBeGreaterThanOrEqual(0);
+    expect(controller.getSnapshot().currentTimeSec).toBeLessThan(loopScore.durationSec);
+    expect(source.stopCount).toBe(0);
+
+    // Pause keeps the wrapped position; Play continues from it.
+    controller.pause();
+    expect(controller.getSnapshot().status).toBe("paused");
+    expect(controller.getSnapshot().currentTimeSec).toBeCloseTo(7, 5);
+    await controller.play(loopScore, controller.getSnapshot().currentTimeSec);
+    expect(env.createdSources[1].startedAt[0].offset).toBeCloseTo(7, 5);
+    expect(env.createdBuffers).toHaveLength(1);
+
+    controller.stop();
+    expect(controller.getSnapshot().currentTimeSec).toBe(0);
+    controller.dispose();
+  });
+
+  it("does not loop a one-cycle score, which still finishes at its end", async () => {
+    const env = createFakeAudioEnv("running");
+    const controller = makeController(env);
+    await controller.play(onceScore);
+    expect(env.createdSources[0].loop).toBeUndefined();
+    env.advance(FULL_CYCLE_DURATION_SEC + 0.5);
+    expect(controller.getSnapshot().status).toBe("idle");
+    controller.dispose();
+  });
+
+  it("keeps the playback position when repeat, background or scale change while playing", async () => {
+    const env = createFakeAudioEnv("running");
+    const controller = makeController(env);
+
+    // Repeat on (two cycles) at 30 s -> repeat off (one cycle): the same place in the cycle, 6 s.
+    await controller.play(loopScore);
+    env.advance(30);
+    await controller.updateScore(onceScore);
+    expect(controller.getSnapshot().status).toBe("playing");
+    expect(controller.getSnapshot().currentTimeSec).toBeCloseTo(6, 5);
+    expect(env.createdSources.at(-1)!.startedAt[0].offset).toBeCloseTo(6, 5);
+    expect(env.createdSources.at(-1)!.loop).toBeUndefined();
+
+    // Repeat off at 10 s -> repeat on: continues at 10 s and loops from there.
+    env.advance(4);
+    await controller.updateScore(loopScore);
+    expect(controller.getSnapshot().currentTimeSec).toBeCloseTo(10, 5);
+    expect(env.createdSources.at(-1)!.loop).toBe(true);
+
+    // Another background (still looping two cycles) keeps the position in cycle B.
+    env.advance(20);
+    const pulseLoop = buildSingleChartScore(charts.A, new Set(DEFAULT_ASPECT_TYPES), {
+      settings: { background: "pulse" },
+      form: "loop",
+    });
+    await controller.updateScore(pulseLoop);
+    expect(controller.getSnapshot().currentTimeSec).toBeCloseTo(30, 5);
+
+    // Background off while looping: one-cycle loop, the position wraps into it.
+    const plainLoop = buildSingleChartScore(charts.A, new Set(DEFAULT_ASPECT_TYPES), { form: "loop" });
+    expect(plainLoop.durationSec).toBe(FULL_CYCLE_DURATION_SEC);
+    await controller.updateScore(plainLoop);
+    expect(controller.getSnapshot().currentTimeSec).toBeCloseTo(6, 5);
+
+    // While paused the position is kept (wrapped) as well.
+    env.advance(3);
+    controller.pause();
+    await controller.updateScore(loopScore);
+    expect(controller.getSnapshot()).toMatchObject({ status: "paused", durationSec: loopScore.durationSec });
+    expect(controller.getSnapshot().currentTimeSec).toBeCloseTo(9, 5);
+
+    controller.dispose();
+  });
+});
+
+/** Render with the planets removed: the background bus alone. */
+function backgroundOnly(score: BaseMusicalScore): BaseMusicalScore {
+  return { ...score, events: [] };
+}
+
+describe("chartAudioSynth: backgrounds, circular loops and the long version (REQ-003..REQ-005)", () => {
+  const SR = 16000;
+  const CYCLE = FULL_CYCLE_DURATION_SEC;
+  const BEAT = CYCLE / BEATS_PER_CYCLE;
+  const STYLES = MUSIC_BACKGROUND_IDS.filter((id): id is MusicBackgroundStyleId => id !== "none");
+  const filters = new Set(DEFAULT_ASPECT_TYPES);
+
+  function maxAbsDiff(a: Float32Array, aStart: number, b: Float32Array, bStart: number, count: number): number {
+    let max = 0;
+    for (let i = 0; i < count; i += 1) max = Math.max(max, Math.abs(a[aStart + i] - b[bStart + i]));
+    return max;
+  }
+
+  /** Largest step between neighbouring samples inside [from, to). */
+  function maxStep(samples: Float32Array, from: number, to: number): number {
+    let max = 0;
+    for (let i = from + 1; i < to; i += 1) max = Math.max(max, Math.abs(samples[i] - samples[i - 1]));
+    return max;
+  }
+
+  it("keeps every background about 12 dB below the planets", () => {
+    for (const chart of [charts.A, charts.B]) {
+      const planetRms = windowRms(renderScoreToPcm(buildSingleChartScore(chart, filters), SR), 0, CYCLE);
+      for (const background of STYLES) {
+        const score = buildSingleChartScore(chart, filters, { settings: { background } });
+        const bgRms = windowRms(renderScoreToPcm(backgroundOnly(score), SR), 0, CYCLE);
+        const db = 20 * Math.log10(bgRms / planetRms);
+        expect(db, `${background}: ${db.toFixed(1)} dB`).toBeGreaterThan(-15);
+        expect(db, `${background}: ${db.toFixed(1)} dB`).toBeLessThan(-9.5);
+        const mixed = renderScoreToPcm(score, SR);
+        expect(maxAbsPeak(mixed)).toBeLessThanOrEqual(0.92);
+        // The planets' entries still stand out of the mix.
+        for (const planet of score.planets) {
+          const t1 = Math.min(CYCLE, planet.onsetSec + 0.4);
+          expect(windowRms(mixed, planet.onsetSec, t1), `${background} ${planet.planetId}`).toBeGreaterThan(
+            windowRms(renderScoreToPcm(backgroundOnly(score), SR), planet.onsetSec, t1),
+          );
+        }
+      }
+    }
+  });
+
+  it("plays the background under a soloed planet", () => {
+    const solo = buildSingleChartScore(charts.A, filters, { settings: { background: "tide" }, soloPlanetId: "Moon" });
+    const pcm = renderScoreToPcm(solo, SR);
+    const moon = solo.events[0];
+    // Outside the Moon's note the background sounds instead of the former silence.
+    expect(windowRms(pcm, 0, Math.max(0.5, moon.timeSec - 0.1))).toBeGreaterThan(0.004);
+    expect(windowRms(pcm, moon.timeSec, moon.timeSec + 0.5)).toBeGreaterThan(windowRms(pcm, 0, 0.5));
+  });
+
+  it("renders every background sample audibly, without clipping, and never calls Math.random", () => {
+    const random = vi.spyOn(Math, "random");
+    for (const background of STYLES) {
+      const sample = buildBackgroundSampleScore(background, "lydian");
+      const pcm = renderScoreToPcm(sample, SR);
+      expect(pcm.durationSec).toBeCloseTo(sample.durationSec, 3);
+      expect(windowRms(pcm, 0, sample.durationSec), background).toBeGreaterThan(0.004);
+      expect(maxAbsPeak(pcm)).toBeLessThanOrEqual(1);
+      expect(pcmIdentical(renderScoreToPcm(sample, SR), pcm)).toBe(true);
+    }
+    const tideLong = buildSingleChartScore(charts.A, filters, { settings: { background: "tide" }, form: "long" });
+    expect(pcmIdentical(renderScoreToPcm(tideLong, 8000), renderScoreToPcm(tideLong, 8000))).toBe(true);
+    expect(random).not.toHaveBeenCalled();
+    random.mockRestore();
+  });
+
+  it("renders a loop circularly: it equals the steady middle of the long version, with no gap or click at the wrap", () => {
+    for (const background of ["none", ...STYLES] as const) {
+      const loop = buildSingleChartScore(charts.A, filters, { settings: { background }, form: "loop" });
+      const long = buildSingleChartScore(charts.A, filters, { settings: { background }, form: "long" });
+      const loopPcm = renderScoreToPcm(loop, SR);
+      const longPcm = renderScoreToPcm(long, SR);
+      const n = loopPcm.left.length;
+      expect(n).toBe(Math.round(loop.durationSec * SR));
+      // Cycles 2 and 3 of the long version (A, B) hear the same tails and lead-ins as the loop's A, B and wrap.
+      const offset = Math.round(2 * CYCLE * SR);
+      expect(maxAbsDiff(loopPcm.left, 0, longPcm.left, offset, n), background).toBeLessThan(1e-4);
+      expect(maxAbsDiff(loopPcm.right, 0, longPcm.right, offset, n), background).toBeLessThan(1e-4);
+      // The wrap is as smooth as the music around it: no end fade, no jump.
+      const boundaryStep = Math.max(
+        Math.abs(loopPcm.left[0] - loopPcm.left[n - 1]),
+        Math.abs(loopPcm.right[0] - loopPcm.right[n - 1]),
+      );
+      expect(boundaryStep, background).toBeLessThan(0.05);
+      expect(boundaryStep).toBeLessThanOrEqual(Math.max(maxStep(loopPcm.left, 0, n), 1e-6));
+      expect(windowRms(loopPcm, loop.durationSec - 0.1, loop.durationSec)).toBeGreaterThan(0.001);
+    }
+  });
+
+  it("carries a planet's tail past the end of a loop over to its start instead of cutting it", () => {
+    const venus: ScheduledNoteEvent = {
+      id: "main:A:Venus",
+      kind: "main",
+      chartSlot: "A",
+      planetId: "Venus",
+      timbreId: PLANET_TIMBRES.Venus.timbreId,
+      timeSec: CYCLE - 0.4,
+      durationSec: PLANET_TIMBRES.Venus.mainDurationSec,
+      frequencyHz: 293.66,
+      velocity: 0.85,
+      pan: 0,
+    };
+    const base: BaseMusicalScore = {
+      settings: { cycleDurationSec: CYCLE, scale: "lydian", background: "none" },
+      form: "once",
+      loop: false,
+      durationSec: CYCLE,
+      fullCycleDurationSec: CYCLE,
+      planets: [],
+      events: [venus],
+      accents: [],
+      backgroundEvents: [],
+    };
+    const once = renderScoreToPcm(base, SR);
+    const loop = renderScoreToPcm({ ...base, form: "loop", loop: true }, SR);
+    expect(windowRms(once, 0, 1)).toBe(0);
+    expect(windowRms(loop, 0, 1)).toBeGreaterThan(0.02);
+    expect(windowRms(loop, CYCLE - 0.4, CYCLE)).toBeCloseTo(windowRms(once, CYCLE - 0.4, CYCLE - 0.15), 1);
+  });
+
+  it("fades a one-cycle background over its last beat", () => {
+    const score = buildSingleChartScore(charts.A, filters, { settings: { background: "cosmos" } });
+    const pcm = renderScoreToPcm(backgroundOnly(score), SR);
+    const beforeLastBeat = windowRms(pcm, CYCLE - 3 * BEAT, CYCLE - BEAT);
+    const lastQuarterBeat = windowRms(pcm, CYCLE - BEAT / 4, CYCLE);
+    expect(beforeLastBeat).toBeGreaterThan(0.004);
+    expect(lastQuarterBeat).toBeLessThan(beforeLastBeat * 0.1);
+    expect(Math.abs(pcm.left[pcm.left.length - 1])).toBe(0);
+  });
+
+  it("starts the long version's background softly and fades the whole piece out", () => {
+    const long = buildSingleChartScore(charts.A, filters, { settings: { background: "cosmos" }, form: "long" });
+    const loop = buildSingleChartScore(charts.A, filters, { settings: { background: "cosmos" }, form: "loop" });
+    expect(long.durationSec).toBe(LONG_VERSION_CYCLES * CYCLE + 3);
+
+    const longBg = renderScoreToPcm(backgroundOnly(long), SR);
+    const loopBg = renderScoreToPcm(backgroundOnly(loop), SR);
+    // The background enters over the first two bars: far quieter at first than where it is at full level.
+    expect(windowRms(longBg, 0, 1)).toBeLessThan(windowRms(loopBg, 0, 1) * 0.3);
+    expect(windowRms(longBg, 2 * CYCLE, 2 * CYCLE + 6)).toBeCloseTo(windowRms(loopBg, 0, 6), 3);
+
+    const full = renderScoreToPcm(long, SR);
+    expect(full.durationSec).toBeCloseTo(long.durationSec, 3);
+    const end = full.durationSec;
+    expect(windowRms(full, end - 1, end)).toBeLessThan(windowRms(full, end - LONG_FADE_OUT_SEC - 4, end - LONG_FADE_OUT_SEC) * 0.25);
+    expect(Math.abs(full.left[full.left.length - 1])).toBe(0);
+    expect(Math.abs(full.right[full.right.length - 1])).toBe(0);
+  });
+});
+

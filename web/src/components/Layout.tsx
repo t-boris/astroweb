@@ -15,7 +15,8 @@ import { claimProfiles } from "@/api/claim";
 import { Button } from "@/components/ui/button";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ProfileSwitcher from "@/components/ProfileSwitcher";
-import Cosmos from "@/components/Cosmos";
+import { AtlasIcon } from "@/components/ui/atlas-icon";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import ConsentBanner from "@/components/ConsentBanner";
 import SiteFooter from "@/components/SiteFooter";
 import { HelpBubble } from "@/components/HelpBubble";
@@ -96,81 +97,55 @@ export default function Layout() {
     }
   }
 
-  const navLink = "cursor-pointer text-sm text-muted-foreground transition-colors hover:text-foreground";
+  const [menuOpen, setMenuOpen] = useState(false);
+  const accountControl = authReady && (user ? (
+    <HelpBubble helpKey="nav.account" actionable badge label={t("nav.account")}><Link to="/account" onClick={() => setMenuOpen(false)} className="atlas-account" aria-label={t("nav.account")}>
+      {user.photoURL && <img src={user.photoURL} alt="" width="24" height="24" />}
+      {t("nav.account")}
+    </Link></HelpBubble>
+  ) : <HelpBubble helpKey="nav.signIn" actionable badge label={t("nav.signIn")}><Button size="sm" onClick={() => { setMenuOpen(false); void handleSignIn(); }}>{t("nav.signIn")}</Button></HelpBubble>);
 
   return (
     <div className="ds relative min-h-screen bg-background text-foreground">
-      <Cosmos />
-      <header className="sticky top-0 z-50 border-b border-border/40 bg-background/60 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-3 sm:px-6 sm:py-4">
-          <Link to={home} className="flex flex-none items-baseline gap-1">
-            <span
-              className="font-serif text-base uppercase tracking-[0.14em] text-foreground sm:text-xl sm:tracking-[0.16em]"
-              style={{ fontFamily: "Marcellus, serif" }}
-            >
-              Astro<span className="text-[#8fb6ff]">Web</span>
-            </span>
-            <span className="hidden text-[10px] font-normal tracking-wide text-muted-foreground/70 sm:inline">
-              v{__APP_VERSION__}
-            </span>
-          </Link>
-          {/* Profile switcher — available while viewing or editing, not on Home */}
-          {!isHome && (
-            <div className="mr-auto min-w-0 pl-1 sm:ml-2 sm:pl-2">
-              <ProfileSwitcher profiles={profiles} />
-            </div>
-          )}
-          <div className="flex flex-none items-center gap-2 sm:gap-4">
-            <nav className="hidden items-center gap-6 md:flex">
-              <Link to={home} className={`${navLink} ${isHome ? "text-foreground" : ""}`}>
-                {t("nav.charts", "Charts")}
-              </Link>
-            </nav>
+      <header className="atlas-header">
+        <div className="atlas-header-inner">
+          <Link to={home} className="atlas-brand"><AtlasIcon name="chart" />{t("app.title")}</Link>
+          {!isHome && <div className="atlas-header-profile"><ProfileSwitcher profiles={profiles} /></div>}
+          <div className="atlas-header-end">
+            <Link to={home} className="hidden text-sm md:inline">{t("nav.charts")}</Link>
             {stars !== null && (
-              <HelpBubble helpKey="nav.stars" actionable badge label={t("nav.stars", "Stars")}>
-                <button
-                  type="button"
-                  onClick={openPremium}
-                  aria-label={`${t("nav.stars", "Stars")}: ${stars}`}
-                  className="inline-flex flex-none items-center gap-1 rounded-full border border-[#e8c969]/40 bg-[#e8c969]/10 px-2.5 py-1.5 text-[13px] font-semibold text-[#e8c969] transition-colors hover:bg-[#e8c969]/20"
-                >
-                  ✦ {stars} <span className="hidden sm:inline">{t("nav.stars", "Stars")}</span>
+              <HelpBubble helpKey="nav.stars" actionable badge label={t("nav.stars")}>
+                <button type="button" className="atlas-wallet" onClick={openPremium} aria-label={`${t("nav.stars")}: ${stars}`}>
+                  <span aria-hidden="true">✦</span> {stars}
                 </button>
               </HelpBubble>
             )}
-            <LanguageSwitcher />
-            {authReady && (
-              user ? (
-                <HelpBubble helpKey="nav.account" actionable badge label={t("nav.account", "Account")}>
-                  <Link
-                    to="/account"
-                    className="flex items-center gap-2"
-                    aria-label={user.email ? `${t("nav.account", "Account")}: ${user.email}` : t("nav.account", "Account")}
-                  >
-                    {user.photoURL ? (
-                      <img src={user.photoURL} alt="" className="h-7 w-7 rounded-full border border-border" />
-                    ) : (
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-xs text-primary">{(user.email ?? "?")[0]?.toUpperCase()}</span>
-                    )}
-                    <span className={`${navLink} hidden sm:inline`}>{t("nav.account", "Account")}</span>
-                  </Link>
-                </HelpBubble>
-              ) : (
-                <HelpBubble helpKey="nav.signIn" actionable badge label={t("nav.signIn", "Sign in")}>
-                  <Button
-                    size="sm"
-                    onClick={handleSignIn}
-                    className="rounded-full bg-primary px-4 text-primary-foreground hover:bg-[#8fb6ff]"
-                  >
-                    {t("nav.signIn", "Sign in")}
-                  </Button>
-                </HelpBubble>
-              )
-            )}
+            <div className="hidden items-center gap-4 md:flex"><LanguageSwitcher />{accountControl}</div>
+            <div className="md:hidden">
+              <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+                <PopoverTrigger asChild>
+                  <button type="button" className="atlas-tool" aria-label={t("atlas.menu")}><AtlasIcon name="menu" /></button>
+                </PopoverTrigger>
+                <PopoverContent align="end" aria-label={t("atlas.menu")} className="grid w-64 gap-4">
+                  <Link to={home} onClick={() => setMenuOpen(false)}>{t("nav.charts")}</Link>
+                  {!isHome && profiles.length > 0 && <select className="atlas-select" aria-label={t("nav.profiles")} value={profiles.find(p => location.pathname.split("/")[2] === p.id)?.id ?? ""} onChange={e => {
+                    setMenuOpen(false);
+                    navigate(`/profile/${e.target.value}${location.pathname.endsWith("/edit") ? "/edit" : ""}`);
+                  }}>
+                    <option value="" disabled>{t("nav.profiles")}</option>
+                    {profiles.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  </select>}
+                  <Link to="/profile/new" onClick={() => setMenuOpen(false)}>{t("home.createProfile")}</Link>
+                  <Link to="/explain-chart" onClick={() => setMenuOpen(false)}>{t("explainChart.title")}</Link>
+                  <LanguageSwitcher />
+                  {accountControl}
+                </PopoverContent>
+              </Popover>
+            </div>
           </div>
         </div>
       </header>
-      <main className={`relative z-10 ${isHome ? "" : "mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10"}`}>
+      <main className={`relative z-10 ${isHome ? "" : "atlas-main"}`}>
         <HelpFocusScopeContext.Provider value={helpFocusScope}>
           <Outlet />
         </HelpFocusScopeContext.Provider>

@@ -516,7 +516,7 @@ export function WorldZoneMap({
       </div>
 
       {/* Interactive SVG World Map */}
-      <div className="relative bg-[#090f22]">
+      <div className="atlas-map-field relative bg-[#102e32]">
         <svg
           ref={svgRef}
           role="img"
@@ -606,7 +606,7 @@ export function WorldZoneMap({
           {/* 3. World country land polygons */}
           <g
             data-layer="countries"
-            fill="#172342"
+            fill="#315550"
             stroke="#8fb6ff"
             strokeOpacity={0.26}
             strokeWidth={0.55}
@@ -889,7 +889,7 @@ export function WorldZoneMap({
                   height={selectedTag.boxH}
                   rx={3.5 * invScale}
                   ry={3.5 * invScale}
-                  fill="#0b1124"
+                  fill="#102e32"
                   fillOpacity={0.92}
                   stroke={
                     selectedCity.band === "outside"

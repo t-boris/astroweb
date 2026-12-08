@@ -1,6 +1,24 @@
 {
+  "atlas": {
+    "menu": "Menu",
+    "forecasts": "Forecasts",
+    "astrologer": "Astrologer",
+    "view": "View",
+    "settings": "Calculation settings",
+    "wheel": "Natal wheel",
+    "music": "Chart music",
+    "options": "Aspects and export",
+    "reading": "Read interpretation",
+    "example": "Example natal chart",
+    "birth": "Birth data",
+    "manage": "Manage profile",
+    "selected": "Selected point",
+    "degree": "Position in sign",
+    "signature": "Your astrologer",
+    "store": "Star store"
+  },
   "app": {
-    "title": "AstroWeb",
+    "title": "Natal Mystic",
     "description": "Natal Astrology Charts"
   },
   "nav": {
@@ -987,11 +1005,11 @@
     "language": "Language",
     "pushEnable": "Enable push notifications",
     "pushOn": "Push notifications are on",
-    "pushUnsupported": "Push isn't supported here. On iPhone, add AstroWeb to your Home Screen first."
+    "pushUnsupported": "Push isn't supported here. On iPhone, add Natal Mystic to your Home Screen first."
   },
   "consent": {
     "title": "Cookies & analytics",
-    "body": "We would like to use Google Analytics to understand how AstroWeb is used. It stays off until you accept. Payments are always reported from our servers — read the <privacy>privacy page</privacy>.",
+    "body": "We would like to use Google Analytics to understand how Natal Mystic is used. It stays off until you accept. Payments are always reported from our servers — read the <privacy>privacy page</privacy>.",
     "accept": "Accept",
     "decline": "Decline",
     "settings": "Cookie settings"
@@ -1003,10 +1021,10 @@
   "privacy": {
     "title": "Privacy & analytics",
     "updated": "Last updated: 12 October 2026",
-    "intro": "This page explains what AstroWeb measures, how consent works, and what is sent to Google Analytics 4 (GA4) from your browser and from our servers.",
+    "intro": "This page explains what Natal Mystic measures, how consent works, and what is sent to Google Analytics 4 (GA4) from your browser and from our servers.",
     "operator": {
       "title": "Who runs this site",
-      "body": "AstroWeb is operated by MobileMind AI. For any question about data and privacy, write to <mail>astroweb@mobilemindai.com</mail>."
+      "body": "Natal Mystic is operated by MobileMind AI. For any question about data and privacy, write to <mail>astroweb@mobilemindai.com</mail>."
     },
     "consent": {
       "title": "Consent and cookies",

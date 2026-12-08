@@ -97,12 +97,12 @@ export function ReflectionQuestion({ entry, quota, noteDirty, onTailor }: Reflec
 
   return (
     <section
-      className="space-y-3 rounded-xl border border-[#8fb6ff]/25 bg-gradient-to-br from-[#8fb6ff]/[0.08] to-transparent p-4"
+      className="space-y-3 rounded-xl border border-primary/25 bg-gradient-to-br from-[#8fb6ff]/[0.08] to-transparent p-4"
       aria-labelledby={`question-${entry.id}`}
       data-question={showGeneral ? "general" : "tailored"}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 id={`question-${entry.id}`} className="text-xs font-medium uppercase tracking-[0.18em] text-[#8fb6ff]">
+        <h4 id={`question-${entry.id}`} className="text-xs font-medium uppercase tracking-[0.18em] text-primary">
           {t("journal.question.heading")}
         </h4>
         <span className="rounded-full border border-border/60 px-2 py-0.5 text-[11px] text-muted-foreground">
@@ -131,7 +131,7 @@ export function ReflectionQuestion({ entry, quota, noteDirty, onTailor }: Reflec
             size="sm"
             disabled={noteDirty || busy}
             onClick={() => setDialogOpen(true)}
-            className="rounded-full border-[#8fb6ff]/45 bg-[#8fb6ff]/10 text-xs text-[#c5d8ff] hover:border-[#8fb6ff] hover:bg-[#8fb6ff]/20"
+            className="rounded-full border-primary/45 bg-primary/10 text-xs text-primary hover:border-primary hover:bg-primary/20"
           >
             {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
             {busy ? t("journal.question.tailoring") : entry.tailored ? t("journal.question.tailorAgain") : t("journal.question.tailor")}

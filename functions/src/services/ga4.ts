@@ -129,7 +129,7 @@ export function purchaseEvent(input: {
       value,
       currency: toCurrency(input.currency),
       items: [
-        { item_id: itemId, item_name: `AstroWeb · ${itemId}`, item_category: "stars", price: value, quantity: 1 },
+        { item_id: itemId, item_name: `Natal Mystic · ${itemId}`, item_category: "stars", price: value, quantity: 1 },
       ],
     },
   };
@@ -162,7 +162,7 @@ export function directPurchaseEvent(input: {
       items: [
         {
           item_id: input.service,
-          item_name: `AstroWeb · ${input.service}`,
+          item_name: `Natal Mystic · ${input.service}`,
           item_category: "direct_service",
           price: value,
           quantity: 1,

@@ -214,17 +214,17 @@ export default function AstrologerPanel({ profileId, profileName, onOpenFreeToda
   // ---- Subscribed: status card ----------------------------------------------
   if (sub && sub.status !== "canceled") {
     return (
-      <div className="relative overflow-hidden rounded-2xl border border-[#e8c969]/30 bg-gradient-to-b from-[#e8c969]/[0.06] to-transparent p-6 shadow-[0_0_40px_-12px_rgba(232,201,105,0.25)]">
+      <div className="relative overflow-hidden rounded-2xl border border-brass-ink/30 bg-gradient-to-b from-[#e8c969]/[0.06] to-transparent p-6 shadow-[0_0_40px_-12px_rgba(232,201,105,0.25)]">
         {error && <p className="mb-3 text-sm text-destructive">{error}</p>}
         <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-[#e8c969]/10 ring-1 ring-[#e8c969]/40 text-2xl text-[#e8c969] shadow-[0_0_20px_rgba(232,201,105,0.25)]">
+          <div className="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-brass/10 ring-1 ring-[#e8c969]/40 text-2xl text-brass-ink shadow-[0_0_20px_rgba(232,201,105,0.25)]">
             ✦
           </div>
           <div>
             <p className="font-serif text-xl text-foreground">{sub.astrologerName}</p>
             <p className="text-sm text-muted-foreground">
               <HelpBubble helpKey="astrologer.status">
-                <span className="text-[#8fb6ff]">{statusLabel(sub.status)}</span>
+                <span className="text-primary">{statusLabel(sub.status)}</span>
               </HelpBubble>{" "}
               · {t(`hub.cad${cadKey(sub.cadence)}`)} · {t(`hub.${sub.billingPeriod}`)}
               {profileName ? ` · ${profileName}` : ""}
@@ -234,26 +234,26 @@ export default function AstrologerPanel({ profileId, profileName, onOpenFreeToda
         <div className="mt-4 grid gap-2 text-xs text-muted-foreground">
           <HelpBubble helpKey="astrologer.schedule">
             <span className="inline-flex items-center gap-1.5">
-              <Calendar className="h-3.5 w-3.5 text-[#8fb6ff]" />
+              <Calendar className="h-3.5 w-3.5 text-primary" />
               {t("hub.scheduleLine", { cadence: cadenceLabel(sub.cadence), defaultValue: "Letters: {{cadence}}, in the morning your local time" })}
             </span>
           </HelpBubble>
           <HelpBubble helpKey="astrologer.nextLetter">
             <span className="inline-flex items-center gap-1.5">
-              <Calendar className="h-3.5 w-3.5 text-[#8fb6ff]" />
+              <Calendar className="h-3.5 w-3.5 text-primary" />
               {t("hub.nextLetter")}: {formatDayTime(sub.nextLetterAt, language)}
             </span>
           </HelpBubble>
           {sub.channels?.email &&
             (editEmails === null ? (
               <span className="inline-flex flex-wrap items-center gap-1.5">
-                <Mail className="h-3.5 w-3.5 text-[#8fb6ff]" />
+                <Mail className="h-3.5 w-3.5 text-primary" />
                 {t("hub.emailTo", "Email to")}:{" "}
                 {sub.recipientEmails && sub.recipientEmails.length > 0 ? sub.recipientEmails.join(", ") : userEmail ?? "—"}
                 <HelpBubble helpKey="astrologer.editEmails" actionable label={t("hub.editEmails", "change")}>
                   <button
                     type="button"
-                    className="text-[#8fb6ff] underline underline-offset-2 hover:text-[#dfeaff]"
+                    className="text-primary underline underline-offset-2 hover:text-primary"
                     onClick={() => setEditEmails((sub.recipientEmails ?? []).join(", "))}
                   >
                     {t("hub.editEmails", "change")}
@@ -283,7 +283,7 @@ export default function AstrologerPanel({ profileId, profileName, onOpenFreeToda
             ))}
           {sub.canceledAt && (
             <HelpBubble helpKey="astrologer.cancelsAt">
-              <span className="rounded-full border border-[#e8c969]/40 bg-[#e8c969]/10 px-2.5 py-1 text-[#e8c969]">
+              <span className="rounded-full border border-brass-ink/40 bg-brass/10 px-2.5 py-1 text-brass-ink">
                 {t("hub.cancelsAt")}
                 {periodEnd ? ` · ${periodEnd}` : ""}
               </span>
@@ -351,14 +351,14 @@ export default function AstrologerPanel({ profileId, profileName, onOpenFreeToda
   // ---- Not subscribed: Daily Horoscope Subscription offer (REQ-004, DEC-005) ----
   return (
     <div
-      className="relative overflow-hidden rounded-2xl border border-[#e8c969]/25 bg-gradient-to-b from-[#5b8def]/[0.05] via-transparent to-[#e8c969]/[0.04] p-6 shadow-[0_0_50px_-16px_rgba(91,141,239,0.35)]"
+      className="relative overflow-hidden rounded-2xl border border-brass-ink/25 bg-gradient-to-b from-[#5b8def]/[0.05] via-transparent to-[#e8c969]/[0.04] p-6 shadow-[0_0_50px_-16px_rgba(91,141,239,0.35)]"
       data-testid="daily-subscription-offer"
     >
       {error && <p className="mb-3 text-sm text-destructive">{error}</p>}
 
       {/* Hero */}
       <div className="flex items-start gap-4">
-        <div className="flex h-16 w-16 flex-none items-center justify-center rounded-2xl bg-gradient-to-br from-[#5b8def]/30 to-[#e8c969]/20 ring-1 ring-[#8fb6ff]/30 text-3xl text-[#dfeaff] shadow-[0_0_24px_rgba(91,141,239,0.35)]">
+        <div className="flex h-16 w-16 flex-none items-center justify-center rounded-2xl bg-gradient-to-br from-[#5b8def]/30 to-[#e8c969]/20 ring-1 ring-[#8fb6ff]/30 text-3xl text-primary shadow-[0_0_24px_rgba(91,141,239,0.35)]">
           ✦
         </div>
         <div>
@@ -380,11 +380,11 @@ export default function AstrologerPanel({ profileId, profileName, onOpenFreeToda
         )}
         <div className="grid gap-1.5 sm:grid-cols-2">
           <span className="inline-flex items-start gap-1.5">
-            <Check className="mt-0.5 h-3.5 w-3.5 flex-none text-[#8fb6ff]" />
+            <Check className="mt-0.5 h-3.5 w-3.5 flex-none text-primary" />
             {t("hub.includedContent", "Персональные письма по вашей натальной карте, текущему небу и вашим заметкам")}
           </span>
           <span className="inline-flex items-start gap-1.5">
-            <Bell className="mt-0.5 h-3.5 w-3.5 flex-none text-[#8fb6ff]" />
+            <Bell className="mt-0.5 h-3.5 w-3.5 flex-none text-primary" />
             {t("hub.includedDelivery", "Доставка в приложении, на email и через push-уведомления (если включены)")}
           </span>
         </div>
@@ -401,7 +401,7 @@ export default function AstrologerPanel({ profileId, profileName, onOpenFreeToda
               <button
                 type="button"
                 onClick={onOpenFreeToday}
-                className="text-[#8fb6ff] underline underline-offset-2 hover:text-[#dfeaff]"
+                className="text-primary underline underline-offset-2 hover:text-primary"
               >
                 {t("hub.viewFreeTodayLink", "Открыть бесплатный «Гороскоп на день»")}
               </button>
@@ -411,9 +411,9 @@ export default function AstrologerPanel({ profileId, profileName, onOpenFreeToda
       </div>
 
       {/* Free trial letter */}
-      <div className="mt-5 rounded-xl border border-[#8fb6ff]/30 bg-[#5b8def]/10 p-4">
+      <div className="mt-5 rounded-xl border border-primary/30 bg-primary/10 p-4">
         <div className="flex items-start gap-3">
-          <Gift className="mt-0.5 h-5 w-5 flex-none text-[#8fb6ff]" />
+          <Gift className="mt-0.5 h-5 w-5 flex-none text-primary" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium text-foreground">{t("hub.tryFreeTitle", "Not sure? Your first letter is free")}</p>
             <p className="mt-0.5 text-xs text-muted-foreground">{t("hub.tryFreeDesc", "Get a sample letter from your astrologer — no payment, no subscription.")}</p>
@@ -425,7 +425,7 @@ export default function AstrologerPanel({ profileId, profileName, onOpenFreeToda
             onClick={tryFreeLetter}
             disabled={trialBusy}
             variant="outline"
-            className="mt-3 w-full border-[#8fb6ff]/50 text-[#8fb6ff] hover:bg-[#8fb6ff]/10"
+            className="mt-3 w-full border-primary/50 text-primary hover:bg-primary/10"
           >
             {trialBusy ? t("hub.tryFreeLoading", "Writing your letter…") : t("hub.tryFree", "Get a free letter")}
           </Button>
@@ -435,7 +435,7 @@ export default function AstrologerPanel({ profileId, profileName, onOpenFreeToda
       {/* Cadence */}
       <div className="mt-6 space-y-2">
         <HelpBubble helpKey="astrologer.cadence">
-          <p className="text-xs font-medium uppercase tracking-[0.18em] text-[#8fb6ff]">{t("hub.cadence")}</p>
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">{t("hub.cadence")}</p>
         </HelpBubble>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {CADENCES.map((c) => {
@@ -453,11 +453,11 @@ export default function AstrologerPanel({ profileId, profileName, onOpenFreeToda
                 }`}
               >
                 {c.popular && (
-                  <span className="absolute -top-2 right-2 rounded-full bg-[#e8c969] px-2 py-0.5 text-[10px] font-semibold text-[#1a1606]">
+                  <span className="absolute -top-2 right-2 rounded-full bg-brass px-2 py-0.5 text-[10px] font-semibold text-[#1a1606]">
                     ★ {t("hub.popular", "popular")}
                   </span>
                 )}
-                <span className={`block text-sm ${active ? "text-[#8fb6ff]" : "text-foreground"}`}>{c.label}</span>
+                <span className={`block text-sm ${active ? "text-primary" : "text-foreground"}`}>{c.label}</span>
                 <span className="mt-0.5 block font-serif text-lg text-foreground">
                   ${monthlyPriceUsd(c.value).toFixed(2)}
                   <span className="text-xs font-sans text-muted-foreground">{t("hub.perMonth")}</span>
@@ -471,7 +471,7 @@ export default function AstrologerPanel({ profileId, profileName, onOpenFreeToda
       {/* Billing interval — daily annual shows total annual price WITHOUT free-month labels (REQ-004 AC #2) */}
       <div className="mt-5 space-y-2">
         <HelpBubble helpKey="astrologer.period">
-          <p className="text-xs font-medium uppercase tracking-[0.18em] text-[#8fb6ff]">{t("hub.period")}</p>
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">{t("hub.period")}</p>
         </HelpBubble>
         <div className="grid grid-cols-2 gap-2">
           <button
@@ -490,11 +490,11 @@ export default function AstrologerPanel({ profileId, profileName, onOpenFreeToda
             onClick={() => setPeriod("annual")}
             data-testid="billing-annual"
             className={`relative rounded-xl border p-3 text-center transition-all ${
-              period === "annual" ? "border-[#e8c969] bg-[#e8c969]/10" : "border-border/50 hover:border-[#e8c969]/60"
+              period === "annual" ? "border-brass-ink bg-brass/10" : "border-border/50 hover:border-brass-ink/60"
             }`}
           >
             {showFreeMonths && (
-              <span className="absolute -top-2 right-2 rounded-full bg-[#e8c969] px-2 py-0.5 text-[10px] font-semibold text-[#1a1606]">
+              <span className="absolute -top-2 right-2 rounded-full bg-brass px-2 py-0.5 text-[10px] font-semibold text-[#1a1606]">
                 −3 {t("hub.month")}
               </span>
             )}
@@ -509,7 +509,7 @@ export default function AstrologerPanel({ profileId, profileName, onOpenFreeToda
       {/* Schedule clarity */}
       <HelpBubble helpKey="astrologer.schedule">
         <p className="mt-5 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Calendar className="h-3.5 w-3.5 text-[#8fb6ff]" />
+          <Calendar className="h-3.5 w-3.5 text-primary" />
           {t("hub.scheduleHint", {
             cadence: cadenceLabel(cadence),
             defaultValue: "First letter right after you hire, then {{cadence}} — in the morning, your local time.",
@@ -520,7 +520,7 @@ export default function AstrologerPanel({ profileId, profileName, onOpenFreeToda
       {/* Email */}
       <div className="mt-3 rounded-xl border border-border/40 bg-background/40 px-4 py-3">
         <div className="flex items-center gap-3">
-          <Mail className="h-4 w-4 text-[#8fb6ff]" />
+          <Mail className="h-4 w-4 text-primary" />
           <HelpBubble helpKey="astrologer.email">
             <span className="flex-1 text-sm text-foreground">{t("hub.emailDelivery")}</span>
           </HelpBubble>
@@ -543,7 +543,7 @@ export default function AstrologerPanel({ profileId, profileName, onOpenFreeToda
 
       <div className="mt-4 space-y-2">
         <HelpBubble helpKey="astrologer.name">
-          <p className="text-xs font-medium uppercase tracking-[0.18em] text-[#8fb6ff]">{t("hub.name")}</p>
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">{t("hub.name")}</p>
         </HelpBubble>
         <div className="flex items-center gap-2">
           <Input value={name} onChange={(e) => setName(e.target.value)} className="h-10 max-w-xs" />
@@ -565,7 +565,8 @@ export default function AstrologerPanel({ profileId, profileName, onOpenFreeToda
           disabled={busy}
           onClick={hire}
           data-testid="daily-sub-cta"
-          className="mt-6 h-12 w-full bg-gradient-to-r from-[#5b8def] to-[#8fb6ff] text-base font-semibold text-white shadow-[0_0_30px_-8px_rgba(91,141,239,0.7)] hover:opacity-95"
+          variant="dial"
+          className="mt-6 w-full whitespace-normal text-left"
         >
           {busy ? (
             "…"
@@ -581,18 +582,18 @@ export default function AstrologerPanel({ profileId, profileName, onOpenFreeToda
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
         <HelpBubble helpKey="astrologer.perkStars" side="top">
           <span className="inline-flex items-center gap-1">
-            <Check className="h-3.5 w-3.5 text-[#8fb6ff]" />
+            <Check className="h-3.5 w-3.5 text-primary" />
             {t("hub.perk1", "+1 ✦ each letter")}
           </span>
         </HelpBubble>
         <HelpBubble helpKey="astrologer.perkLearns" side="top">
           <span className="inline-flex items-center gap-1">
-            <Check className="h-3.5 w-3.5 text-[#8fb6ff]" />
+            <Check className="h-3.5 w-3.5 text-primary" />
             {t("hub.perk2", "learns about you")}
           </span>
         </HelpBubble>
         <span className="inline-flex items-center gap-1">
-          <Check className="h-3.5 w-3.5 text-[#8fb6ff]" />
+          <Check className="h-3.5 w-3.5 text-primary" />
           {t("hub.perk3", "cancel anytime")}
         </span>
       </div>

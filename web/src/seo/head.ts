@@ -22,5 +22,5 @@ export function syncHeadForPath(pathname: string, fallbackLang: Lang): void {
   }
   // Private routes (and unknown ones) are never indexed.
   void isPrivatePath(pathname);
-  applyHead("AstroWeb", privateHeadTags(), fallbackLang);
+  applyHead("Natal Mystic", privateHeadTags(), fallbackLang);
 }

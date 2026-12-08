@@ -140,7 +140,7 @@ export function JournalTimeline(props: JournalTimelineProps) {
                   className={cn(
                     "min-h-7 rounded-full px-3.5 py-0.5 text-xs font-medium transition-colors",
                     FOCUS_RING,
-                    zoom === z ? "bg-primary/20 text-[#8fb6ff] ring-1 ring-primary/60" : "text-muted-foreground hover:text-foreground",
+                    zoom === z ? "bg-primary/20 text-primary ring-1 ring-primary/60" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   {z === "year" ? t("journal.timeline.year") : t("journal.timeline.week")}
@@ -195,7 +195,7 @@ export function JournalTimeline(props: JournalTimelineProps) {
 
       {transits.visible && transits.status === "ready" && transits.angles && (
         <p className="flex items-start gap-1.5 text-xs text-muted-foreground" data-journal-angles={transits.angles.source}>
-          <MapPin className="mt-px size-3.5 shrink-0 text-[#8fb6ff]" aria-hidden="true" />
+          <MapPin className="mt-px size-3.5 shrink-0 text-primary" aria-hidden="true" />
           <span className="min-w-0 break-words">
             {t(transits.angles.source === "relocation" ? "journal.timeline.anglesRelocation" : "journal.timeline.anglesBirth", {
               place: transits.angles.place,
@@ -217,12 +217,12 @@ function TransitLayerStatus({ t, status, onRetry }: { t: TFunction; status: "loa
       role="status"
       aria-live="polite"
       data-transit-lane-status={status}
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-dashed border-[#8fb6ff]/35 bg-[#8fb6ff]/5 px-3 py-2 text-xs text-muted-foreground"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-dashed border-primary/35 bg-primary/5 px-3 py-2 text-xs text-muted-foreground"
     >
-      <span className="font-medium uppercase tracking-[0.14em] text-[#8fb6ff]">{t("journal.timeline.transits")}</span>
+      <span className="font-medium uppercase tracking-[0.14em] text-primary">{t("journal.timeline.transits")}</span>
       {status === "loading" ? (
         <span className="inline-flex items-center gap-1.5">
-          <Loader2 className="size-3.5 animate-spin text-[#8fb6ff]" aria-hidden="true" />
+          <Loader2 className="size-3.5 animate-spin text-primary" aria-hidden="true" />
           {t("journal.timeline.transitsLoading")}
         </span>
       ) : (

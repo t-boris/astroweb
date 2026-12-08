@@ -422,7 +422,7 @@ export function HouseAreasView({ chart }: HouseAreasViewProps) {
     return (
       <div
         role="status"
-        className="rounded-md border border-[#e8c969]/40 bg-[#e8c969]/10 p-3 text-sm text-[#f2dd9a]"
+        className="rounded-md border border-brass-ink/40 bg-brass/10 p-3 text-sm text-brass-ink"
       >
         {t("houseAreas.timeUnknownWarning")}
       </div>
@@ -441,7 +441,7 @@ export function HouseAreasView({ chart }: HouseAreasViewProps) {
         {houseSystem.fellBack && (
           <div
             role="status"
-            className="rounded-md border border-[#e8c969]/40 bg-[#e8c969]/10 p-3 text-sm text-[#f2dd9a]"
+            className="rounded-md border border-brass-ink/40 bg-brass/10 p-3 text-sm text-brass-ink"
           >
             {t("houseAreas.houseSystemFallback", {
               requested: houseSystemName(t, houseSystem.requested),
@@ -461,7 +461,7 @@ export function HouseAreasView({ chart }: HouseAreasViewProps) {
         <CardContent>
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {allHouses.map((houseData, houseIndex) => {
-              const signColor = ELEMENT_COLORS[SIGN_ELEMENTS[houseData.sign]]?.text;
+              const signColor = ELEMENT_COLORS[SIGN_ELEMENTS[houseData.sign]]?.ink;
               const first = houseIndex === 0;
               return (
                 <div
@@ -623,7 +623,7 @@ export function HouseAreasView({ chart }: HouseAreasViewProps) {
                 </TableHeader>
                 <TableBody>
                   {area.houses.map((houseData) => {
-                    const signColor = ELEMENT_COLORS[SIGN_ELEMENTS[houseData.sign]]?.text;
+                    const signColor = ELEMENT_COLORS[SIGN_ELEMENTS[houseData.sign]]?.ink;
                     return (
                       <TableRow key={`${area.key}-${houseData.house}`} className="hover:bg-muted/50">
                         <HelpBubble helpKey={houseHelpKey(houseData.house)}>

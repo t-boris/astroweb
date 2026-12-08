@@ -93,20 +93,20 @@ function localizedCityTitle(
 function bandBadgeStyle(band: AngularBand): string {
   switch (band) {
     case "inner":
-      return "border-[#e8c969]/50 bg-[#e8c969]/15 text-[#f5df96]";
+      return "border-brass-ink/50 bg-brass/15 text-brass-ink";
     case "outer":
-      return "border-[#8fb6ff]/45 bg-[#8fb6ff]/15 text-[#bfd7ff]";
+      return "border-primary/45 bg-primary/15 text-primary";
     case "outside":
-      return "border-rose-400/40 bg-rose-500/10 text-rose-200";
+      return "border-rose-400/40 bg-rose-500/10 text-rose-800";
   }
 }
 
 function stabilityBadgeStyle(stability: IntervalStability): string {
   switch (stability) {
     case "all":
-      return "border-emerald-400/40 bg-emerald-500/15 text-emerald-200";
+      return "border-emerald-400/40 bg-emerald-500/15 text-emerald-800";
     case "partial":
-      return "border-amber-400/40 bg-amber-500/15 text-amber-200";
+      return "border-amber-400/40 bg-amber-500/15 text-amber-800";
     case "none":
       return "border-border/60 bg-muted/40 text-muted-foreground";
   }
@@ -177,7 +177,7 @@ export function DestinationCityCard({
               <span className="text-sm text-muted-foreground">{country}</span>
             )}
             {city.iata && (
-              <span className="inline-flex items-center rounded border border-border/60 bg-background/50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#8fb6ff]">
+              <span className="inline-flex items-center rounded border border-border/60 bg-background/50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-primary">
                 {city.iata}
               </span>
             )}
@@ -224,7 +224,7 @@ export function DestinationCityCard({
       {/* Section 1 — Astrological Match */}
       <section className="space-y-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8fb6ff]">
+          <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
             <Sparkles className="size-3.5" aria-hidden="true" />
             <span>{t("destinationMap.card.astrologicalMatchHeading")}</span>
           </h4>
@@ -293,11 +293,11 @@ export function DestinationCityCard({
 
         {/* Out-of-zone explanation (REQ-003 AC4) */}
         {city.band === "outside" && (
-          <div className="rounded-xl border border-rose-400/35 bg-rose-500/10 p-3.5 text-xs leading-relaxed text-rose-100">
-            <p className="font-medium text-rose-200">
+          <div className="rounded-xl border border-rose-400/35 bg-rose-500/10 p-3.5 text-xs leading-relaxed text-rose-800">
+            <p className="font-medium text-rose-800">
               {t("destinationMap.card.outsideZoneTitle")}
             </p>
-            <p className="mt-1 text-rose-100/90">
+            <p className="mt-1 text-rose-800/90">
               {isBirthTimeUncertain && city.matchingZoneStability === "partial"
                 ? t("destinationMap.card.outsideZoneNominalPartial", {
                     separation: formatAngleDeg(city.nominalSeparationDeg, lang),
@@ -329,7 +329,7 @@ export function DestinationCityCard({
           <div className="space-y-2.5 rounded-xl border border-border/50 bg-background/40 p-3.5 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 font-semibold text-foreground">
-                <ShieldCheck className="size-3.5 text-[#8fb6ff]" aria-hidden="true" />
+                <ShieldCheck className="size-3.5 text-primary" aria-hidden="true" />
                 <span>{t("destinationMap.card.stabilityHeading")}</span>
               </span>
               {birthIntervalStartLocal && birthIntervalEndLocal && (
@@ -394,7 +394,7 @@ export function DestinationCityCard({
       {/* Section 2 — Solar Return Local Time (Birthday mode, REQ-002 AC3-AC4) */}
       {mode === "birthday" && nominalCalculationUtc && (
         <section className="space-y-3 p-5">
-          <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8fb6ff]">
+          <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
             <CalendarClock className="size-3.5" aria-hidden="true" />
             <span>{t("destinationMap.card.solarReturnHeading")}</span>
           </h4>
@@ -451,7 +451,7 @@ export function DestinationCityCard({
       {/* Section 3 — Comparison with Current City (REQ-001 AC5) */}
       <section className="space-y-3 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8fb6ff]">
+          <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
             <MapPin className="size-3.5" aria-hidden="true" />
             <span>{t("destinationMap.card.comparisonHeading")}</span>
           </h4>
@@ -459,7 +459,7 @@ export function DestinationCityCard({
             <button
               type="button"
               onClick={onSelectCurrentCity}
-              className="text-xs font-medium text-[#8fb6ff] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {t("destinationMap.card.inspectCurrentCity")}
             </button>

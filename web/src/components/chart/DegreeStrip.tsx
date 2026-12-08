@@ -34,7 +34,7 @@ export function DegreeStrip({ chart }: { chart: ChartResult }) {
   return (
     <div className="space-y-3">
       <div>
-        <h3 className="font-serif text-lg text-[#8fb6ff]">{t("natalChart.summary.stripTitle")}</h3>
+        <h3 className="font-serif text-lg text-primary">{t("natalChart.summary.stripTitle")}</h3>
         <p className="mt-1 text-xs text-muted-foreground">{t("natalChart.summary.stripDescription")}</p>
       </div>
       <div className="overflow-x-auto">
@@ -82,7 +82,7 @@ export function DegreeStrip({ chart }: { chart: ChartResult }) {
             </div>
             <ol className="absolute inset-0 m-0 list-none p-0" aria-label={t("natalChart.summary.stripTitle")}>
               {markers.map(({ point, x, lane }) => {
-                const color = ELEMENT_COLORS[SIGN_ELEMENTS[point.sign]].text;
+                const color = ELEMENT_COLORS[SIGN_ELEMENTS[point.sign]].ink;
                 const label = t("natalChart.summary.pointLabel", {
                   name: pointLabel(t, point.id),
                   sign: signLabel(t, point.sign),

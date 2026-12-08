@@ -169,7 +169,8 @@ export default function ProfileCreate() {
     setLng(place.lng);
     // Clear place validation error when a place is selected
     setErrors((prev) => {
-      const { birthPlace: _, ...rest } = prev;
+      const rest = { ...prev };
+      delete rest.birthPlace;
       return rest;
     });
   }
@@ -197,9 +198,6 @@ export default function ProfileCreate() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8 }}
       >
-        <div className="mb-2 text-xs uppercase tracking-[0.28em] text-[#8fb6ff]">
-          ✦ {isEdit ? t("profile.edit.title") : t("profile.create.title")}
-        </div>
         <h1 className="mb-6 font-serif text-4xl text-foreground">
           {isEdit ? t("profile.edit.title") : t("profile.create.title")}
         </h1>
@@ -225,6 +223,7 @@ export default function ProfileCreate() {
                 )}
               </div>
 
+              <fieldset className="atlas-fieldset"><legend>{t("atlas.birth")}</legend>
               {/* Birth Date */}
               <div className="space-y-2">
                 <Label htmlFor="birthDate">{t("profile.form.birthDate")}</Label>
@@ -284,6 +283,7 @@ export default function ProfileCreate() {
                 )}
               </div>
 
+              </fieldset>
               {/* Birth Place (PlaceSearch) */}
               <div className="space-y-2">
                 <HelpBubble helpKey="create.birthPlace" side="top">
@@ -304,7 +304,7 @@ export default function ProfileCreate() {
               {lat !== null && lng !== null && (
                 <div className="rounded-md border border-border/40 bg-transparent px-3 py-2 text-sm text-muted-foreground">
                   <HelpBubble helpKey="create.coordinates" side="top">
-                    <span className="font-medium text-[#8fb6ff]">{t("profile.form.coordinates")}:</span>
+                    <span className="font-medium text-primary">{t("profile.form.coordinates")}:</span>
                   </HelpBubble>{" "}
                   {lat.toFixed(4)}, {lng.toFixed(4)}
                 </div>
@@ -317,8 +317,8 @@ export default function ProfileCreate() {
 
               {/* Actions */}
               <div className="flex items-center gap-3 pt-4">
-                <Button type="submit" disabled={saving}>
-                  {saving ? t("profile.form.saving") : t("common.save")}
+                <Button variant="dial" type="submit" disabled={saving}>
+                  {saving ? t("profile.form.saving") : isEdit ? t("common.save") : t("landing.hero.cta")}
                 </Button>
                 <Link to="/" className="text-primary hover:underline">
                   {t("profile.create.back")}

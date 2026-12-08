@@ -43,7 +43,7 @@ export default function AspectLines({ segments, focusId, showSymbols, revealed }
             strokeWidth += 0.5;
             strokeOpacity = Math.min(strokeOpacity + 0.2, 1);
           } else {
-            opacity = 0.05;
+            opacity = 0.3;
           }
         }
 

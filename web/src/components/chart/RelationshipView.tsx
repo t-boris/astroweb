@@ -307,10 +307,10 @@ export function RelationshipView({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1 min-w-0 flex-1">
           <HelpBubble helpKey="compatibility.title">
-            <h3 className="font-serif text-xl text-[#8fb6ff]">{t("ai.relationshipTitle")}</h3>
+            <h3 className="font-serif text-xl text-primary">{t("ai.relationshipTitle")}</h3>
           </HelpBubble>
           <p className="text-sm text-muted-foreground">{t("ai.relationshipDescription")}</p>
-          <p className="inline-flex items-center gap-1.5 text-xs text-[#8fb6ff]">
+          <p className="inline-flex items-center gap-1.5 text-xs text-primary">
             <Calendar className="h-3.5 w-3.5" />
             {t("directCheckout.forecastWindow3m", {
               range: formatDateRange(previewWindow.periodStart, previewWindow.periodEnd, language),
@@ -322,7 +322,7 @@ export function RelationshipView({
           <div className="font-serif text-lg font-bold text-foreground">
             {formatUsdCents(quote.basePriceCents)}
           </div>
-          <div className="text-[#e8c969]">
+          <div className="text-brass-ink">
             {t("horoscopes.orStars", { count: quote.fullStarCost, defaultValue: `или ✦${quote.fullStarCost}` })}
           </div>
         </div>
@@ -331,13 +331,13 @@ export function RelationshipView({
       {/* Recovery banner for any paid but failed/pending relationship forecast */}
       {recoverableOrders.length > 0 && (
         <div
-          className="space-y-2 rounded-xl border border-[#e8c969]/40 bg-[#e8c969]/10 p-4"
+          className="space-y-2 rounded-xl border border-brass-ink/40 bg-brass/10 p-4"
           data-testid="relationship-recovery-banner"
         >
           {recoverableOrders.map((ord) => (
             <div key={ord.orderId} className="flex flex-wrap items-center justify-between gap-3">
               <div className="text-xs text-foreground">
-                <p className="font-medium text-[#e8c969]">
+                <p className="font-medium text-brass-ink">
                   {t("directCheckout.paidOrderReady", "Оплаченный прогноз на отношения")}
                   {ord.partnerName ? ` · ${ord.partnerName}` : ""}
                 </p>
@@ -350,7 +350,7 @@ export function RelationshipView({
                 size="sm"
                 disabled={loading}
                 onClick={() => void runFulfill(ord.orderId)}
-                className="bg-[#e8c969] text-[#1a1606] hover:bg-[#f2dd9a]"
+                className="bg-brass text-[#1a1606] hover:bg-brass/80"
               >
                 <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
                 {t("horoscopes.retryGeneration", "Повторить генерацию (уже оплачено)")}
@@ -482,7 +482,7 @@ export function RelationshipView({
       </div>
 
       {tokens > 0 && (
-        <p className="text-xs text-[#e8c969]">
+        <p className="text-xs text-brass-ink">
           {quote.payableCents === 0
             ? t("horoscopes.starsCoverFull", {
                 applied: quote.appliedStars,
@@ -504,7 +504,7 @@ export function RelationshipView({
             type="button"
             onClick={() => void handleOpenCheckout()}
             disabled={loading}
-            className="bg-[#e8c969] font-semibold text-[#1a1606] hover:bg-[#f2dd9a]"
+            className="bg-brass font-semibold text-[#1a1606] hover:bg-brass/80"
             data-testid="relationship-generate"
           >
             {generateLabel}
@@ -532,12 +532,12 @@ export function RelationshipView({
                     <p className="text-xs uppercase tracking-wider text-muted-foreground">
                       {t("ai.relationshipAnswerTitle")}
                     </p>
-                    <p className="font-serif text-sm text-[#8fb6ff]">
+                    <p className="font-serif text-sm text-primary">
                       {entry.partnerName}
                       {entry.partnerBirthDate ? ` · ${entry.partnerBirthDate}` : ""}
                     </p>
                     {entry.periodStart && entry.periodEnd && (
-                      <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-[#e8c969]">
+                      <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-brass-ink">
                         <Calendar className="h-3 w-3" />
                         {t("directCheckout.coveredDates", "Охватываемые даты")}:{" "}
                         {formatDateRange(entry.periodStart, entry.periodEnd, language)}

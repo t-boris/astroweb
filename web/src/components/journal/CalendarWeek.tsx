@@ -87,6 +87,16 @@ export function CalendarWeek(props: CalendarWeekProps) {
 
   return (
     <div className="space-y-5" data-calendar-week="">
+      <div className="atlas-week" role="group" aria-label={t("journal.timeline.week")}>
+        {agenda.days.map(day => (
+          <button key={day.date} type="button" aria-pressed={day.date === props.focusDate}
+            aria-label={formatJournalDateLong(day.date, language)} onClick={() => props.onFocusDate(day.date)}>
+            <span>{formatWeekday(day.date, language)}</span>
+            <strong>{Number(day.date.slice(-2))}</strong>
+            <i aria-hidden="true">{day.events.length ? "●" : day.items.length ? "⌒" : "·"}</i>
+          </button>
+        ))}
+      </div>
       {transits && (
         <div className="space-y-3">
           <FilterChips t={t} filters={filters} counts={agenda.counts} onChange={props.onFiltersChange} />
@@ -202,7 +212,7 @@ function FilterChips({
             >
               <span className="flex items-center gap-1.5 text-sm font-medium">
                 <span
-                  className={cn("flex size-3.5 items-center justify-center rounded-[4px] border", on ? "border-[#8fb6ff] bg-[#8fb6ff] text-[#070a14]" : "border-border")}
+                  className={cn("flex size-3.5 items-center justify-center rounded-[4px] border", on ? "border-primary bg-primary text-[#070a14]" : "border-border")}
                   aria-hidden="true"
                 >
                   {on && <Check className="size-3" strokeWidth={3} />}
@@ -341,19 +351,19 @@ function DayRow({
           className={cn(
             "flex items-baseline gap-1.5 rounded-md px-1 py-0.5 text-left transition-colors hover:bg-white/5",
             FOCUS_RING,
-            isToday ? "text-[#8fb6ff]" : "text-foreground/90",
+            isToday ? "text-primary" : "text-foreground/90",
           )}
         >
           <span className="text-xs uppercase tracking-wide">{formatWeekday(day.date, language)}</span>
           <span className="font-serif text-base leading-tight">{formatDayMonth(day.date, language)}</span>
         </button>
         {isToday && (
-          <span className="rounded-full bg-primary/20 px-2 py-px text-[10px] font-medium uppercase tracking-wide text-[#8fb6ff]">
+          <span className="rounded-full bg-primary/20 px-2 py-px text-[10px] font-medium uppercase tracking-wide text-primary">
             {t("journal.timeline.today")}
           </span>
         )}
         {shared && (
-          <span className="rounded-full border border-[#7dd3fc]/50 px-2 py-px text-[10px] font-medium text-[#bae6fd]" data-shared-badge="">
+          <span className="rounded-full border border-[#7dd3fc]/50 px-2 py-px text-[10px] font-medium text-sky-800" data-shared-badge="">
             {t("journal.timeline.sharedDate")}
           </span>
         )}

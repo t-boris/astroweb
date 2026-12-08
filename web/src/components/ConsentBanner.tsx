@@ -20,7 +20,7 @@ export default function ConsentBanner() {
       data-testid="consent-banner"
       className="fixed inset-x-0 bottom-0 z-[60] p-3 sm:p-4"
     >
-      <div className="mx-auto flex max-w-3xl flex-col gap-3 rounded-2xl border border-border bg-[#0b1020] p-4 shadow-2xl sm:flex-row sm:items-center">
+      <div className="mx-auto flex max-w-3xl flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-2xl sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1 text-sm leading-relaxed text-muted-foreground">
           <p className="mb-1 font-serif text-base text-foreground">{t("consent.title")}</p>
           <p>
@@ -34,7 +34,7 @@ export default function ConsentBanner() {
           <Button variant="outline" size="sm" onClick={() => setConsent("denied")} data-testid="consent-decline">
             {t("consent.decline")}
           </Button>
-          <Button size="sm" onClick={() => setConsent("granted")} data-testid="consent-accept">
+          <Button variant="outline" size="sm" onClick={() => setConsent("granted")} data-testid="consent-accept">
             {t("consent.accept")}
           </Button>
           {consent !== "unknown" && (

@@ -290,12 +290,12 @@ function DirectCheckoutDialogOpen({
       {...({ closedby: submitting ? "none" : "any" } as Record<string, string>)}
       onClose={handleNativeClose}
       onCancel={handleNativeCancel}
-      className="ds-dialog m-auto w-[min(92vw,30rem)] max-h-[90dvh] overflow-y-auto rounded-2xl border border-[#e8c969]/40 bg-[#0c1124] p-5 text-foreground shadow-[0_24px_80px_rgba(0,0,0,0.75)] sm:p-6"
+      className="ds-dialog m-auto w-[min(92vw,30rem)] max-h-[90dvh] overflow-y-auto rounded-2xl border border-brass-ink/40 bg-card p-5 text-foreground shadow-[0_24px_80px_rgba(0,0,0,0.75)] sm:p-6"
       data-testid="direct-checkout-dialog"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="mb-1 inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-[#e8c969]">
+          <div className="mb-1 inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-brass-ink">
             <Sparkles className="h-3.5 w-3.5" />
             {t("directCheckout.eyebrow", "Оформление прогноза")}
           </div>
@@ -322,7 +322,7 @@ function DirectCheckoutDialogOpen({
 
       {/* Covered dates */}
       <div className="mt-4 rounded-xl border border-border/50 bg-background/40 px-3.5 py-2.5 text-xs text-muted-foreground">
-        <div className="inline-flex items-center gap-1.5 font-medium text-[#8fb6ff]">
+        <div className="inline-flex items-center gap-1.5 font-medium text-primary">
           <Calendar className="h-3.5 w-3.5" />
           {t("directCheckout.coveredDates", "Охватываемые даты")}: {dateRangeLabel}
         </div>
@@ -338,7 +338,7 @@ function DirectCheckoutDialogOpen({
 
       {isAlreadyCompleted && existingHoroscope ? (
         <div className="mt-4 space-y-3 rounded-xl border border-green-500/30 bg-green-500/10 p-4 text-sm">
-          <p className="text-green-300">
+          <p className="text-green-800">
             {t(
               "directCheckout.alreadyOwned",
               "Этот гороскоп уже куплен и сохранён для данного профиля. Вы можете открыть его без оплаты и списания звёзд.",
@@ -350,7 +350,7 @@ function DirectCheckoutDialogOpen({
             </Button>
             <Button
               type="button"
-              className="bg-[#e8c969] text-[#1a1606] hover:bg-[#f2dd9a]"
+              className="bg-brass text-[#1a1606] hover:bg-brass/80"
               onClick={() => {
                 onClose();
                 onExistingHoroscope?.(existingHoroscope);
@@ -361,7 +361,7 @@ function DirectCheckoutDialogOpen({
           </div>
         </div>
       ) : isRecoverableOrder && existingHoroscope ? (
-        <div className="mt-4 space-y-3 rounded-xl border border-[#e8c969]/40 bg-[#e8c969]/10 p-4 text-sm">
+        <div className="mt-4 space-y-3 rounded-xl border border-brass-ink/40 bg-brass/10 p-4 text-sm">
           <p className="text-foreground">
             {t(
               "directCheckout.alreadyPaidRecover",
@@ -374,7 +374,7 @@ function DirectCheckoutDialogOpen({
             </Button>
             <Button
               type="button"
-              className="bg-[#e8c969] text-[#1a1606] hover:bg-[#f2dd9a]"
+              className="bg-brass text-[#1a1606] hover:bg-brass/80"
               onClick={() => {
                 onClose();
                 onOrderReadyToFulfill(existingHoroscope.orderId);
@@ -404,7 +404,7 @@ function DirectCheckoutDialogOpen({
                 })}
               </span>
               <span
-                className={quote.starDiscountCents > 0 ? "font-medium text-[#e8c969]" : "text-muted-foreground"}
+                className={quote.starDiscountCents > 0 ? "font-medium text-brass-ink" : "text-muted-foreground"}
                 data-testid="checkout-star-discount"
               >
                 {quote.starDiscountCents > 0 ? `−${formatUsdCents(quote.starDiscountCents)}` : "$0.00"}
@@ -414,20 +414,20 @@ function DirectCheckoutDialogOpen({
             {quote.surplusStars > 0 && (
               <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span>{t("directCheckout.starsRemaining", "Останется звёзд после оформления")}</span>
-                <span className="text-[#e8c969]">✦{quote.surplusStars}</span>
+                <span className="text-brass-ink">✦{quote.surplusStars}</span>
               </div>
             )}
 
             <div className="border-t border-border/50 pt-2.5 flex items-baseline justify-between gap-2">
               <span className="font-medium text-foreground">{t("directCheckout.totalPayable", "Итого к оплате")}</span>
-              <span className="font-serif text-2xl font-bold text-[#e8c969]" data-testid="checkout-payable">
+              <span className="font-serif text-2xl font-bold text-brass-ink" data-testid="checkout-payable">
                 {formatUsdCents(quote.payableCents)}
               </span>
             </div>
           </div>
 
           <p className="mt-3 flex items-start gap-1.5 text-xs text-muted-foreground">
-            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-none text-[#8fb6ff]" />
+            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-none text-primary" />
             <span>
               {quote.payableCents === 0
                 ? t(
@@ -442,7 +442,7 @@ function DirectCheckoutDialogOpen({
           </p>
 
           {quoteNotice && (
-            <p className="mt-3 rounded-lg border border-[#e8c969]/40 bg-[#e8c969]/10 px-3 py-2 text-xs text-[#e8c969]">
+            <p className="mt-3 rounded-lg border border-brass-ink/40 bg-brass/10 px-3 py-2 text-xs text-brass-ink">
               {quoteNotice}
             </p>
           )}
@@ -463,7 +463,7 @@ function DirectCheckoutDialogOpen({
               disabled={submitting || loadingQuote}
               onClick={handleConfirm}
               data-testid="direct-checkout-confirm"
-              className="bg-[#e8c969] font-semibold text-[#1a1606] hover:bg-[#f2dd9a]"
+              variant="dial"
             >
               {submitting
                 ? t("directCheckout.processing", "Оформляем…")

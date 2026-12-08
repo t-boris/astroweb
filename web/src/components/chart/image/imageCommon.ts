@@ -5,12 +5,12 @@ export const SITE_URL = "https://natalmystic.com";
 
 export const SVG_NS = "http://www.w3.org/2000/svg";
 
-/** Background of the downloaded images: a dark navy lighter than the page, so lines and small text stay readable on a shared picture. */
-export const IMAGE_BG = "#20284f";
+/** Background of the downloaded images: a dark enamel lighter than the page, so lines and small text stay readable on a shared picture. */
+export const IMAGE_BG = "#203e42";
 export const IMAGE_GOLD = "#e8c969";
 export const IMAGE_INK = "#eaf0ff";
 export const IMAGE_INK_SOFT = "#c4cde8";
-export const IMAGE_ACCENT = "#8fb6ff";
+export const IMAGE_ACCENT = "#bad7c3";
 
 /**
  * Fonts of the standalone image. An SVG drawn as an image cannot load the page's web fonts, so the stack
@@ -18,7 +18,7 @@ export const IMAGE_ACCENT = "#8fb6ff";
  */
 export const IMAGE_FONT =
   "'Hanken Grotesk', 'Helvetica Neue', Arial, 'Segoe UI Symbol', 'Apple Symbols', 'Noto Sans Symbols', sans-serif";
-export const IMAGE_SERIF = "Marcellus, Georgia, 'Times New Roman', serif";
+export const IMAGE_SERIF = "PT Serif, Georgia, 'Times New Roman', serif";
 
 /**
  * Language of every text in a downloaded image. The pictures are made to be shared, so they read the same for
@@ -48,8 +48,8 @@ export type ImageKind = "wheel" | "matrix";
 
 /** What each picture is and where it comes from, printed small in its bottom left corner. Nothing else about the chart is printed. */
 export const IMAGE_CAPTIONS: Record<ImageKind, string> = {
-  wheel: "Natal chart wheel · made with NatalMystic",
-  matrix: "Natal chart aspect matrix · made with NatalMystic",
+  wheel: "Natal chart wheel · made with Natal Mystic",
+  matrix: "Natal chart aspect matrix · made with Natal Mystic",
 };
 
 /** File names carry no profile data. */

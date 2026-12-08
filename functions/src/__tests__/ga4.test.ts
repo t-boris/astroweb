@@ -105,7 +105,7 @@ describe("event payloads", () => {
         transaction_id: "cs_1",
         value: 19.99,
         currency: "USD",
-        items: [{ item_id: "all", item_name: "AstroWeb · all", item_category: "stars", price: 19.99, quantity: 1 }],
+        items: [{ item_id: "all", item_name: "Natal Mystic · all", item_category: "stars", price: 19.99, quantity: 1 }],
       },
     });
   });

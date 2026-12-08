@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import i18next from "i18next";
-import { BigThree } from "@/components/chart/BigThree";
+import { MemoryRouter } from "react-router";
+import { BigThree, BigThreePicker } from "@/components/chart/BigThree";
 import { buildBigThree } from "@/components/chart/bigThreeModel";
 import { hexToRgba } from "@/components/chart/utils/elementColors";
 import { charts, initI18n, textOf } from "./tablesTestSupport";
@@ -13,8 +14,14 @@ beforeAll(async () => {
 });
 
 const noop = () => {};
-const render = (chart = charts.A, defaultExpanded = false) =>
-  renderToStaticMarkup(<BigThree chart={chart} onOpenReading={noop} editHref="/profile/x/edit" defaultExpanded={defaultExpanded} />);
+function render(chart = charts.A, index = 0) {
+  const items = buildBigThree(chart);
+  const picked = items[index];
+  return renderToStaticMarkup(<MemoryRouter>
+    <BigThreePicker items={items} selectedId={picked.id} onSelect={noop} />
+    <BigThree item={picked} onOpenReading={noop} editHref="/profile/x/edit" />
+  </MemoryRouter>);
+}
 
 describe("buildBigThree", () => {
   it("returns the Sun, the Moon and the Rising sign in this order with sign, degree, element, modality and house", () => {
@@ -50,59 +57,34 @@ describe("buildBigThree", () => {
 });
 
 describe("BigThree on the page", () => {
-  it("shows three cards and a one-line explanation of the Sun, with the details closed", () => {
-    const html = render();
+  it("links the selected point to its reading, precise position and house", () => {
+    const html = render(charts.A, 1);
     expect(html.match(/<button[^>]*aria-pressed/g)).toHaveLength(3);
-    expect(html).toMatch(/aria-pressed="true"[^>]*>(?:(?!<\/button>).)*Sun/s);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>(?:(?!<\/button>).)*Moon/s);
     expect(html).toContain('aria-expanded="false"');
+    expect(html).toMatch(/id="point-reading"[^>]*hidden/);
     const text = textOf(html);
-    expect(text).toContain("The Big Three");
-    expect(text).toContain("Your core");
-    expect(text).toContain("— Who you are, what drives you");
-    expect(text).toContain("Details");
-    // The page is compact: the reading, the chips and the link stay closed until asked for.
-    expect(text).not.toContain("Full reading");
-    expect(text).not.toContain(i18next.t("interpretation.sun.aries.text"));
-    expect(html).not.toContain("line-clamp-4");
+    expect(text).toContain(i18next.t("interpretation.moon.libra.title"));
+    expect(text).toContain(i18next.t("interpretation.moon.libra.text"));
+    expect(text).toContain("Libra · 27°35′");
+    expect(text).toContain("House 9");
   });
 
-  it("opens the element, modality, house and the sign's reading with a link to the full reading", () => {
-    const html = render(charts.A, true);
-    expect(html).toContain('aria-expanded="true"');
-    const text = textOf(html);
-    expect(text).toContain("Aries");
-    expect(text).toContain("Fire");
-    expect(text).toContain("Cardinal");
-    expect(text).toContain("House 3");
-    expect(text).toContain(i18next.t("interpretation.sun.aries.text"));
-    expect(text).toContain("Full reading");
-    expect(text).toContain("Less");
+  it("offers the edit link instead of a fabricated ascendant for unknown birth time", () => {
+    const html = render(charts.unknownTime, 2);
+    expect(html).toContain('href="/profile/x/edit"');
+    expect(textOf(html)).toContain(i18next.t("bigThree.rising.unknownText"));
+    expect(html).not.toContain('id="point-reading"');
   });
 
-  it("turns the orbit and the glow into CSS classes that the reduced-motion rule can stop", () => {
-    const html = render();
-    expect(html).toContain("bt-orbit");
-    expect(html).toContain("bt-glow");
-    expect(html).toContain("--bt-orbit-s");
-  });
-
-  it("marks the Rising card as unknown when the birth time is unknown", () => {
-    const text = textOf(render(charts.unknownTime));
-    expect(text).toContain("Unknown");
-    expect(text).toContain("Rising");
-    expect(text).not.toContain("House 1");
-  });
-
-  it("speaks Russian and leaks no translation key", async () => {
+  it("renders the selected position and its full interpretation in Russian", async () => {
     await initI18n("ru");
-    const text = textOf(render(charts.A, true));
+    const text = textOf(render(charts.A));
+    expect(text).toContain(i18next.t("interpretation.sun.aries.title"));
+    expect(text).toContain(i18next.t("interpretation.sun.aries.text"));
+    expect(text).toContain("Прочитать трактовку");
+    expect(text).not.toMatch(/\b(atlas|bigThree|interpretation|natalChart)\.[A-Za-z]+/);
     await initI18n("en");
-    expect(text).toContain("Большая тройка");
-    expect(text).toContain("Ваше ядро");
-    expect(text).toContain("3-й дом");
-    expect(text).toContain("Полная трактовка");
-    expect(text).toContain("Свернуть");
-    expect(text).not.toMatch(/\b(bigThree|interpretation|natalChart)\.[A-Za-z]+/);
   });
 
   it("has the same texts in both languages", async () => {

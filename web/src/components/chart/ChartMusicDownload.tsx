@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Download, Loader2, Share2 } from "lucide-react";
 import type { BaseMusicalScore } from "@astroweb/chart-core";
 import { HelpBubble } from "@/components/HelpBubble";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/utils";
 import {
   MUSIC_DOWNLOAD_FORMS,

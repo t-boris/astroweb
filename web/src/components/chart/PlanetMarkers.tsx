@@ -92,7 +92,7 @@ export default function PlanetMarkers({
         // Hover opacity logic — when hover is active, skip animation styles
         let opacity: number | undefined;
         if (isHoverActive) {
-          opacity = isFocused || connectedIds?.has(point.id) ? 1 : 0.15;
+          opacity = isFocused || connectedIds?.has(point.id) ? 1 : 0.55;
         } else if (!revealed) {
           opacity = 0;
         }
@@ -119,6 +119,7 @@ export default function PlanetMarkers({
             onPointerLeave={() => onPointHover(null)}
             onClick={() => onPointSelect?.(point.id)}
           >
+            {isFocused && <circle cx={g.glyph.x} cy={g.glyph.y} r={17} fill="none" stroke="#ffb18b" strokeWidth="2" />}
             {/* Exact-longitude ticks: on the degree scale and on the inner circle */}
             <line
               data-tick="ring"

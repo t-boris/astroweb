@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ChartResult } from "@/types";
 import {
@@ -33,10 +33,13 @@ export function AspectMatrix({ chart, allowImageDownload = false }: { chart: Cha
   const model = useMemo(() => buildMatrixModel(chart, filters.activeFilters), [chart, filters.activeFilters]);
   const { columns, rows } = model;
 
+  const [selection, setSelection] = useState<{ row: string; column: string } | null>(null);
+  const selected = selection && matrixAspect(model, selection.row, selection.column);
+
   return (
     <div className="space-y-3">
       <div>
-        <h3 className="font-serif text-lg text-[#8fb6ff]">{t("natalChart.matrix.title")}</h3>
+        <h3 className="font-serif text-lg text-primary">{t("natalChart.matrix.title")}</h3>
         <p className="mt-1 text-sm text-muted-foreground">{t("natalChart.matrix.description")}</p>
       </div>
       {/* No reset button: the matrix opens with every type visible, which is what "show all" restores. */}
@@ -53,6 +56,9 @@ export function AspectMatrix({ chart, allowImageDownload = false }: { chart: Cha
           />
         </div>
       )}
+      <p aria-live="polite" className="atlas-matrix-caption">
+        {selected && `${pointLabel(t, selected.a)} — ${pointLabel(t, selected.b)} · ${t(`chart.aspects.${selected.type}`)} · ${t("tables.aspects.orb")} ${formatSignedOrb(selected)}`}
+      </p>
       <div className="overflow-x-auto">
         <table className="border-collapse text-xs" aria-label={t("natalChart.matrix.title")}>
           <thead>
@@ -62,7 +68,8 @@ export function AspectMatrix({ chart, allowImageDownload = false }: { chart: Cha
                 <th
                   key={point.id}
                   scope="col"
-                  className={`${CELL} font-serif text-base font-normal text-[#8fb6ff]`}
+                  data-selected={Boolean(selected && selection?.column === point.id)}
+                  className={`${CELL} font-serif text-base font-normal text-primary`}
                   title={pointLabel(t, point.id)}
                   aria-label={pointLabel(t, point.id)}
                   data-point={point.id}
@@ -77,11 +84,12 @@ export function AspectMatrix({ chart, allowImageDownload = false }: { chart: Cha
               <tr key={row.id}>
                 <th
                   scope="row"
+                  data-selected={Boolean(selected && selection?.row === row.id)}
                   className={`${CELL} sticky left-0 z-10 bg-background text-left font-normal text-[var(--ink)]`}
                   data-point={row.id}
                 >
                   <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                    <span className="w-6 text-center font-serif text-base text-[#8fb6ff]" style={glyphStyle(pointGlyph(row.id))}>
+                    <span className="w-6 text-center font-serif text-base text-primary" style={glyphStyle(pointGlyph(row.id))}>
                       {pointGlyph(row.id)}
                     </span>
                     {pointLabel(t, row.id)}
@@ -105,7 +113,7 @@ export function AspectMatrix({ chart, allowImageDownload = false }: { chart: Cha
                       key={column.id}
                       className={CELL}
                       style={{
-                        color,
+                        color: `color-mix(in srgb, ${color} 35%, var(--foreground))`,
                         borderColor: color,
                         borderStyle: aspect.major ? "solid" : "dashed",
                       }}
@@ -118,11 +126,14 @@ export function AspectMatrix({ chart, allowImageDownload = false }: { chart: Cha
                       data-orb={aspect.signedOrb.toFixed(4)}
                       data-applying={aspect.applying === null ? "none" : String(aspect.applying)}
                     >
-                      <div className="text-base leading-none" aria-hidden="true">{ASPECT_GLYPHS[aspect.type]}</div>
-                      <div className="mt-0.5 whitespace-nowrap text-[11px] tabular-nums" aria-hidden="true">
+                      <button type="button" className="atlas-matrix-cell" aria-label={label} aria-pressed={selected === aspect}
+                        onClick={() => setSelection(selected === aspect ? null : { row: row.id, column: column.id })}>
+                      <span className="block text-base leading-none" aria-hidden="true">{ASPECT_GLYPHS[aspect.type]}</span>
+                      <span className="mt-0.5 block whitespace-nowrap text-[11px] tabular-nums" aria-hidden="true">
                         {orb}
                         {status && <span className="ml-0.5 font-semibold">{t(`natalChart.aspects.${status}Short`)}</span>}
-                      </div>
+                      </span>
+                      </button>
                     </td>
                   );
                 })}

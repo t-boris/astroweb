@@ -49,13 +49,13 @@ export function ChartContextLine({ chart, birthDate, birthTime, placeName, reloc
     <div className="space-y-2 text-sm text-muted-foreground">
       <p className="flex flex-wrap items-center gap-x-5 gap-y-1">
         <span className="font-medium text-foreground">{t("natalChart.context.label")}</span>
-        <span>📅 {birthDate}</span>
-        <span>🕐 {time}</span>
-        {place && <span>📍 {place}</span>}
-        {context && <span>🌐 {formatCoordinates(context.lat, context.lng)}</span>}
+        <span>{birthDate}</span>
+        <span>{time}</span>
+        {place && <span>{place}</span>}
+        {context && <span>{formatCoordinates(context.lat, context.lng)}</span>}
       </p>
       {estimated && (
-        <p className="rounded-md border border-[#e8c969]/40 bg-[#e8c969]/10 p-3 text-[#f2dd9a]">
+        <p className="rounded-md border border-brass-ink/40 bg-brass/10 p-3 text-brass-ink">
           {t("natalChart.context.estimatedNote")}
         </p>
       )}

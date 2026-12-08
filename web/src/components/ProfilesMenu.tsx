@@ -109,6 +109,7 @@ export default function ProfilesMenu({ profiles, deviceId, onDelete, onUnarchive
 
   return (
     <>
+      <div className="atlas-sidebar-spacer" aria-hidden="true" style={{ width }} />
       {/* Toggle (hidden on xl, where the sidebar is always shown) */}
       <div className="fixed left-3 top-20 z-50 flex items-center gap-1 xl:hidden">
         <HelpBubble helpKey="home.menu" actionable label={t("landing.profiles.title")}>
@@ -132,6 +133,7 @@ export default function ProfilesMenu({ profiles, deviceId, onDelete, onUnarchive
       )}
 
       <aside
+        data-profiles-sidebar
         style={{ ["--panel-w" as string]: `${width}px` }}
         className={`fixed left-0 top-14 z-40 flex h-[calc(100vh-3.5rem)] w-60 max-w-[85vw] flex-col border-r border-primary/15 bg-background/85 px-3 py-5 backdrop-blur-md transition-transform duration-300 xl:w-[var(--panel-w)] xl:max-w-none xl:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-full"

@@ -73,7 +73,7 @@ export const createCheckoutSession = onCall({
       stars: pack.stars + pack.bonusStars,
       quantity: 1,
       unitAmount,
-      productName: `AstroWeb · ${pack.id}`,
+      productName: `Natal Mystic · ${pack.id}`,
       firstReading,
       packId: pack.id,
     };
@@ -86,7 +86,7 @@ export const createCheckoutSession = onCall({
       stars: quantity,
       quantity,
       unitAmount: PRICE_PER_TOKEN,
-      productName: `AstroWeb Stars ×${quantity}`,
+      productName: `Natal Mystic Stars ×${quantity}`,
       firstReading: false,
     };
   }

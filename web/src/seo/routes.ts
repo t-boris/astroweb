@@ -22,7 +22,7 @@ export const PUBLIC_ROUTES: readonly PublicRoute[] = [
     path: "/",
     lang: "en",
     kind: "landing",
-    title: "AstroWeb – Natal Chart & AI Astrology Readings",
+    title: "Natal Mystic – Natal Chart & AI Astrology Readings",
     description:
       "Calculate your natal chart with the Swiss Ephemeris and get a personal AI astrology reading. Explore planets, houses and aspects, and ask the Oracle.",
     ogLocale: "en_US",
@@ -31,7 +31,7 @@ export const PUBLIC_ROUTES: readonly PublicRoute[] = [
     path: "/ru",
     lang: "ru",
     kind: "landing",
-    title: "AstroWeb – натальная карта и ИИ-астролог онлайн",
+    title: "Natal Mystic – натальная карта и ИИ-астролог онлайн",
     description:
       "Рассчитайте натальную карту по швейцарским эфемеридам и получите персональный разбор от ИИ-астролога. Планеты, дома, аспекты и вопросы Оракулу.",
     ogLocale: "ru_RU",
@@ -40,18 +40,18 @@ export const PUBLIC_ROUTES: readonly PublicRoute[] = [
     path: "/privacy",
     lang: "en",
     kind: "privacy",
-    title: "Privacy & Analytics – AstroWeb",
+    title: "Privacy & Analytics – Natal Mystic",
     description:
-      "How AstroWeb uses Google Analytics and cookies, which purchase events are sent from our servers, and how to change or withdraw your consent.",
+      "How Natal Mystic uses Google Analytics and cookies, which purchase events are sent from our servers, and how to change or withdraw your consent.",
     ogLocale: "en_US",
   },
   {
     path: "/ru/privacy",
     lang: "ru",
     kind: "privacy",
-    title: "Конфиденциальность и аналитика – AstroWeb",
+    title: "Конфиденциальность и аналитика – Natal Mystic",
     description:
-      "Как AstroWeb использует Google Analytics и cookie, какие события покупок отправляются с наших серверов и как изменить или отозвать согласие.",
+      "Как Natal Mystic использует Google Analytics и cookie, какие события покупок отправляются с наших серверов и как изменить или отозвать согласие.",
     ogLocale: "ru_RU",
   },
 ];
@@ -95,7 +95,7 @@ export function landingJsonLd(route: PublicRoute): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    name: "AstroWeb",
+    name: "Natal Mystic",
     url: absoluteUrl(route.path),
     description: route.description,
     inLanguage: route.lang,
@@ -118,7 +118,7 @@ export function headTagsFor(route: PublicRoute): HeadTag[] {
     { tag: "link", attrs: { rel: "alternate", hreflang: "ru", href: absoluteUrl(ru.path) } },
     { tag: "link", attrs: { rel: "alternate", hreflang: "x-default", href: absoluteUrl(en.path) } },
     { tag: "meta", attrs: { property: "og:type", content: "website" } },
-    { tag: "meta", attrs: { property: "og:site_name", content: "AstroWeb" } },
+    { tag: "meta", attrs: { property: "og:site_name", content: "Natal Mystic" } },
     { tag: "meta", attrs: { property: "og:title", content: route.title } },
     { tag: "meta", attrs: { property: "og:description", content: route.description } },
     { tag: "meta", attrs: { property: "og:url", content: url } },

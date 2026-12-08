@@ -42,7 +42,7 @@ export async function sendPremiumPdfEmail(
 
   try {
     const { data, error } = await resend.emails.send({
-      from: "NatalMystic <reports@natalmystic.com>",
+      from: "Natal Mystic <reports@natalmystic.com>",
       to: [toEmail],
       subject: `Your Premium Astrological Report, ${profileName} ✨`,
       html: `
@@ -52,12 +52,12 @@ export async function sendPremiumPdfEmail(
           <p>Thank you for unlocking your premium astrological report. Your cosmic blueprint reveals deep insights into your personality, karmic challenges, and hidden potentials.</p>
           <p>We have attached your comprehensive 15-page PDF report to this email.</p>
           <p>May the stars guide you on your journey.</p>
-          <p>Warmly,<br/>The AstroWeb Team</p>
+          <p>Warmly,<br/>The Natal Mystic Team</p>
         </div>
       `,
       attachments: [
         {
-          filename: `AstroWeb_Report_${profileName.replace(/\s+/g, "_")}.pdf`,
+          filename: `Natal-Mystic-Report-${profileName.replace(/\s+/g, "_")}.pdf`,
           content: pdfBuffer,
         },
       ],
@@ -107,7 +107,7 @@ export async function sendLetterTeaserEmail(params: {
   });
   try {
     const { error } = await resend.emails.send({
-      from: "NatalMystic <astrologer@natalmystic.com>",
+      from: "Natal Mystic <astrologer@natalmystic.com>",
       to: [params.toEmail],
       subject: `✦ ${params.astrologerName} wrote to you`,
       html,
@@ -163,7 +163,7 @@ function renderLetterEmailHtml(params: {
         </td></tr>
         <tr><td style="padding:0 34px 30px; text-align:center;">
           <div style="height:1px; background:rgba(143,182,255,0.12); margin-bottom:16px;"></div>
-          <div style="color:#5d678a; font-size:11px; line-height:1.7;">For reflection and inspiration — not a prediction.<br/>Manage delivery in the app · NatalMystic</div>
+          <div style="color:#5d678a; font-size:11px; line-height:1.7;">For reflection and inspiration — not a prediction.<br/>Manage delivery in the app · Natal Mystic</div>
         </td></tr>
       </table>
     </td></tr>

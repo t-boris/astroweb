@@ -20,7 +20,8 @@ import { signLabel } from "@/lib/signs";
 import { aspectHelpKey, elementHelpKey, planetHelpKey, signHelpKey } from "@/lib/helpKeys";
 import { HelpBubble } from "@/components/HelpBubble";
 import { DirectCheckoutDialog } from "@/components/DirectCheckoutDialog";
-import { AiReading, renderInlineMarkdown } from "@/components/AiReading";
+import { AiReading } from "@/components/AiReading";
+import { renderInlineMarkdown } from "@/components/renderInlineMarkdown";
 import { deepenInterpretation } from "@/api/ai";
 import {
   cancelDirectCheckout,
@@ -108,7 +109,7 @@ function getBlockColor(block: InterpretationBlock): string {
   }
   // For sign categories, first tag is the element
   const element = block.tags[0] as keyof typeof ELEMENT_COLORS;
-  return ELEMENT_COLORS[element]?.stroke ?? "#888";
+  return ELEMENT_COLORS[element]?.ink ?? "#888";
 }
 
 function getBlockGlyph(block: InterpretationBlock): string {
@@ -177,7 +178,7 @@ function BigThree({ chart }: { chart: ChartResult }) {
     <div className="grid grid-cols-3 gap-2 sm:gap-3">
       {items.map((it) => {
         const el = signElement(it.sign);
-        const c = el ? ELEMENT_COLORS[el].stroke : "#8fb6ff";
+        const c = el ? ELEMENT_COLORS[el].ink : "#8fb6ff";
         return (
           <div
             key={it.label}
@@ -229,7 +230,7 @@ function ProgressRing({ done, total, label }: { done: number; total: number; lab
               strokeDashoffset={circumference * (1 - pct)}
             />
           </svg>
-          <span className="absolute inset-0 flex items-center justify-center text-[10px] font-semibold text-[#e8c969]">
+          <span className="absolute inset-0 flex items-center justify-center text-[10px] font-semibold text-brass-ink">
             {done}/{total}
           </span>
         </div>
@@ -269,7 +270,7 @@ function ChartOverview({
     <div className="ds-card p-4 sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-3">
         <HelpBubble helpKey="interpretation.balance">
-          <h3 className="font-serif text-base text-[#8fb6ff] sm:text-lg">
+          <h3 className="font-serif text-base text-primary sm:text-lg">
             {t("interpretation.overview.balanceTitle", "Elemental balance")}
           </h3>
         </HelpBubble>
@@ -283,7 +284,7 @@ function ChartOverview({
             counts[el] > 0 ? (
               <div
                 key={el}
-                style={{ width: `${(counts[el] / totalPlanets) * 100}%`, background: ELEMENT_COLORS[el].stroke }}
+                style={{ width: `${(counts[el] / totalPlanets) * 100}%`, background: ELEMENT_COLORS[el].ink }}
               />
             ) : null,
           )}
@@ -293,8 +294,8 @@ function ChartOverview({
         {order.map((el) => (
           <div key={el} className="flex flex-col items-center gap-0.5">
             <HelpBubble helpKey={elementHelpKey(el)}>
-              <span className="inline-flex items-center gap-1 text-xs" style={{ color: ELEMENT_COLORS[el].text }}>
-                <span className="h-2 w-2 rounded-full" style={{ background: ELEMENT_COLORS[el].stroke }} />
+              <span className="inline-flex items-center gap-1 text-xs" style={{ color: ELEMENT_COLORS[el].ink }}>
+                <span className="h-2 w-2 rounded-full" style={{ background: ELEMENT_COLORS[el].ink }} />
                 {t(`interpretation.overview.elements.${el}`, el)}
               </span>
             </HelpBubble>
@@ -790,7 +791,7 @@ export function InterpretationView({
           <div className="absolute inset-0 bg-gradient-to-b from-transparent to-background/90" />
           <div className="relative z-10 mt-2 flex flex-col items-start gap-2">
             <HelpBubble enabled={first.cta === block} helpKey="interpretation.locked">
-              <p className="text-xs font-medium text-[#e8c969]">
+              <p className="text-xs font-medium text-brass-ink">
                 {t("premium.unlockRequired", "Unlock Premium to read full deep interpretation.")}
               </p>
             </HelpBubble>
@@ -799,7 +800,7 @@ export function InterpretationView({
                 type="button"
                 size="sm"
                 disabled={unlocking}
-                className="bg-[#e8c969] text-[#1a1606] hover:bg-[#f2dd9a]"
+                className="bg-brass text-[#1a1606] hover:bg-brass/80"
                 onClick={canUnlock ? handleUnlock : onPurchasePremium}
               >
                 {unlockLabel}
@@ -873,7 +874,7 @@ export function InterpretationView({
       {mode !== "oracle" && canPdf && (
         <div className="ds-card flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h3 className="font-serif text-lg text-[#8fb6ff]">
+            <h3 className="font-serif text-lg text-primary">
               {t("premium.pdfReadyTitle")}
             </h3>
             <p className="text-sm text-muted-foreground">
@@ -889,14 +890,14 @@ export function InterpretationView({
                 void handleDownloadPdf();
               }}
               disabled={pdfLoading}
-              className="border-[#e8c969]/50 text-[#e8c969] hover:bg-[#e8c969]/10"
+              className="border-brass-ink/50 text-brass-ink hover:bg-brass/10"
             >
               <Download />
               {pdfLoading ? t("premium.downloadPdfLoading") : t("premium.downloadPdf")}
             </Button>
           </HelpBubble>
           {pdfLoading && pdfProgress && (
-            <p className="text-sm text-[#e8c969]/80 sm:basis-full">{pdfProgress}</p>
+            <p className="text-sm text-brass-ink/80 sm:basis-full">{pdfProgress}</p>
           )}
           {pdfError && (
             <p className="text-sm text-destructive sm:basis-full">{pdfError}</p>
@@ -912,17 +913,17 @@ export function InterpretationView({
         />
         <div className="relative flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
-            <div className="flex h-10 w-10 flex-none items-center justify-center rounded-full border border-[#e8c969]/40 bg-[#e8c969]/10 text-lg text-[#e8c969]">
+            <div className="flex h-10 w-10 flex-none items-center justify-center rounded-full border border-brass-ink/40 bg-brass/10 text-lg text-brass-ink">
               ✦
             </div>
             <div className="min-w-0">
               <HelpBubble helpKey="oracle.title">
-                <h3 className="font-serif text-lg text-[#8fb6ff] sm:text-xl">{t("ai.oracleTitle")}</h3>
+                <h3 className="font-serif text-lg text-primary sm:text-xl">{t("ai.oracleTitle")}</h3>
               </HelpBubble>
               <p className="mt-0.5 text-sm text-muted-foreground">
                 {t("ai.oracleDescription")}
               </p>
-              <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-[#8fb6ff]">
+              <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-primary">
                 <Calendar className="h-3.5 w-3.5" />
                 {t("directCheckout.forecastWindow3m", {
                   range: formatDateRange(situationWindow.periodStart, situationWindow.periodEnd, language),
@@ -938,7 +939,7 @@ export function InterpretationView({
               </span>
             </HelpBubble>
             <HelpBubble helpKey="oracle.balance">
-              <div className={`flex h-8 items-center justify-center rounded-full px-3 text-sm font-medium border ${canOracle ? "bg-[#e8c969]/10 text-[#e8c969] border-[#e8c969]/30" : "bg-muted/50 text-muted-foreground border-border"}`}>
+              <div className={`flex h-8 items-center justify-center rounded-full px-3 text-sm font-medium border ${canOracle ? "bg-brass/10 text-brass-ink border-brass-ink/30" : "bg-muted/50 text-muted-foreground border-border"}`}>
                 <span className="mr-1.5">✦</span> {tokens}
               </div>
             </HelpBubble>
@@ -948,13 +949,13 @@ export function InterpretationView({
         {/* Recovery banner for any paid situation forecast whose generation failed */}
         {recoverableSituationOrders.length > 0 && (
           <div
-            className="space-y-2 rounded-xl border border-[#e8c969]/40 bg-[#e8c969]/10 p-3.5"
+            className="space-y-2 rounded-xl border border-brass-ink/40 bg-brass/10 p-3.5"
             data-testid="situation-recovery-banner"
           >
             {recoverableSituationOrders.map((ord) => (
               <div key={ord.orderId} className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 text-xs text-foreground">
-                  <p className="font-medium text-[#e8c969]">
+                  <p className="font-medium text-brass-ink">
                     {t("directCheckout.paidSituationReady", "Оплаченный прогноз на ситуацию")}
                   </p>
                   {ord.question && <p className="truncate text-muted-foreground">{ord.question}</p>}
@@ -965,7 +966,7 @@ export function InterpretationView({
                   size="sm"
                   disabled={oracleLoading}
                   onClick={() => void fulfillSituationOrder(ord.orderId)}
-                  className="bg-[#e8c969] text-[#1a1606] hover:bg-[#f2dd9a]"
+                  className="bg-brass text-[#1a1606] hover:bg-brass/80"
                 >
                   <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${oracleLoading ? "animate-spin" : ""}`} />
                   {t("horoscopes.retryGeneration", "Повторить генерацию (уже оплачено)")}
@@ -1008,14 +1009,14 @@ export function InterpretationView({
               type="button"
               onClick={handleAskOracle}
               disabled={oracleLoading}
-              className="bg-[#e8c969] hover:bg-[#f2dd9a] text-[#1a1606] font-semibold"
+              className="bg-brass hover:bg-brass/80 text-[#1a1606] font-semibold"
               data-testid="oracle-ask"
             >
               {askOracleLabel}
             </Button>
           </HelpBubble>
           {tokens > 0 && (
-            <span className="text-xs text-[#e8c969]">
+            <span className="text-xs text-brass-ink">
               {t("horoscopes.starsCoverFull", {
                 applied: situationQuote.appliedStars,
                 surplus: situationQuote.surplusStars,
@@ -1031,7 +1032,7 @@ export function InterpretationView({
 
         {oracleAnswer && (
           <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 flex-none items-center justify-center rounded-full border border-[#e8c969]/40 bg-[#e8c969]/10 text-[#e8c969]">✦</div>
+            <div className="flex h-9 w-9 flex-none items-center justify-center rounded-full border border-brass-ink/40 bg-brass/10 text-brass-ink">✦</div>
             <div className="min-w-0 flex-1 space-y-2 rounded-2xl rounded-bl-sm border border-border bg-secondary p-4">
             <div className="flex items-center justify-between gap-2">
               <div>
@@ -1041,7 +1042,7 @@ export function InterpretationView({
                   </p>
                 </HelpBubble>
                 {oraclePeriod && (
-                  <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-[#e8c969]">
+                  <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-brass-ink">
                     <Calendar className="h-3 w-3" />
                     {t("directCheckout.coveredDates", "Охватываемые даты")}:{" "}
                     {formatDateRange(oraclePeriod.start, oraclePeriod.end, language)}
@@ -1109,7 +1110,7 @@ export function InterpretationView({
                             {entry.question}
                           </p>
                           {entry.periodStart && entry.periodEnd && (
-                            <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-[#e8c969]">
+                            <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-brass-ink">
                               <Calendar className="h-3 w-3" />
                               {formatDateRange(entry.periodStart, entry.periodEnd, language)}
                             </p>

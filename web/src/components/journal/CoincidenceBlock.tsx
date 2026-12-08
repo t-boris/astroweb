@@ -70,7 +70,7 @@ export function CoincidenceBlock({ date, occurrences, intervals, selection, onSe
 
       {intervals.length > 0 && (
         <section className="space-y-2.5 rounded-xl border border-border/50 bg-background/30 p-4" data-coincidence-periods="">
-          <h4 className="text-xs font-medium uppercase tracking-[0.18em] text-[#b9d0ff]">{t("journal.coincidence.periodsHeading")}</h4>
+          <h4 className="text-xs font-medium uppercase tracking-[0.18em] text-primary">{t("journal.coincidence.periodsHeading")}</h4>
           <p className="text-sm text-foreground/90">{t("journal.coincidence.periodsIntro", { count: intervals.length })}</p>
           <ul className="space-y-1">
             {intervals.map((interval) =>

@@ -15,7 +15,10 @@ import { getWalletInfo } from "@/api/wallet";
 import { tabHelpKey } from "@/lib/helpKeys";
 import { resolveTabParam } from "@/lib/profileTabs";
 import { profileBirthPlaceText, profileBirthTimeText } from "@/lib/explainChart";
-import { motion } from "framer-motion";
+import { AtlasIcon } from "@/components/ui/atlas-icon";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { buildBigThree, type BigThreeId } from "@/components/chart/bigThreeModel";
+import { houseSystemName } from "@/components/chart/utils/labels";
 import PlaceSearch from "@/components/PlaceSearch";
 import { HelpBubble } from "@/components/HelpBubble";
 import NatalChart from "@/components/chart/NatalChart";
@@ -28,7 +31,7 @@ import { AspectsTable } from "@/components/chart/AspectsTable";
 import { AspectMatrix } from "@/components/chart/AspectMatrix";
 import { ElementModalityGrid } from "@/components/chart/ElementModalityGrid";
 import { DegreeStrip } from "@/components/chart/DegreeStrip";
-import { BigThree } from "@/components/chart/BigThree";
+import { BigThree, BigThreePicker } from "@/components/chart/BigThree";
 import { ChartContextLine } from "@/components/chart/ChartContextLine";
 import { HouseSystemSelector } from "@/components/chart/HouseSystemSelector";
 import { DEFAULT_HOUSE_SYSTEM, type HouseSystem } from "@astroweb/chart-core";
@@ -43,8 +46,6 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import {
   Card,
-  CardHeader,
-  CardTitle,
   CardContent,
 } from "@/components/ui/card";
 import {
@@ -144,6 +145,8 @@ export default function ProfileDetail() {
   const [birthChartError, setBirthChartError] = useState<string | null>(null);
   const [birthChartRetryCount, setBirthChartRetryCount] = useState(0);
   const birthChartProfileIdRef = useRef<string | null>(null);
+  const [pickedPoint, setPickedPoint] = useState<BigThreeId>("sun");
+  const [manageOpen, setManageOpen] = useState(false);
   const [houseSystem, setHouseSystem] = useState<HouseSystem>(DEFAULT_HOUSE_SYSTEM);
   const [relocationEnabled, setRelocationEnabled] = useState(false);
   const [relocationPlace, setRelocationPlace] = useState("");
@@ -174,7 +177,7 @@ export default function ProfileDetail() {
   // An old id (?tab=journal, DEC-012) opens its tab and is replaced by the current one in the URL.
   useEffect(() => {
     const tab = resolveTabParam(tabParam, validTabs);
-    if (!tab) return;
+    if (!tab) { setActiveTab("chart"); return; }
     setActiveTab(tab);
     if (tab !== tabParam) {
       const next = new URLSearchParams(searchParams);
@@ -189,7 +192,7 @@ export default function ProfileDetail() {
     setActiveTab(tab);
     const next = new URLSearchParams(searchParams);
     next.set("tab", tab);
-    setSearchParams(next, { replace: true });
+    setSearchParams(next);
   }
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -581,52 +584,41 @@ export default function ProfileDetail() {
 
   const chartRelocated = chartData !== null && isRelocatedChart(chartData, profile);
 
+  const groups = [
+    { icon: "chart", label: t("tabs.chart"), views: [
+      ["chart", t("tabs.chart")], ["planets", t("tabs.planets")], ["aspects", t("tabs.aspects")],
+      ["houses", t("tabs.houses")], ["interpretation", t("tabs.interpretation")], ["places", t("tabs.places")],
+    ] },
+    { icon: "forecast", label: t("atlas.forecasts"), views: [
+      ["transits", t("tabs.transits")], ["oracle", t("tabs.oracle")], ["compatibility", t("tabs.compatibility")],
+    ] },
+    { icon: "calendar", label: t("tabs.calendar"), views: [["calendar", t("tabs.calendar")]] },
+    { icon: "letter", label: t("atlas.astrologer"), views: [["astrologer", t("atlas.astrologer")]] },
+  ] as const;
+  const group = groups.find(g => g.views.some(([view]) => view === activeTab));
+  const points = chartData ? buildBigThree(chartData) : [];
+  const picked = points.find(point => point.id === pickedPoint);
+
   return (
-    <div className="space-y-6 relative z-10">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8 }}
-      >
-        <div className="mb-1 text-xs uppercase tracking-[0.28em] text-[#8fb6ff]">
-          ✦ {t("profile.detail.title")}
+    <div className="atlas-profile">
+      <header className="atlas-profile-heading">
+        <div className="min-w-0"><span className="atlas-kicker">{t("profile.detail.title")}</span>
+          <h1>{profile.name}</h1>
+          <p className="atlas-meta">
+            <span>{profile.birthDate}</span>
+            <HelpBubble helpKey="profile.birthTime"><span>{profileBirthTimeText(t, profile)}</span></HelpBubble>
+            <span>{profileBirthPlaceText(t, profile)}</span>
+          </p>
         </div>
-        <h1 className="font-serif text-4xl tracking-tight text-foreground">{profile.name}</h1>
-      </motion.div>
-
-      {/* Compact birth-info strip; a time or place recovered from a chart picture is marked so, with its interval */}
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-        <span>📅 {profile.birthDate}</span>
-        <HelpBubble helpKey="profile.birthTime">
-          <span>🕐 {profileBirthTimeText(t, profile)}</span>
-        </HelpBubble>
-        <span>📍 {profileBirthPlaceText(t, profile)}</span>
-        <HelpBubble helpKey="profile.coordinates">
-          <span>🌐 {profile.lat.toFixed(2)}, {profile.lng.toFixed(2)}</span>
-        </HelpBubble>
-      </div>
-
-      {/* Action Buttons */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.8, delay: 0.3 }}
-        className="flex flex-wrap gap-2"
-      >
-        <Button className="border border-primary/50 text-primary hover:bg-primary/10" variant="outline" asChild>
-          <Link to={`/profile/${id}/edit`}>{t("profile.detail.edit")}</Link>
-        </Button>
-        <Button
-          variant="outline"
-          className="border border-border text-muted-foreground hover:border-primary hover:text-foreground"
-          onClick={() => setShowDeleteDialog(true)}
-        >
-          {t("profile.detail.archive", "Archive")}
-        </Button>
-        <Button variant="outline" className="border border-primary/50 text-primary hover:bg-primary/10" asChild>
-          <Link to="/">{t("profile.detail.back")}</Link>
-        </Button>
-      </motion.div>
+        <Popover open={manageOpen} onOpenChange={setManageOpen}>
+          <PopoverTrigger asChild><button className="atlas-tool" type="button" aria-label={t("atlas.manage")}><span className="text-xl leading-none" aria-hidden="true">···</span></button></PopoverTrigger>
+          <PopoverContent align="end" className="grid w-56 gap-3" aria-label={t("atlas.manage")}>
+            <Link to={`/profile/${id}/edit`}>{t("profile.detail.edit")}</Link>
+            <Link to="/">{t("profile.detail.back")}</Link>
+            <button type="button" className="border-t pt-3 text-left" onClick={() => { setManageOpen(false); setShowDeleteDialog(true); }}>{t("profile.detail.archive")}</button>
+          </PopoverContent>
+        </Popover>
+      </header>
 
       {/* Chart / Data Tabs */}
       {chartLoading && (
@@ -643,39 +635,28 @@ export default function ProfileDetail() {
         </div>
       )}
       {chartData && (
-        <Tabs value={activeTab} onValueChange={selectTab} className="w-full gap-4">
-          <TabsList className="flex h-auto w-full flex-wrap items-start justify-start gap-1.5 rounded-none border-b border-border/40 bg-transparent p-0 pb-3 group-data-[orientation=horizontal]/tabs:h-auto">
-            {[
-              ["chart", t("tabs.chart")],
-              ["planets", t("tabs.planets")],
-              ["aspects", t("tabs.aspects")],
-              ["houses", t("tabs.houses")],
-              ["interpretation", t("tabs.interpretation")],
-              ["oracle", t("tabs.oracle", "Oracle")],
-              ["transits", t("tabs.transits", "Transits")],
-              ["places", t("tabs.places", "Places")],
-              ["calendar", t("tabs.calendar")],
-              ["compatibility", t("tabs.compatibility")],
-              ["astrologer", t("tabs.astrologer", "✦ Astrologer")],
-            ].map(([v, label]) => (
-              <HelpBubble key={v} helpKey={tabHelpKey(v)} actionable label={label.replace("✦ ", "")}>
-                <TabsTrigger
-                  value={v}
-                  className="h-auto flex-none grow-0 rounded-full border border-border/50 bg-transparent px-3 py-1.5 text-[13px] text-muted-foreground shadow-none transition-colors after:hidden hover:border-primary/60 hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-primary/15 data-[state=active]:text-[#8fb6ff] data-[state=active]:shadow-none"
-                >
-                  {label}
-                  {v === "astrologer" && unreadLetters > 0 && (
-                    <span className="ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#e8c969] px-1 text-[10px] font-semibold leading-none text-[#1a1606]">
-                      {unreadLetters}
-                    </span>
-                  )}
-                </TabsTrigger>
-              </HelpBubble>
+        <Tabs value={activeTab} onValueChange={selectTab} activationMode="manual" className="w-full gap-4">
+          <TabsList className="atlas-navigation" aria-label={t("atlas.view")}>
+            {groups.map(g => (
+              <TabsTrigger key={g.icon} value={g === group ? activeTab : g.views[0][0]}>
+                <AtlasIcon name={g.icon} />{g.label}
+                {g.icon === "letter" && unreadLetters > 0 && <span className="atlas-count">{unreadLetters}</span>}
+              </TabsTrigger>
             ))}
+            {activeTab === "premium" && <TabsTrigger value="premium">{t("atlas.store")}</TabsTrigger>}
           </TabsList>
-
+          <div className="atlas-context">
+            {group && group.views.length > 1 && (
+              <HelpBubble helpKey={tabHelpKey(activeTab)} actionable label={t("atlas.view")}>
+                <select aria-label={t("atlas.view")} className="atlas-select" value={activeTab} onChange={e => selectTab(e.target.value)}>
+                  {group.views.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                </select>
+              </HelpBubble>
+            )}
           {CHART_TABS.includes(activeTab) && (
-            <div className="space-y-3" aria-busy={chartLoading}>
+            <details className="atlas-settings" aria-busy={chartLoading}>
+              <summary>{t("atlas.settings")} · {houseSystemName(t, chartData.meta.houseSystem)}</summary>
+              <div className="space-y-3 py-3">
               <HouseSystemSelector value={houseSystem} onChange={setHouseSystem} />
               <ChartContextLine
                 chart={chartData}
@@ -685,17 +666,21 @@ export default function ProfileDetail() {
                 relocated={chartRelocated}
                 birthEstimate={profile.birthEstimate}
               />
-            </div>
+              </div>
+            </details>
           )}
+          {chartRelocated && CHART_TABS.includes(activeTab) && <span className="atlas-meta">{t("profile.detail.relocationMode")} · {relocationPlace}</span>}
+          </div>
 
           <TabsContent value="chart">
             <div className="space-y-5">
-              <div className="grid items-start gap-5 lg:grid-cols-[1.25fr_0.85fr]">
-                <Card className="ds-card">
-                  <CardContent className="pt-6">
+              <div className="atlas-chart-grid">
+                <div className="atlas-chart-plate">
                     <NatalChart
                       chart={chartData}
                       allowImageDownload
+                      readingPoint={picked?.sign ? picked.body : undefined}
+                      onPickPoint={body => { const point = points.find(p => p.body === body); if (point) setPickedPoint(point.id); }}
                       birthSky={{
                         available: !profile.timeUnknown,
                         birthChart: chartRelocated ? birthChartData : chartData,
@@ -707,23 +692,20 @@ export default function ProfileDetail() {
                         birthTime: profile.birthTime,
                         relocatedFrom: chartRelocated ? (relocationPlace || t("profile.detail.relocationMode")) : null,
                       }}
+                      pointPicker={<BigThreePicker items={points} selectedId={pickedPoint} onSelect={setPickedPoint} />}
                     />
-                  </CardContent>
-                </Card>
-                <div className="space-y-5">
-                  <BigThree
-                    chart={chartData}
+                </div>
+                <div className="atlas-chart-side">
+                  {picked && <BigThree
+                    key={picked.id}
+                    item={picked}
                     onOpenReading={() => selectTab("interpretation")}
                     editHref={`/profile/${profile.id}/edit`}
-                  />
+                  />}
 
-                  <Card className="ds-card">
-                    <CardHeader className="border-b border-border/40">
-                      <HelpBubble helpKey="chart.mode">
-                        <CardTitle className="font-serif text-lg text-[#8fb6ff]">{t("profile.detail.chartModeTitle")}</CardTitle>
-                      </HelpBubble>
-                    </CardHeader>
-                    <CardContent className="space-y-3 pt-5">
+                  <details className="atlas-residence">
+                    <summary><HelpBubble helpKey="chart.mode"><span>{t("profile.detail.chartModeTitle")}</span></HelpBubble></summary>
+                    <div className="pt-4">
                       {/* Current residence — always visible (place of living, used by transits/letters) */}
                       <div className="space-y-2">
                         <HelpBubble helpKey="chart.residence">
@@ -779,8 +761,8 @@ export default function ProfileDetail() {
                           {t("destinationMap.openGlobalMap", "Open worldwide destination map")}
                         </Button>
                       </div>
-                    </CardContent>
-                  </Card>
+                    </div>
+                  </details>
                 </div>
               </div>
 
@@ -941,18 +923,18 @@ export default function ProfileDetail() {
           </TabsContent>
 
           <TabsContent value="premium">
-            <Card className="ds-card border-[#e8c969]/40 p-5 sm:p-7">
+            <Card className="ds-card border-brass-ink/40 p-5 sm:p-7">
               <div className="text-center">
-                <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-[#e8c969]/10 ring-2 ring-[#e8c969]/50 shadow-[0_0_30px_rgba(232,201,105,0.2)]">
-                  <span className="text-3xl text-[#e8c969]">✦</span>
+                <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-brass/10 ring-2 ring-[#e8c969]/50 shadow-[0_0_30px_rgba(232,201,105,0.2)]">
+                  <span className="text-3xl text-brass-ink">✦</span>
                 </div>
                 <HelpBubble helpKey={tabHelpKey("premium")}>
                   <h3 className="mb-2 font-serif text-2xl font-bold tracking-tight text-gold-gradient sm:text-3xl">
-                    {t("premium.title", "Unlock Your Cosmic Destiny")}
+                    {t("atlas.store")}
                   </h3>
                 </HelpBubble>
                 <HelpBubble helpKey="premium.balance">
-                  <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#e8c969]/30 bg-[#e8c969]/10 px-4 py-1.5 text-sm font-medium text-[#e8c969]">
+                  <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-brass-ink/30 bg-brass/10 px-4 py-1.5 text-sm font-medium text-brass-ink">
                     <span>✦</span>
                     {t("premium.balance", { count: profile.tokens || 0, defaultValue: `Stars: ${profile.tokens || 0}` })}
                   </div>
@@ -962,9 +944,9 @@ export default function ProfileDetail() {
                 </p>
                 <HelpBubble helpKey="premium.trust">
                   <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] text-muted-foreground">
-                    <span className="inline-flex items-center gap-1"><span className="text-[#8fb6ff]">✓</span>{t("premium.trust1", "One-time payment")}</span>
-                    <span className="inline-flex items-center gap-1"><span className="text-[#8fb6ff]">✓</span>{t("premium.trust2", "Stars never expire")}</span>
-                    <span className="inline-flex items-center gap-1"><span className="text-[#8fb6ff]">✓</span>{t("premium.trust3", "Unlocks forever")}</span>
+                    <span className="inline-flex items-center gap-1"><span className="text-primary">✓</span>{t("premium.trust1", "One-time payment")}</span>
+                    <span className="inline-flex items-center gap-1"><span className="text-primary">✓</span>{t("premium.trust2", "Stars never expire")}</span>
+                    <span className="inline-flex items-center gap-1"><span className="text-primary">✓</span>{t("premium.trust3", "Unlocks forever")}</span>
                   </div>
                 </HelpBubble>
               </div>
@@ -981,15 +963,15 @@ export default function ProfileDetail() {
                     type="button"
                     onClick={() => handleBuyPack("reading")}
                     disabled={checkoutLoading !== null}
-                    className="mt-5 flex w-full items-center gap-3 rounded-2xl border border-[#e8c969]/60 bg-gradient-to-r from-[#e8c969]/15 to-transparent p-4 text-left transition-colors hover:from-[#e8c969]/25"
+                    className="mt-5 flex w-full items-center gap-3 rounded-2xl border border-brass-ink/60 bg-gradient-to-r from-[#e8c969]/15 to-transparent p-4 text-left transition-colors hover:from-[#e8c969]/25"
                   >
-                    <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-[#e8c969]/20 text-xl">🎁</span>
+                    <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-brass/20 text-xl">🎁</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold text-[#e8c969]">{t("premium.firstBannerTitle", "First reading just $1.99")}</span>
+                      <span className="block text-sm font-semibold text-brass-ink">{t("premium.firstBannerTitle", "First reading just $1.99")}</span>
                       <span className="block text-xs text-muted-foreground">{t("premium.firstBannerDesc", "Full chart reading + dig deeper + PDF — one-time welcome price.")}</span>
                     </span>
                     <span className="flex-none text-right leading-none">
-                      <span className="font-serif text-xl font-bold text-[#e8c969]">$1.99</span>
+                      <span className="font-serif text-xl font-bold text-brass-ink">$1.99</span>
                       <span className="ml-1 text-xs text-muted-foreground line-through">$3.99</span>
                     </span>
                   </button>
@@ -1005,13 +987,13 @@ export default function ProfileDetail() {
                       key={pack.id}
                       className={`relative flex flex-col rounded-2xl border p-4 ${
                         pack.popular
-                          ? "border-[#e8c969]/60 bg-[#e8c969]/[0.07] shadow-[0_0_30px_-12px_rgba(232,201,105,0.5)] sm:col-span-2"
+                          ? "border-brass-ink/60 bg-brass/[0.07] shadow-[0_0_30px_-12px_rgba(232,201,105,0.5)] sm:col-span-2"
                           : "border-border/60 bg-background/30"
                       }`}
                     >
                       {pack.popular && (
                         <HelpBubble helpKey="premium.popular">
-                          <span className="absolute -top-2.5 left-4 rounded-full bg-[#e8c969] px-2.5 py-0.5 text-[11px] font-semibold text-[#1a1606]">
+                          <span className="absolute -top-2.5 left-4 rounded-full bg-brass px-2.5 py-0.5 text-[11px] font-semibold text-[#1a1606]">
                             {t("premium.popular", "Most popular")}
                           </span>
                         </HelpBubble>
@@ -1024,7 +1006,7 @@ export default function ProfileDetail() {
                           <p className="mt-0.5 text-sm text-muted-foreground">
                             {t(`premium.packs.${pack.id}.desc`, "")}
                           </p>
-                          <p className="mt-1.5 text-xs font-medium text-[#e8c969]">
+                          <p className="mt-1.5 text-xs font-medium text-brass-ink">
                             {index === 0 ? (
                               <HelpBubble helpKey="premium.packStars">
                                 <span>✦{pack.stars}</span>
@@ -1045,7 +1027,7 @@ export default function ProfileDetail() {
                         <div className="flex-none text-right">
                           {showFirst && (
                             <HelpBubble helpKey="premium.firstOffer">
-                              <div className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#e8c969]">
+                              <div className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-brass-ink">
                                 {t("premium.firstOffer", "First reading")}
                               </div>
                             </HelpBubble>
@@ -1067,8 +1049,8 @@ export default function ProfileDetail() {
                         disabled={checkoutLoading !== null}
                         className={`mt-3 ${
                           pack.popular
-                            ? "bg-[#e8c969] text-[#1a1606] shadow-[0_0_15px_rgba(232,201,105,0.5)] hover:bg-[#f2dd9a]"
-                            : "bg-[#e8c969]/15 text-[#e8c969] border border-[#e8c969]/40 hover:bg-[#e8c969]/25"
+                            ? "bg-brass text-[#1a1606] shadow-[0_0_15px_rgba(232,201,105,0.5)] hover:bg-brass/80"
+                            : "bg-brass/15 text-brass-ink border border-brass-ink/40 hover:bg-brass/25"
                         }`}
                       >
                         {checkoutLoading === pack.id

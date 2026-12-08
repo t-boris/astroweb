@@ -57,7 +57,7 @@ export const getPremiumPdfJob = onCall(async (request) => {
     const [buffer] = await premiumPdfBucket().file(job.storagePath).download();
     return {
       status: "completed",
-      fileName: job.fileName ?? "astroweb-premium.pdf",
+      fileName: job.fileName ?? "natal-mystic-premium.pdf",
       contentType: "application/pdf",
       base64: buffer.toString("base64"),
       byteLength: buffer.byteLength,

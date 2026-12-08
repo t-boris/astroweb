@@ -2,12 +2,18 @@ import { useEffect, useState, type ReactElement } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { FirebaseError } from "firebase/app";
-import { Sun, Heart, Compass, Zap, Clock, Sparkles, ImageUp } from "lucide-react";
+import { Sun, Heart, Compass, Zap, Clock, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
 import { useDeviceId } from "@/hooks/useDeviceId";
 import { listProfiles, archiveProfile } from "@/api/profiles";
 import { Button } from "@/components/ui/button";
-import { Mandala } from "@/components/Cosmos";
+import { AtlasIcon } from "@/components/ui/atlas-icon";
+import { DEFAULT_ASPECT_TYPES, connectedIds } from "@astroweb/chart-core";
+import { exampleChart } from "@/data/exampleChart";
+import WheelSvg from "@/components/chart/WheelSvg";
+import { buildWheelModel } from "@/components/chart/wheelModel";
+import { buildBigThree } from "@/components/chart/bigThreeModel";
+import { BigThreePicker } from "@/components/chart/BigThree";
 import { HelpBubble } from "@/components/HelpBubble";
 import {
   AlertDialog,
@@ -37,65 +43,34 @@ function QuestionDescription({ id, children }: { id: (typeof QUESTION_KEYS)[numb
   return children;
 }
 
+const exampleWheel = buildWheelModel(exampleChart, new Set(DEFAULT_ASPECT_TYPES));
+const examplePoints = buildBigThree(exampleChart);
+
 function HeroSection() {
   const { t } = useTranslation();
-
+  const [point, setPoint] = useState(examplePoints[0]);
   return (
-    <section className="relative flex min-h-[80vh] flex-col items-center justify-center overflow-hidden px-4 py-24 text-center">
-      {/* Rotating zodiac mandala behind the hero */}
-      <div className="pointer-events-none absolute left-1/2 top-1/2 h-[680px] w-[680px] max-w-[140vw] max-h-[140vw] -translate-x-1/2 -translate-y-1/2 opacity-85">
-        <Mandala stroke="#6f9af0" glyphColor="#a9c6ff" baseOpacity={0.28} />
+    <section className="atlas-hero">
+      <div className="atlas-hero-copy">
+        <HelpBubble helpKey="home.eyebrow"><span className="atlas-kicker">{t("landing.hero.eyebrow")}</span></HelpBubble>
+        <h1>{t("landing.hero.titleLead")} <i>{t("landing.hero.titleAccent")}</i></h1>
+        <p>{t("landing.hero.subtitle")}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="dial" asChild><Link to="/profile/new">{t("landing.hero.cta")}</Link></Button>
+          <Button variant="outline" className="h-auto min-h-11 whitespace-normal" asChild>
+            <Link to="/explain-chart"><AtlasIcon name="frame" />{t("explainChart.title")}</Link>
+          </Button>
+        </div>
+        <a className="atlas-link" href="#questions">{t("landing.hero.ctaSecondary")} ↓</a>
       </div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 1, ease: "easeOut" }}
-        className="relative z-10 mx-auto max-w-3xl"
-      >
-        <div className="mb-4 text-xs uppercase tracking-[0.28em] text-[#8fb6ff]">
-          ✦{" "}
-          <HelpBubble helpKey="home.eyebrow">
-            <span>{t("landing.hero.eyebrow", "Natal Astrology · Swiss Ephemeris")}</span>
-          </HelpBubble>
-        </div>
-        <h1 className="font-serif text-5xl leading-[1.03] sm:text-6xl md:text-7xl">
-          <span className="text-foreground">{t("landing.hero.titleLead")}</span>
-          <br />
-          <span className="text-gold-gradient italic">{t("landing.hero.titleAccent")}</span>
-        </h1>
-        <p className="mx-auto mt-8 max-w-xl text-lg leading-relaxed text-muted-foreground">
-          {t("landing.hero.subtitle")}
-        </p>
-        <div className="mt-10 flex flex-wrap justify-center gap-4">
-          <Button
-            size="lg"
-            className="rounded-full bg-primary px-8 font-semibold text-primary-foreground hover:bg-[#8fb6ff]"
-            asChild
-          >
-            <Link to="/profile/new">{t("landing.hero.cta")}</Link>
-          </Button>
-          <Button
-            size="lg"
-            variant="outline"
-            className="rounded-full border-primary/60 px-7 text-foreground hover:border-primary hover:text-[#8fb6ff]"
-            asChild
-          >
-            <Link to="/explain-chart">
-              <ImageUp className="mr-1.5 h-4 w-4" />
-              {t("explainChart.title")}
-            </Link>
-          </Button>
-          <Button
-            size="lg"
-            variant="outline"
-            className="rounded-full border-border px-7 text-foreground hover:border-primary hover:text-[#8fb6ff]"
-            asChild
-          >
-            <a href="#questions">{t("landing.hero.ctaSecondary")}</a>
-          </Button>
-        </div>
-      </motion.div>
+      <figure className="atlas-instrument atlas-example">
+        <div className="atlas-scale-label"><span>{t("atlas.example")}</span><span>40°43′ N · 74°00′ W</span></div>
+        <WheelSvg model={exampleWheel} showSymbols={false} ariaLabel={t("atlas.example")} focusId={point.body}
+          linked={connectedIds(point.body, exampleWheel.visibleAspects)}
+          onSelect={id => { const next = examplePoints.find(p => p.body === id); if (next) setPoint(next); }} />
+        <BigThreePicker items={examplePoints} selectedId={point.id} onSelect={id => setPoint(examplePoints.find(p => p.id === id)!)} />
+        <figcaption aria-live="polite">{t(`${point.textKey}.title`)} <span>{point.degree}</span></figcaption>
+      </figure>
     </section>
   );
 }

@@ -32,7 +32,7 @@ export default function AstrologerHub() {
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
         <HelpBubble helpKey="astrologer.title">
-          <h1 className="font-serif text-2xl text-[#8fb6ff]">{t("hub.title")}</h1>
+          <h1 className="font-serif text-2xl text-primary">{t("hub.title")}</h1>
         </HelpBubble>
         <Button variant="outline" size="sm" asChild>
           <Link to={`/profile/${id}`}>{t("profile.detail.back")}</Link>

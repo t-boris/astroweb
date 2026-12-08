@@ -151,7 +151,7 @@ export function slugifyPremiumPdfFileName(input: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
 
-  return slug || "astroweb-report";
+  return slug || "natal-mystic-report";
 }
 
 function requireCompleteAiNarrative(narrative: PremiumPdfNarrative): void {
@@ -280,6 +280,6 @@ export async function generatePremiumPdfArtifact(params: {
 
   return {
     buffer,
-    fileName: `${slugifyPremiumPdfFileName(profile.name)}-astroweb-premium.pdf`,
+    fileName: `${slugifyPremiumPdfFileName(profile.name)}-natal-mystic-premium.pdf`,
   };
 }

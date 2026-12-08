@@ -1,0 +1,40 @@
+import type { ChartResult } from "@/types";
+
+/** Example chart for 12 July 1985, 14:45 in New York, calculated with Koch houses. */
+export const exampleChart: ChartResult = {
+  meta: {"houseSystem": "koch", "zodiac": "tropical", "timeUsed": "14:45", "timezoneUsed": "America/New_York"},
+  houses: {"system": "koch", "cusps": [217.73669617020016, 245.15956565112, 275.2548745247302, 315.390068705946, 342.7142108776825, 10.327363838468841, 37.73669617020016, 65.15956565112003, 95.25487452473021, 135.39006870594602, 162.7142108776825, 190.32736383846884], "asc": 217.73669617020016, "mc": 135.39006870594602},
+  points: [
+    {"body": "Sun", "lon": 110.34116320389991, "sign": "Cancer", "degreeInSign": 20.341163203899896, "house": 9},
+    {"body": "Moon", "lon": 50.21719495430391, "sign": "Taurus", "degreeInSign": 20.21719495430392, "house": 7},
+    {"body": "Mercury", "lon": 136.84647028706766, "sign": "Leo", "degreeInSign": 16.846470287067632, "house": 10},
+    {"body": "Venus", "lon": 66.97313298953557, "sign": "Gemini", "degreeInSign": 6.973132989535543, "house": 8},
+    {"body": "Mars", "lon": 111.96166616563785, "sign": "Cancer", "degreeInSign": 21.961666165637837, "house": 9},
+    {"body": "Jupiter", "lon": 314.803244402866, "sign": "Aquarius", "degreeInSign": 14.803244402866085, "house": 3},
+    {"body": "Saturn", "lon": 231.6048757494477, "sign": "Scorpio", "degreeInSign": 21.60487574944773, "house": 1},
+    {"body": "Uranus", "lon": 254.63701062328641, "sign": "Sagittarius", "degreeInSign": 14.637010623286415, "house": 2},
+    {"body": "Neptune", "lon": 271.7391265881363, "sign": "Capricorn", "degreeInSign": 1.739126588136287, "house": 2},
+    {"body": "Pluto", "lon": 211.92436456539002, "sign": "Scorpio", "degreeInSign": 1.9243645653900785, "house": 12},
+  ],
+  aspects: [
+    {"a": "Sun", "b": "Moon", "type": "sextile", "orb": 0.12, "exactness": 0.98},
+    {"a": "Jupiter", "b": "Uranus", "type": "sextile", "orb": 0.17, "exactness": 0.97},
+    {"a": "Neptune", "b": "Pluto", "type": "sextile", "orb": 0.19, "exactness": 0.97},
+    {"a": "Mars", "b": "Saturn", "type": "trine", "orb": 0.36, "exactness": 0.94},
+    {"a": "Jupiter", "b": "MC", "type": "opposition", "orb": 0.59, "exactness": 0.9},
+    {"a": "Uranus", "b": "MC", "type": "trine", "orb": 0.75, "exactness": 0.87},
+    {"a": "Sun", "b": "Saturn", "type": "trine", "orb": 1.26, "exactness": 0.79},
+    {"a": "Moon", "b": "Saturn", "type": "opposition", "orb": 1.39, "exactness": 0.77},
+    {"a": "Mercury", "b": "MC", "type": "conjunction", "orb": 1.46, "exactness": 0.76},
+    {"a": "Sun", "b": "Mars", "type": "conjunction", "orb": 1.62, "exactness": 0.73},
+    {"a": "Moon", "b": "Mars", "type": "sextile", "orb": 1.74, "exactness": 0.71},
+    {"a": "Mercury", "b": "Jupiter", "type": "opposition", "orb": 2.04, "exactness": 0.66},
+    {"a": "Mercury", "b": "Uranus", "type": "trine", "orb": 2.21, "exactness": 0.63},
+    {"a": "Moon", "b": "Mercury", "type": "square", "orb": 3.37, "exactness": 0.44},
+    {"a": "Mercury", "b": "Saturn", "type": "square", "orb": 4.76, "exactness": 0.21},
+    {"a": "Moon", "b": "MC", "type": "square", "orb": 4.83, "exactness": 0.2},
+    {"a": "Moon", "b": "Jupiter", "type": "square", "orb": 5.41, "exactness": 0.1},
+    {"a": "Pluto", "b": "ASC", "type": "conjunction", "orb": 5.81, "exactness": 0.03},
+    {"a": "Neptune", "b": "ASC", "type": "sextile", "orb": 6, "exactness": 0},
+  ],
+};

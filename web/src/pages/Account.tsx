@@ -43,9 +43,9 @@ function NotificationsCard() {
       <p className="inline-flex items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground"><Bell className="h-3.5 w-3.5" />{t("account.notifications", "Notifications")}</p>
       <p className="text-sm text-muted-foreground">{t("account.notificationsNote", "New letters appear in the ✦ Astrologer inbox, by email, and — if you enable it — as a push notification.")}</p>
       {!pushSupported() ? (
-        <p className="text-xs text-muted-foreground">{t("account.pushUnsupported", "Push isn't supported here. On iPhone, add AstroWeb to your Home Screen first.")}</p>
+        <p className="text-xs text-muted-foreground">{t("account.pushUnsupported", "Push isn't supported here. On iPhone, add Natal Mystic to your Home Screen first.")}</p>
       ) : perm === "granted" ? (
-        <p className="inline-flex items-center gap-1.5 text-sm text-[#8fb6ff]"><Bell className="h-4 w-4" />{t("account.pushOn", "Push notifications are on")}</p>
+        <p className="inline-flex items-center gap-1.5 text-sm text-primary"><Bell className="h-4 w-4" />{t("account.pushOn", "Push notifications are on")}</p>
       ) : (
         <div className="flex">
           <HelpBubble helpKey="account.push" actionable label={t("account.pushEnable", "Enable push notifications")}>
@@ -117,16 +117,16 @@ export default function Account() {
   if (!user) {
     return (
       <div className="mx-auto max-w-md space-y-4 p-8 text-center">
-        <h1 className="font-serif text-2xl text-[#8fb6ff]">{t("account.title", "Your account")}</h1>
+        <h1 className="font-serif text-2xl text-primary">{t("account.title", "Your account")}</h1>
         <p className="text-sm text-muted-foreground">{t("account.signInIntro", "Sign in to manage your account, subscriptions and stars.")}</p>
-        <Button onClick={handleSignIn} className="bg-primary text-primary-foreground hover:bg-[#8fb6ff]">{t("nav.signIn", "Sign in")}</Button>
+        <Button onClick={handleSignIn} className="bg-primary text-primary-foreground hover:bg-primary">{t("nav.signIn", "Sign in")}</Button>
       </div>
     );
   }
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="font-serif text-2xl text-[#8fb6ff]">{t("account.title", "Your account")}</h1>
+      <h1 className="font-serif text-2xl text-primary">{t("account.title", "Your account")}</h1>
 
       {/* Identity */}
       <div className="ds-card flex items-center gap-4 p-5">
@@ -144,11 +144,11 @@ export default function Account() {
           <HelpBubble helpKey="account.balance">
             <p className="text-xs uppercase tracking-wide text-muted-foreground">{t("account.balance", "Star balance")}</p>
           </HelpBubble>
-          <p className="font-serif text-2xl text-[#e8c969]">✦ {stars ?? "…"}</p>
+          <p className="font-serif text-2xl text-brass-ink">✦ {stars ?? "…"}</p>
         </div>
         {firstId && (
           <HelpBubble helpKey="account.buyStars" actionable label={t("account.buyStars", "Buy stars")}>
-            <Button asChild className="bg-[#e8c969] text-[#1a1606] hover:bg-[#f2dd9a]">
+            <Button asChild className="bg-brass text-[#1a1606] hover:bg-brass/80">
               <Link to={`/profile/${firstId}?tab=premium`}><Sparkles className="mr-1.5 h-4 w-4" />{t("account.buyStars", "Buy stars")}</Link>
             </Button>
           </HelpBubble>

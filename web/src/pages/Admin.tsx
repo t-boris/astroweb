@@ -42,7 +42,6 @@ export default function Admin() {
   useEffect(() => {
     if (!isAdmin) return;
     void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin]);
 
   async function load() {
@@ -194,7 +193,7 @@ export default function Admin() {
                   <td className="py-2 pr-3 text-muted-foreground">
                     {u.profiles.map((p) => p.name).join(", ") || "—"}
                   </td>
-                  <td className="py-2 pr-3 text-[#e8c969]">✦{u.tokens}</td>
+                  <td className="py-2 pr-3 text-brass-ink">✦{u.tokens}</td>
                   <td className="py-2 pr-3">
                     <div className="flex items-center gap-2">
                       <Input
@@ -256,7 +255,7 @@ export default function Admin() {
                 <tr key={p.id} className="border-b border-border/50">
                   <td className="py-2 pr-3 text-muted-foreground">{p.createdAt?.slice(0, 16).replace("T", " ")}</td>
                   <td className="py-2 pr-3">{p.tier}</td>
-                  <td className="py-2 pr-3 text-[#e8c969]">✦{p.tokens}</td>
+                  <td className="py-2 pr-3 text-brass-ink">✦{p.tokens}</td>
                   <td className="py-2 pr-3">{fmt(p.amountTotal)}</td>
                   <td className="py-2 pr-3 text-muted-foreground">{p.customerEmail}</td>
                 </tr>

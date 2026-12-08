@@ -35,7 +35,7 @@ export function HouseSystemSelector({ value, onChange }: HouseSystemSelectorProp
                 className={cn(
                   "rounded-full border px-3 py-1.5 text-[13px] transition-colors",
                   selected
-                    ? "border-primary bg-primary/15 text-[#8fb6ff]"
+                    ? "border-primary bg-primary/15 text-primary"
                     : "border-border/50 text-muted-foreground hover:border-primary/60 hover:text-foreground",
                 )}
               >

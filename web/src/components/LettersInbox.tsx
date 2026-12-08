@@ -1,3 +1,4 @@
+import { AtlasIcon } from "@/components/ui/atlas-icon";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import DOMPurify from "dompurify";
@@ -62,10 +63,10 @@ function LetterCard({ profileId, letter, first }: { profileId: string; letter: L
   }
 
   return (
-    <div className="ds-card space-y-4 p-4 sm:p-5">
-      <p className="text-xs text-muted-foreground">{formatDay(letter.generatedAt, i18n.resolvedLanguage ?? i18n.language)}</p>
+    <article className="atlas-letter space-y-4">
+      <p className="atlas-kicker flex items-center gap-3"><span className="atlas-seal"><AtlasIcon name="letter" /></span>{formatDay(letter.generatedAt, i18n.resolvedLanguage ?? i18n.language)}</p>
       <div
-        className="space-y-3 text-[15px] leading-relaxed text-muted-foreground [&_h3]:mt-1 [&_h3]:font-serif [&_h3]:text-base [&_h3]:text-[#8fb6ff] [&_strong]:text-foreground [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5 [&_li]:marker:text-[#8fb6ff]/70"
+        className="atlas-letter-body space-y-3 text-[15px] leading-relaxed text-muted-foreground [&_h3]:mt-1 [&_h3]:font-serif [&_h3]:text-base [&_h3]:text-primary [&_strong]:text-foreground [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5 [&_li]:marker:text-primary/70"
         dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(letter.html, { USE_PROFILES: { html: true } }) }}
       />
 
@@ -83,7 +84,7 @@ function LetterCard({ profileId, letter, first }: { profileId: string; letter: L
                       onClick={() => tap(q.id, opt)}
                       className={`rounded-full border px-3 py-1 text-sm transition-colors ${
                         q.answeredOption === opt
-                          ? "border-primary bg-primary/20 text-[#8fb6ff]"
+                          ? "border-primary bg-primary/20 text-primary"
                           : "border-border/60 text-muted-foreground hover:border-primary hover:text-foreground"
                       }`}
                     >
@@ -109,7 +110,7 @@ function LetterCard({ profileId, letter, first }: { profileId: string; letter: L
             />
           </HelpBubble>
           <HelpBubble helpKey="letters.askButton" actionable label={t("a11y.lettersAsk")}>
-            <Button size="sm" onClick={submitAsk} disabled={asking} aria-label={t("a11y.lettersAsk")} className="bg-[#e8c969] text-[#1a1606] hover:bg-[#f2dd9a]">
+            <Button size="sm" onClick={submitAsk} disabled={asking} aria-label={t("a11y.lettersAsk")} className="bg-brass text-[#1a1606] hover:bg-brass/80">
               {asking ? "…" : <Sparkles className="h-4 w-4" />}
             </Button>
           </HelpBubble>
@@ -127,13 +128,13 @@ function LetterCard({ profileId, letter, first }: { profileId: string; letter: L
           <span className="text-xs text-muted-foreground">{t("letters.feedback", "Did this resonate?")}</span>
         </HelpBubble>
         <HelpBubble helpKey="letters.thumbUp" actionable label={t("a11y.lettersThumbUp")}>
-          <button type="button" onClick={() => fb("resonated")} aria-label={t("a11y.lettersThumbUp")} className={`rounded-md p-1.5 ${feedback === "resonated" ? "text-[#8fb6ff]" : "text-muted-foreground hover:text-foreground"}`}><ThumbsUp className="h-4 w-4" /></button>
+          <button type="button" onClick={() => fb("resonated")} aria-label={t("a11y.lettersThumbUp")} className={`rounded-md p-1.5 ${feedback === "resonated" ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}><ThumbsUp className="h-4 w-4" /></button>
         </HelpBubble>
         <HelpBubble helpKey="letters.thumbDown" actionable label={t("a11y.lettersThumbDown")}>
-          <button type="button" onClick={() => fb("missed")} aria-label={t("a11y.lettersThumbDown")} className={`rounded-md p-1.5 ${feedback === "missed" ? "text-[#8fb6ff]" : "text-muted-foreground hover:text-foreground"}`}><ThumbsDown className="h-4 w-4" /></button>
+          <button type="button" onClick={() => fb("missed")} aria-label={t("a11y.lettersThumbDown")} className={`rounded-md p-1.5 ${feedback === "missed" ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}><ThumbsDown className="h-4 w-4" /></button>
         </HelpBubble>
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -195,7 +196,7 @@ export default function LettersInbox({ profileId }: { profileId: string }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <HelpBubble helpKey="letters.title">
-          <h2 className="font-serif text-lg text-[#8fb6ff]">{t("letters.title", "Letters from your astrologer")}</h2>
+          <h2 className="font-serif text-lg text-primary">{t("letters.title", "Letters from your astrologer")}</h2>
         </HelpBubble>
         <HelpBubble helpKey="letters.generate" actionable label={t("letters.generateSample", "Generate a letter")}>
           <Button size="sm" onClick={generate} disabled={generating} className="bg-primary/20 border border-primary text-primary hover:bg-primary/30">

@@ -1,4 +1,5 @@
-import { type ReactElement, type ReactNode } from "react";
+import type { ReactElement } from "react";
+import { renderInlineMarkdown } from "./renderInlineMarkdown";
 
 /**
  * Shared renderer for AI-generated reading text (oracle answers, deep dives,
@@ -57,43 +58,6 @@ function isSpecialLine(line: string): boolean {
   );
 }
 
-/** Render inline `**bold**` / `__bold__` markers within a line of text. */
-export function renderInlineMarkdown(text: string, keyPrefix: string): ReactNode[] {
-  const nodes: ReactNode[] = [];
-  const boldPattern = /(\*\*[^*]+?\*\*|__[^_]+?__)/g;
-  let lastIndex = 0;
-  let keyIndex = 0;
-
-  for (const match of text.matchAll(boldPattern)) {
-    const full = match[0];
-    const start = match.index ?? 0;
-
-    if (start > lastIndex) {
-      nodes.push(text.slice(lastIndex, start));
-    }
-
-    const content = full.slice(2, -2).trim();
-    if (content.length > 0) {
-      nodes.push(
-        <strong key={`${keyPrefix}-b-${keyIndex}`} className="font-semibold text-foreground">
-          {content}
-        </strong>,
-      );
-      keyIndex += 1;
-    } else {
-      nodes.push(full);
-    }
-
-    lastIndex = start + full.length;
-  }
-
-  if (lastIndex < text.length) {
-    nodes.push(text.slice(lastIndex));
-  }
-
-  return nodes.length > 0 ? nodes : [text];
-}
-
 export function AiReading({ text }: { text: string }) {
   const lines = text.replace(/\r\n/g, "\n").split("\n");
   const blocks: ReactElement[] = [];
@@ -144,8 +108,8 @@ export function AiReading({ text }: { text: string }) {
       const title = match?.[2] ?? current.trim();
       const className =
         level <= 2
-          ? "pt-1 font-serif text-base font-semibold text-[#8fb6ff] sm:text-lg"
-          : "pt-0.5 text-sm font-semibold text-[#8fb6ff]";
+          ? "pt-1 font-serif text-base font-semibold text-primary sm:text-lg"
+          : "pt-0.5 text-sm font-semibold text-primary";
 
       blocks.push(
         <h4 key={`h-${key}`} className={className}>
@@ -165,7 +129,7 @@ export function AiReading({ text }: { text: string }) {
       }
 
       blocks.push(
-        <ul key={`ul-${key}`} className="list-disc space-y-1.5 pl-5 marker:text-[#8fb6ff]/70">
+        <ul key={`ul-${key}`} className="list-disc space-y-1.5 pl-5 marker:text-primary/70">
           {items.map((item, i) => (
             <li key={`li-${key}-${i}`} className="text-[15px] leading-relaxed text-muted-foreground">
               {renderInlineMarkdown(item, `li-${key}-${i}`)}
